@@ -1,12 +1,16 @@
 # Packetwalk with online lookups, e.g. as a Coolify "Docker Compose" resource.
 # Without online lookups, run only the web service and leave PACKETWALK_API_URL out.
+#
+# No host port is published: on Coolify, give the web service a domain and the
+# proxy routes to port 80. Locally, docker-compose.override.yml (picked up by
+# `docker compose up`) publishes it on http://localhost:8080.
 services:
   web:
     image: ${PACKETWALK_IMAGE:-ghcr.io/joranslingerland/packetwalk}:${PACKETWALK_TAG:-latest}
     environment:
       PACKETWALK_API_URL: http://packetwalk-api:8787
-    ports:
-      - "8080:80"
+    expose:
+      - "80"
     depends_on:
       - packetwalk-api
     restart: unless-stopped

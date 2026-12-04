@@ -1,0 +1,6 @@
+# Local only: `docker compose up` merges this into docker-compose.yml.
+# Coolify reads docker-compose.yml alone, so the site isn't opened on a host port there.
+services:
+  web:
+    ports:
+      - "8080:80"
