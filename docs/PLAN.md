@@ -1,0 +1,193 @@
+# Packetwalk build plan
+
+2026-12-03 · Joran
+
+> Copied from the [Claude Docs version](https://claude.ai/artifact/9vhKwcJwWJcYGUrC7T8SUK) on 2026-12-04.
+
+## Summary
+
+Packetwalk is a personal, local-only networking toolkit for day-to-day Azure work: solid subnetting basics, Azure network planning, and offline analysis of data I export myself. It grows out of the route lookup page running at routes.joranslingerland.com and ships as one small Docker container on Coolify.
+
+It never connects to a tenant. Every analysis runs in the browser, on data I paste or drop in.
+
+## Principles
+
+- **Local only.** No backend, no credentials, and nothing of mine leaves the browser. The app is static files served by nginx.
+- **No tenant access, ever.** Data comes in through exports I run myself: Azure Resource Graph (KQL) results, portal CSV downloads, `az` JSON, pasted command output.
+- **Public data is fine.** The app may pull publicly available reference data, such as Microsoft's service-tag JSON or Azure IP range lists. Only anonymous GETs to an allowlist of public sources; my own data is never sent. Fetched at build time or through a small nginx pass-through, since most Microsoft downloads block direct browser fetches (CORS).
+- **Enforced, not promised.** A Content-Security-Policy with `connect-src 'self'` stops the browser from contacting anything except this site and the public-source allowlist.
+- **Data stays in my browser.** Imported data lives in IndexedDB, with one "Forget everything" button.
+- **Explain every verdict.** Each result says which rule or route decided it and why the others lost.
+- **Microsoft first.** Azure and the basics come before Palo Alto or anything else.
+- **Stay small.** A quick tool to make work easier, not a product.
+
+## Scope A: the basics
+
+Everyday tools that need no import. They all share one IP engine (IPv4 and IPv6).
+
+| Tool                         | What it does                                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Subnet calculator            | Network, broadcast, usable range, mask, wildcard, host count; Azure-usable count (minus 5 reserved) beside it |
+| Subnetting and VLSM          | Split a prefix into N equal subnets, or by required host counts, largest first                                |
+| Summarize and set operations | Merge a list into the fewest CIDRs, range to CIDRs, subtract to find free space                               |
+| Contains and overlap         | Is an IP in a range; which prefixes in a list overlap                                                         |
+| Converters                   | Mask, CIDR and wildcard; binary view; IPv6 expand and compress                                                |
+| IP list cleaner              | Paste a messy list: sort, dedupe, validate, summarize                                                         |
+| What is this IP?             | RFC 1918, CGNAT, link-local, documentation ranges, Azure special IPs (168.63.129.16, 169.254.169.254)         |
+| Route lookup                 | Existing tool: longest-prefix match across route tables, including Azure effective routes                     |
+| Quick reference              | Common ports and protocols; MTU and MSS calculator for tunnel overhead                                        |
+
+## Scope B: Azure planning
+
+Design help that needs no import. Azure's subnet rules (reserved IPs, minimum and maximum sizes, special-subnet sizes) are checked against current Microsoft docs when building and kept in one rules file with a "last checked" date.
+
+| Tool                    | What it does                                                                                                                                                                            |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| VNet planner            | Lay out an address space visually, place subnets, see gaps; warns on undersized special subnets (GatewaySubnet, AzureFirewallSubnet, AzureBastionSubnet, RouteServerSubnet, and others) |
+| Hub-and-spoke designer  | Carve a hub and N spokes from one supernet; overlap check against on-prem ranges                                                                                                        |
+| Workload sizing         | Subnet size for AKS (nodes × pods per node, by networking mode) and other delegated subnets                                                                                             |
+| Private endpoint helper | Pick a service, get its privatelink DNS zone and sub-resource name                                                                                                                      |
+| Service tag lookup      | Pull Microsoft's public service-tag JSON (or load it by hand); which tags contain an IP, which prefixes a tag holds                                                                     |
+
+## Scope C: Azure analysis from imports
+
+The app ships a library of Azure Resource Graph queries with Copy buttons. I run them in Resource Graph Explorer (or `az graph query -o json`), download the result and drop it in. The importer recognizes each dataset by its columns.
+
+| Query                                             | Feeds                                                 |
+| ------------------------------------------------- | ----------------------------------------------------- |
+| VNets, subnets, address spaces                    | Overlap check, VNet planner, topology                 |
+| Peerings with their flags                         | Topology, peering checks                              |
+| NSGs with rules and attachments                   | NSG evaluator                                         |
+| Route tables with routes and BGP propagation      | UDR linter, route lookup                              |
+| NICs with private IPs, subnet and NSG             | "Which resource is this IP?", packet walk start point |
+| Private endpoints and private DNS zones           | Private endpoint helper                               |
+| VPN gateways, local network gateways, connections | On-prem ranges for overlaps and the packet walk       |
+| Azure Firewall policies and rule collections      | Firewall rule matching                                |
+
+Effective routes are not in Resource Graph. They keep coming from the portal CSV download, which route lookup already reads.
+
+Example, route tables:
+
+```kusto
+resources
+| where type =~ 'microsoft.network/routetables'
+| mv-expand route = properties.routes
+| project routeTable = name, resourceGroup, subscriptionId,
+    disableBgp = tobool(properties.disableBgpRoutePropagation),
+    routeName = tostring(route.name),
+    prefix = tostring(route.properties.addressPrefix),
+    nextHopType = tostring(route.properties.nextHopType),
+    nextHopIp = tostring(route.properties.nextHopIpAddress)
+```
+
+Analyzers built on these imports:
+
+- **NSG evaluator.** Source, destination, port and protocol in; matching rule out, with service tags resolved.
+- **UDR linter.** Flags asymmetric routing through an NVA, missing 0.0.0.0/0, propagation settings that break gateway routes.
+- **Estate-wide overlap check** across imported VNets and on-prem ranges.
+- **Topology view** of VNets and peerings, with mismatched peering flags highlighted.
+- **Packet walk** (last): chains the above into one hop-by-hop path for a source NIC and destination IP.
+
+## Stack
+
+React and TypeScript on Vite, with shadcn/ui for components. Not overkill: with 15+ tools sharing one IP engine, a single HTML file would not stay maintainable.
+
+| Layer    | Choice                                        | Why                                                      |
+| -------- | --------------------------------------------- | -------------------------------------------------------- |
+| Build    | Vite + React + TypeScript                     | Fast, simple, static output                              |
+| UI       | shadcn/ui (Tailwind + Radix)                  | Component source lives in the repo; clean and accessible |
+| Routing  | React Router                                  | One URL per tool, bookmarkable                           |
+| State    | Zustand, plus URL params for shareable inputs | Tiny, no boilerplate                                     |
+| Storage  | IndexedDB via Dexie (from v4)                 | Imported data stays in the browser                       |
+| CSV      | Papa Parse                                    | Reliable with portal exports                             |
+| Diagrams | React Flow (later)                            | Topology and packet walk                                 |
+| Tests    | Vitest                                        | Shares Vite's config; runs the test corpus               |
+
+Not used: monorepo, backend, Next.js, server-side rendering, database server.
+
+## Repo layout
+
+All networking logic lives in `src/core`: pure TypeScript, no React, heavily tested. The UI only calls it.
+
+```text
+packetwalk/
+  src/
+    core/              pure TS, no React
+      ip/              parse, CIDR maths, set operations (BigInt, v4 + v6)
+      azure/           subnet rules, reserved IPs, service tags, private DNS zones
+      parsers/         one plugin per format: linux, cisco, azure-csv, arg-json ...
+      analyze/         route selection, NSG evaluation, UDR lint, overlaps
+    tools/             one folder per tool page (subnet, vlsm, vnet-planner, ...)
+    components/ui/     shadcn/ui components
+    lib/               storage, import detection, URL state
+  queries/             the KQL library (.kql files, shown in the app)
+  tests/corpus/        sanitized real outputs + expected results
+  Dockerfile
+  nginx.conf
+```
+
+Adding a tool = a folder in `tools/`, plus any logic in `core/` with tests next to it.
+
+## Container and deployment
+
+A multi-stage Dockerfile: Node runs the tests and builds, then plain nginx serves the static files (about 25 MB). A failing test fails the build, so the running version stays live.
+
+```dockerfile
+FROM node:22-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY . .
+RUN npm test && npm run build
+
+FROM nginx:1.27-alpine
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist /usr/share/nginx/html
+```
+
+`nginx.conf` does three things:
+
+- SPA fallback: unknown paths serve `index.html`, so tool URLs work on reload.
+- Security headers, including `Content-Security-Policy: default-src 'self'; connect-src 'self'` (plus what Tailwind needs). This is what enforces local only.
+- Long cache for hashed assets, no cache for `index.html`.
+
+Coolify: switch the existing `route-lookup` app (Hosted apps, production) from the pasted Dockerfile to the public image ghcr.io/joranslingerland/packetwalk, which GitHub Actions builds and pushes, move the domain to `packetwalk.joranslingerland.com` (keep the old name as a second domain until bookmarks are updated), redeploy when CI publishes a new image. Access stays behind the VPS IP whitelist and Tailscale; no app-level auth.
+
+## Milestones
+
+Four releases: basics first, packet walk last.
+
+| Release           | Contents                                                                         | Done when            |
+| ----------------- | -------------------------------------------------------------------------------- | -------------------- |
+| v1 Basics         | Subnet calc, VLSM; summarize, overlaps; converters, IP info; route lookup ported | Auto-deploy works    |
+| v2 Azure planning | VNet planner; hub-spoke designer; workload sizing; private endpoint DNS          | A real VNet planned  |
+| v3 Imports        | KQL query library; drop-in importer; estate overlap check; service tag lookup    | Exports load cleanly |
+| v4 Analysis       | NSG evaluator; UDR linter; topology view; packet walk                            | Explains a real case |
+
+Each release deploys to Coolify on its own and is useful by itself. v1 is the next one up; there are no dates, it runs at evening-project pace.
+
+## Testing
+
+The test corpus is what makes the tool trustworthy. Each case is a real (sanitized) input file plus the expected result, run by Vitest on every build.
+
+- **IP engine:** table tests for every calculation, including edges (/0, /31, /32, /127, /128, IPv4-mapped IPv6).
+- **Parsers:** one folder per format with real exports; the test asserts the parsed routes or rules.
+- **Analyzers:** scenario files, for example "this NIC, this destination, expect route X via VirtualAppliance 10.10.1.4".
+- **Azure rules:** a test that fails when the rules file's "last checked" date is older than 6 months, as a nudge to recheck Microsoft docs.
+
+Sanitizing: keep the structure and columns, replace IPs and names with fake ones.
+
+## Out of scope, maybe later
+
+- **Never:** live tenant access of any kind, credentials, a backend, scheduled snapshots.
+- **Later:** Palo Alto (offline policy and NAT match from a config export, then into the packet walk).
+- **Later:** Log Analytics query library for flow data I already collect (VNet flow logs, Azure Firewall logs), replayed against rules.
+- **Maybe:** a small CLI on the same core; shareable links with state in the URL.
+
+## Next session checklist
+
+- [x] Create the Git repo (GitHub or wherever Coolify pulls from)
+- [x] Open it in VS Code with Claude, network access for package installs on
+- [ ] Collect a few sanitized exports for the corpus: an effective-routes CSV, a route-table and an NSG Resource Graph result
+- [x] Scaffold v1 (Vite, React, TypeScript, shadcn/ui, Vitest, Dockerfile, nginx.conf)
+- [ ] Point the Coolify `route-lookup` app at the GHCR image and confirm it redeploys on a new image
