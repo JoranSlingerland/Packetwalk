@@ -1,72 +1,93 @@
-import { useState } from 'react'
-import { useSearchParams } from 'react-router'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { ErrorText, FactList, Muted, Section, ToolPage } from '@/components/tool-page'
 import { parseCidrDetailed, subnetInfo } from '@/core/ip'
+import { azureSubnetInfo } from '@/core/azure/subnet'
+import { AZURE_RULES_SOURCES } from '@/core/azure/subnet-rules'
+import { useUrlState } from '@/lib/use-url-state'
 
 export default function SubnetCalculator() {
-  // The input is mirrored into the URL so a result can be bookmarked, but the
-  // field keeps its own state: reading it back from the URL lags behind fast
-  // typing and drops keystrokes.
-  const [params, setParams] = useSearchParams()
-  const [input, setInput] = useState(() => params.get('cidr') ?? '10.101.1.0/24')
-  const onInput = (value: string) => {
-    setInput(value)
-    setParams({ cidr: value }, { replace: true })
-  }
+  const [input, setInput] = useUrlState('cidr', '10.101.1.0/24')
 
   let error: string | undefined
-  let info: ReturnType<typeof subnetInfo> | undefined
-  let note: string | undefined
+  let parsed: ReturnType<typeof parseCidrDetailed> | undefined
   try {
-    const parsed = parseCidrDetailed(input)
-    info = subnetInfo(parsed.cidr)
-    if (parsed.hostBitsSet) note = `Host bits were set; showing ${info.cidr}.`
+    parsed = parseCidrDetailed(input)
   } catch (e) {
     error = (e as Error).message
   }
 
-  const rows: [string, string | undefined][] = info
-    ? [
-        ['Network', info.network],
-        ['Broadcast', info.broadcast],
-        ['First usable', info.firstUsable],
-        ['Last usable', info.lastUsable],
-        ['Mask', info.mask],
-        ['Wildcard', info.wildcard],
-        ['Total addresses', info.total.toLocaleString()],
-        ['Usable hosts', info.usable.toLocaleString()],
-      ]
-    : []
+  const info = parsed && subnetInfo(parsed.cidr)
+  const azure = parsed && azureSubnetInfo(parsed.cidr)
 
   return (
-    <div className="max-w-xl space-y-6">
-      <h1 className="text-2xl font-semibold">Subnet calculator</h1>
-      <div className="space-y-2">
-        <Label htmlFor="cidr">Prefix (IPv4 or IPv6)</Label>
+    <ToolPage title="Subnet calculator" description="Network facts for an IPv4 or IPv6 prefix, and how Azure would use it as a subnet.">
+      <div className="max-w-md space-y-2">
+        <Label htmlFor="cidr">Prefix</Label>
         <Input
           id="cidr"
           value={input}
           spellCheck={false}
           aria-invalid={!!error}
-          onChange={(e) => onInput(e.target.value)}
+          onChange={(e) => setInput(e.target.value)}
           className="font-mono"
+          placeholder="10.0.0.0/24 or 2001:db8::/64"
         />
-        {error && <p className="text-destructive text-sm">{error}</p>}
-        {note && <p className="text-muted-foreground text-sm">{note}</p>}
+        {error && <ErrorText>{error}</ErrorText>}
+        {parsed?.hostBitsSet && info && <Muted>Host bits were set; showing {info.cidr}.</Muted>}
       </div>
-      {info && (
-        <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
-          {rows
-            .filter(([, v]) => v !== undefined)
-            .map(([k, v]) => (
-              <div key={k} className="contents">
-                <dt className="text-muted-foreground">{k}</dt>
-                <dd className="font-mono">{v}</dd>
-              </div>
-            ))}
-        </dl>
+
+      {info && azure && (
+        <div className="grid gap-8 md:grid-cols-2">
+          <Section title="Subnet">
+            <FactList
+              rows={[
+                ['Network', info.network],
+                ...(info.broadcast ? ([['Broadcast', info.broadcast]] as [string, string][]) : []),
+                ['First usable', info.firstUsable],
+                ['Last usable', info.lastUsable],
+                ['Mask', info.mask],
+                ['Wildcard', info.wildcard],
+                ['Total addresses', info.total.toLocaleString()],
+                ['Usable hosts', info.usable.toLocaleString()],
+              ]}
+            />
+          </Section>
+
+          <Section title="As an Azure subnet">
+            {azure.problems.length > 0 ? (
+              <ul className="text-destructive list-disc space-y-1 pl-5 text-sm">
+                {azure.problems.map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+              </ul>
+            ) : azure.usable === undefined ? (
+              <Muted>Valid size for an Azure IPv6 subnet.</Muted>
+            ) : (
+              <>
+                <FactList
+                  rows={[
+                    ['Usable hosts', azure.usable?.toLocaleString()],
+                    ['First usable', azure.firstUsable],
+                    ['Last usable', azure.lastUsable],
+                  ]}
+                />
+                <div className="space-y-1 text-sm">
+                  <p className="text-muted-foreground">Reserved by Azure</p>
+                  <FactList rows={azure.reserved.map((r) => [r.address, <span className="font-sans">{r.use}</span>])} />
+                </div>
+              </>
+            )}
+            <p className="text-muted-foreground text-xs">
+              Rules from the{' '}
+              <a className="underline" href={AZURE_RULES_SOURCES.vnetFaq} target="_blank" rel="noreferrer">
+                Azure VNet FAQ
+              </a>
+              .
+            </p>
+          </Section>
+        </div>
       )}
-    </div>
+    </ToolPage>
   )
 }

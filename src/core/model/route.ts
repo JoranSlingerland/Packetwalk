@@ -9,6 +9,8 @@ export type NextHopType =
   | 'Internet'
   | 'VirtualNetworkServiceEndpoint'
   | 'None'
+  /** A plain next-hop address, from route lists that aren't Azure's. */
+  | 'Gateway'
   | 'Unknown'
 
 /** Where a route came from. On equal prefix length Azure prefers User, then BGP, then Default. */
