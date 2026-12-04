@@ -64,7 +64,10 @@ servers (so a hostile referral can't point it into a private network), caps
 each lookup's queries and time, rate-limits per client, sends a generic
 `Packetwalk/1.0` user agent and never logs what is looked up.
 
-Deploy it next to the web image, see `docker-compose.yml`:
+Deploy it next to the web image, see `docker-compose.yml`. It publishes no host
+port: on Coolify, give the `web` service a domain and the proxy reaches port 80.
+Locally, `docker compose up` also reads `docker-compose.override.yml`, which
+serves it on http://localhost:8080.
 
 | Variable                | On  | Meaning                                                                          |
 | ----------------------- | --- | -------------------------------------------------------------------------------- |
