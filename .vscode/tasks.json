@@ -78,9 +78,9 @@
     },
     {
       "label": "release",
-      "detail": "Bump the version, tag it and push; CI then publishes the image and a GitHub release",
+      "detail": "Tag the next version on origin/main and push the tag; CI publishes the image and a GitHub release",
       "type": "shell",
-      "command": "npm version ${input:bump} -m \"Release v%s\" && git push --follow-tags",
+      "command": "node scripts/release.mjs ${input:bump}",
       "problemMatcher": []
     }
   ],
