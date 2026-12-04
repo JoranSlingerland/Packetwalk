@@ -9,14 +9,19 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "build:server": "vite build --config vite.server.config.ts",
+    "dev:api": "node scripts/dev-api.mjs",
+    "fetch:geo": "node scripts/fetch-geo.mjs server-data"
   },
   "dependencies": {
     "@radix-ui/react-label": "^2.1.17",
     "@radix-ui/react-slot": "^1.5.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "dns-packet": "^5.6.1",
     "lucide-react": "^1.87.0",
+    "maxmind": "^5.1.1",
     "papaparse": "^5.7.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -25,6 +30,7 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
+    "@types/dns-packet": "^5.6.5",
     "@types/node": "^26.6.11",
     "@types/papaparse": "^5.5.2",
     "@types/react": "^19.3.3",

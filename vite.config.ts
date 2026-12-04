@@ -16,11 +16,14 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  // The optional lookup server (npm run dev:api), like nginx does in production.
+  server: { proxy: { '/api': 'http://127.0.0.1:8787' } },
   preview: {
     headers: { 'Content-Security-Policy': csp },
+    proxy: { '/api': 'http://127.0.0.1:8787' },
   },
   test: {
-    include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'server/**/*.test.ts', 'tests/**/*.test.ts'],
     environment: 'node',
   },
 })

@@ -1,6 +1,6 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
 
-export type ToolGroup = 'Basics' | 'Azure planning' | 'Azure analysis'
+export type ToolGroup = 'Basics' | 'Online lookups' | 'Azure planning' | 'Azure analysis'
 
 export interface ToolDef {
   /** URL path segment; one URL per tool. */
@@ -44,6 +44,11 @@ export const tools: ToolDef[] = [
     description: 'Common ports and protocols; MTU and MSS for tunnel overhead.',
     component: lazy(() => import('./reference/QuickReference')) },
 
+  // Optional: needs the lookup server and the user's opt-in
+  { slug: 'dns', title: 'DNS trace', group: 'Online lookups', release: 1,
+    description: 'Resolve a name from the root down: every referral and CNAME step.',
+    component: lazy(() => import('./dns/DnsTrace')) },
+
   // v2: Azure planning
   { slug: 'vnet-planner', title: 'VNet planner', group: 'Azure planning', release: 2,
     description: 'Lay out an address space, place subnets, see gaps.' },
@@ -65,4 +70,4 @@ export const tools: ToolDef[] = [
     description: 'Hop-by-hop path for a source NIC and destination IP.' },
 ]
 
-export const toolGroups: ToolGroup[] = ['Basics', 'Azure planning', 'Azure analysis']
+export const toolGroups: ToolGroup[] = ['Basics', 'Online lookups', 'Azure planning', 'Azure analysis']

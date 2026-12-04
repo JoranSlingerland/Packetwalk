@@ -9,17 +9,29 @@
       "isBackground": true,
       "problemMatcher": {
         "owner": "vite",
-        "pattern": { "regexp": "^[ ]*(error)[ ]+(.*)$", "severity": 1, "message": 2 },
-        "background": { "activesBegin": "VITE", "activesEnd": "ready in|Local:" }
+        "pattern": {
+          "regexp": "^[ ]*(error)[ ]+(.*)$",
+          "severity": 1,
+          "message": 2
+        },
+        "background": {
+          "activesBegin": "VITE",
+          "activesEnd": "ready in|Local:"
+        }
       },
       "group": "build",
-      "presentation": { "panel": "dedicated" }
+      "presentation": {
+        "panel": "dedicated"
+      }
     },
     {
       "label": "test",
       "type": "npm",
       "script": "test",
-      "group": { "kind": "test", "isDefault": true },
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
       "problemMatcher": []
     },
     {
@@ -29,7 +41,9 @@
       "isBackground": true,
       "group": "test",
       "problemMatcher": [],
-      "presentation": { "panel": "dedicated" }
+      "presentation": {
+        "panel": "dedicated"
+      }
     },
     {
       "label": "typecheck",
@@ -42,7 +56,10 @@
       "label": "build",
       "type": "npm",
       "script": "build",
-      "group": { "kind": "build", "isDefault": true },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
       "problemMatcher": "$tsc"
     },
     {
@@ -54,27 +71,69 @@
       "isBackground": true,
       "problemMatcher": {
         "owner": "vite",
-        "pattern": { "regexp": "^__never__$" },
-        "background": { "activesBegin": "^", "activesEnd": "Local:" }
+        "pattern": {
+          "regexp": "^__never__$"
+        },
+        "background": {
+          "activesBegin": "^",
+          "activesEnd": "Local:"
+        }
       },
-      "presentation": { "panel": "dedicated" }
+      "presentation": {
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "api: dev",
+      "detail": "Lookup server on http://localhost:8787 (rebuilds on change); dev and preview forward /api to it",
+      "type": "npm",
+      "script": "dev:api",
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "packetwalk-api",
+        "pattern": {
+          "regexp": "^__never__$"
+        },
+        "background": {
+          "activesBegin": "^",
+          "activesEnd": "Packetwalk lookup server on"
+        }
+      },
+      "presentation": {
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "fetch: geo",
+      "detail": "Download the DB-IP Lite databases into server-data/ for local online lookups",
+      "type": "npm",
+      "script": "fetch:geo",
+      "problemMatcher": []
     },
     {
       "label": "docker: build",
       "type": "shell",
-      "command": "docker build -t packetwalk:local .",
+      "command": "docker build -t packetwalk:local . && docker build --target api -t packetwalk-api:local .",
       "group": "build",
       "problemMatcher": []
     },
     {
       "label": "docker: run",
-      "detail": "Serves the local image on http://localhost:8080",
+      "detail": "Serves the local images on http://localhost:8080, with online lookups",
       "type": "shell",
-      "command": "docker run --rm -p 8080:80 --name packetwalk packetwalk:local",
+      "command": "docker compose up",
       "dependsOn": "docker: build",
       "isBackground": true,
       "problemMatcher": [],
-      "presentation": { "panel": "dedicated" }
+      "presentation": {
+        "panel": "dedicated"
+      },
+      "options": {
+        "env": {
+          "PACKETWALK_IMAGE": "packetwalk",
+          "PACKETWALK_TAG": "local"
+        }
+      }
     },
     {
       "label": "release",
@@ -89,7 +148,11 @@
       "id": "bump",
       "type": "pickString",
       "description": "Version bump",
-      "options": ["patch", "minor", "major"],
+      "options": [
+        "patch",
+        "minor",
+        "major"
+      ],
       "default": "patch"
     }
   ]

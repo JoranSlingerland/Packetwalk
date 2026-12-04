@@ -1,0 +1,211 @@
+// The contract between the web app and the optional lookup server (server/).
+// Both sides import this file, so the disclosure the user reads before a
+// lookup and the calls the server makes come from one list.
+
+export type ProviderId = 'dns' | 'geo' | 'rdap' | 'ptr' | 'dnsbl' | 'abuseipdb'
+
+export interface ProviderInfo {
+  id: ProviderId
+  name: string
+  /** What leaves the Packetwalk server. */
+  sends: string
+  /** Who receives it. */
+  to: string
+  /** Shown with the result, e.g. a licence attribution. */
+  attribution?: { text: string; href: string }
+}
+
+export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
+  dns: {
+    id: 'dns',
+    name: 'DNS resolution trace',
+    sends: 'The name you enter, and the names it points to',
+    to: 'Root, top-level-domain and authoritative name servers on the internet, asked directly over DNS (UDP or TCP port 53)',
+  },
+  geo: {
+    id: 'geo',
+    name: 'Location and network (ASN)',
+    sends: 'Nothing leaves the server',
+    to: 'A DB-IP Lite database stored on the Packetwalk server',
+    attribution: { text: 'IP geolocation by DB-IP (CC BY 4.0)', href: 'https://db-ip.com' },
+  },
+  rdap: {
+    id: 'rdap',
+    name: 'Registration (RDAP)',
+    sends: 'The IP address',
+    to: 'rdap.org, which forwards to the regional internet registry that holds the address (ARIN, RIPE NCC, APNIC, LACNIC or AFRINIC)',
+  },
+  ptr: {
+    id: 'ptr',
+    name: 'Reverse DNS',
+    sends: 'The IP address, written as a PTR name',
+    to: 'The name servers for in-addr.arpa or ip6.arpa, then those of the network that owns the address',
+  },
+  dnsbl: {
+    id: 'dnsbl',
+    name: 'Blocklists (DNSBL)',
+    sends: 'The IP address, written as a DNS name',
+    to: 'The name servers of Spamhaus ZEN and SpamCop',
+  },
+  abuseipdb: {
+    id: 'abuseipdb',
+    name: 'AbuseIPDB',
+    sends: "The IP address, with this server's API key",
+    to: 'api.abuseipdb.com',
+  },
+}
+
+/** The lookups the IP endpoint can run, in display order. */
+export const IP_PROVIDERS: ProviderId[] = ['geo', 'ptr', 'rdap', 'dnsbl', 'abuseipdb']
+
+export interface ProviderStatus {
+  id: ProviderId
+  enabled: boolean
+  /** Why it is off, e.g. "No ABUSEIPDB_API_KEY set". */
+  reason?: string
+  /** For a local database: its edition, e.g. "2026-12". */
+  version?: string
+}
+
+export interface StatusResponse {
+  providers: ProviderStatus[]
+}
+
+/** One outbound call the server made, so the page can show what went where. */
+export interface CallRecord {
+  provider: ProviderId
+  /** Host name or address contacted; "local" for the on-server database. */
+  host: string
+  /** Name of the host when known, e.g. a.root-servers.net. */
+  hostName?: string
+  protocol: 'dns-udp' | 'dns-tcp' | 'https' | 'local'
+  /** Exactly what was sent, e.g. "www.example.com A" or "8.8.8.8". */
+  sent: string
+  ok: boolean
+  ms: number
+  detail?: string
+}
+
+// --- DNS ---
+
+export const DNS_TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS', 'SOA', 'SRV', 'CAA', 'PTR', 'DS', 'DNSKEY', 'TLSA'] as const
+export type DnsType = (typeof DNS_TYPES)[number]
+
+export interface DnsRecord {
+  name: string
+  type: string
+  ttl: number
+  data: string
+}
+
+export type StepOutcome = 'referral' | 'answer' | 'cname' | 'nxdomain' | 'nodata' | 'error'
+
+export interface TraceStep {
+  server: { ip: string; name?: string }
+  /** The zone this server was asked as an authority for; "." is the root. */
+  zone: string
+  question: { name: string; type: string }
+  protocol: 'udp' | 'tcp'
+  ms: number
+  outcome: StepOutcome
+  rcode?: string
+  authoritative?: boolean
+  /** On a referral: the zone handed down and its name servers. */
+  referral?: { zone: string; nameservers: string[]; glue: { name: string; ip: string }[] }
+  answers: DnsRecord[]
+  error?: string
+  /** 0 for the main lookup; 1+ while finding a name server's own address. */
+  depth: number
+  /** Why a nested lookup happened. */
+  purpose?: string
+}
+
+export interface TraceRequest {
+  name: string
+  type: DnsType
+}
+
+export interface TraceResponse {
+  question: { name: string; type: DnsType }
+  status: 'ok' | 'nxdomain' | 'nodata' | 'error'
+  error?: string
+  /** Each alias followed, in order. */
+  chain: { name: string; target: string; ttl: number }[]
+  /** Final records of the asked type. */
+  answers: DnsRecord[]
+  steps: TraceStep[]
+  ms: number
+  calls: CallRecord[]
+}
+
+// --- IP ---
+
+export interface IpRequest {
+  ip: string
+  providers: ProviderId[]
+}
+
+export interface GeoResult {
+  country?: { code: string; name: string }
+  region?: string
+  city?: string
+  continent?: string
+  location?: { latitude: number; longitude: number }
+  asn?: { number: number; organization: string }
+  database: string
+}
+
+export interface RdapResult {
+  source: string
+  handle?: string
+  name?: string
+  type?: string
+  range?: string
+  cidrs: string[]
+  country?: string
+  registrant?: string
+  abuseEmails: string[]
+  registered?: string
+  lastChanged?: string
+}
+
+export interface DnsblResult {
+  list: string
+  zone: string
+  listed: boolean
+  /** Return codes with their meaning, when listed. A policy code (e.g. Spamhaus PBL) marks a range type, not abuse. */
+  codes: { code: string; meaning: string; policy: boolean }[]
+  /** Set when the list refused or failed the query. */
+  error?: string
+}
+
+export interface AbuseIpdbResult {
+  score: number
+  reports: number
+  lastReported?: string
+  usageType?: string
+  isp?: string
+  domain?: string
+  isTor?: boolean
+  isWhitelisted?: boolean
+}
+
+export interface ProviderResult<T> {
+  ok: boolean
+  data?: T
+  error?: string
+}
+
+export interface IpResponse {
+  ip: string
+  geo?: ProviderResult<GeoResult>
+  ptr?: ProviderResult<string[]>
+  rdap?: ProviderResult<RdapResult>
+  dnsbl?: ProviderResult<DnsblResult[]>
+  abuseipdb?: ProviderResult<AbuseIpdbResult>
+  calls: CallRecord[]
+}
+
+export interface ApiError {
+  error: string
+}

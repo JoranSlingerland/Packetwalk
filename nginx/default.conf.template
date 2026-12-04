@@ -1,0 +1,66 @@
+# Rendered at container start by the nginx image (envsubst on /etc/nginx/templates):
+# ${PACKETWALK_API_URL} is the optional lookup server, empty when there is none;
+# ${NGINX_LOCAL_RESOLVERS} is the container's DNS, found by the entrypoint.
+
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+    server_tokens off;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # Behind Coolify's proxy (or any proxy on a private network), log and
+    # rate-limit by the real client address.
+    set_real_ip_from 10.0.0.0/8;
+    set_real_ip_from 172.16.0.0/12;
+    set_real_ip_from 192.168.0.0/16;
+    real_ip_header X-Forwarded-For;
+    real_ip_recursive on;
+
+    # Hashed build assets never change: cache for a year.
+    location /assets/ {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+
+    # Optional lookup server. The browser only ever talks to this site
+    # (CSP connect-src 'self'); the lookup server makes the outside calls.
+    location /api/ {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-store" always;
+        default_type application/json;
+
+        set $packetwalk_api "${PACKETWALK_API_URL}";
+        if ($packetwalk_api = "") {
+            return 503 '{"error":"This deployment has no lookup server"}';
+        }
+
+        # A variable upstream is resolved per request, so nginx starts even
+        # when the lookup server is down or not deployed.
+        resolver ${NGINX_LOCAL_RESOLVERS} valid=30s ipv6=off;
+        proxy_pass $packetwalk_api;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For "";
+        proxy_read_timeout 45s;
+        client_max_body_size 8k;
+        proxy_intercept_errors off;
+        error_page 502 504 = @api_down;
+    }
+
+    location @api_down {
+        default_type application/json;
+        return 503 '{"error":"The lookup server is not responding"}';
+    }
+
+    # Everything else is the SPA: unknown paths serve index.html so tool URLs
+    # work on reload. Never cache it, so a deploy shows up at once.
+    location / {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri $uri/ /index.html;
+    }
+}
