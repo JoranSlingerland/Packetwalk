@@ -1,0 +1,96 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "dev",
+      "detail": "Vite dev server on http://localhost:5173",
+      "type": "npm",
+      "script": "dev",
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "vite",
+        "pattern": { "regexp": "^[ ]*(error)[ ]+(.*)$", "severity": 1, "message": 2 },
+        "background": { "activesBegin": "VITE", "activesEnd": "ready in|Local:" }
+      },
+      "group": "build",
+      "presentation": { "panel": "dedicated" }
+    },
+    {
+      "label": "test",
+      "type": "npm",
+      "script": "test",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "test: watch",
+      "type": "npm",
+      "script": "test:watch",
+      "isBackground": true,
+      "group": "test",
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated" }
+    },
+    {
+      "label": "typecheck",
+      "type": "npm",
+      "script": "typecheck",
+      "group": "build",
+      "problemMatcher": "$tsc"
+    },
+    {
+      "label": "build",
+      "type": "npm",
+      "script": "build",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": "$tsc"
+    },
+    {
+      "label": "preview",
+      "detail": "Production build on http://localhost:4173, with the production CSP",
+      "type": "npm",
+      "script": "preview",
+      "dependsOn": "build",
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "vite",
+        "pattern": { "regexp": "^__never__$" },
+        "background": { "activesBegin": "^", "activesEnd": "Local:" }
+      },
+      "presentation": { "panel": "dedicated" }
+    },
+    {
+      "label": "docker: build",
+      "type": "shell",
+      "command": "docker build -t packetwalk:local .",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "docker: run",
+      "detail": "Serves the local image on http://localhost:8080",
+      "type": "shell",
+      "command": "docker run --rm -p 8080:80 --name packetwalk packetwalk:local",
+      "dependsOn": "docker: build",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated" }
+    },
+    {
+      "label": "release",
+      "detail": "Bump the version, tag it and push; CI then publishes the image and a GitHub release",
+      "type": "shell",
+      "command": "npm version ${input:bump} -m \"Release v%s\" && git push --follow-tags",
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "bump",
+      "type": "pickString",
+      "description": "Version bump",
+      "options": ["patch", "minor", "major"],
+      "default": "patch"
+    }
+  ]
+}

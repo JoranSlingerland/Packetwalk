@@ -1,0 +1,9 @@
+﻿Source,State,Address Prefixes,Next Hop Type,Next Hop IP Address,User Defined Route Name
+Default,Active,10.101.0.0/16,Virtual network,,
+Default,Active,10.100.0.0/16,VNet peering,,
+Default,Invalid,0.0.0.0/0,Internet,,
+Default,Invalid,10.0.0.0/8,None,,
+Default,Invalid,172.16.0.0/12,None,,
+Default,Invalid,192.168.0.0/16,None,,
+Default,Invalid,100.64.0.0/10,None,,
+User,Active,0.0.0.0/0,Virtual appliance,10.100.1.4,default-to-fw
