@@ -39,7 +39,7 @@ Everyday tools that need no import. They all share one IP engine (IPv4 and IPv6)
 | Quick reference              | Common ports and protocols; MTU and MSS calculator for tunnel overhead                                        |
 | DNS trace (online, opt-in)   | Resolve from the root down like dig +trace: every referral and CNAME step                                     |
 
-What is this IP? also gets opt-in online lookups for public addresses: location and ASN (local DB-IP database), reverse DNS, RDAP registration, DNSBL listings and AbuseIPDB.
+What is this IP? also gets opt-in online lookups for public addresses: location and ASN (local DB-IP database), cloud provider ranges (which Azure service tag, AWS service and region, or Google Cloud region holds the address), reverse DNS, RDAP registration, DNSBL listings and AbuseIPDB. For cloud ranges the lookup server downloads the providers' public lists, caches them for a few hours and checks the address itself; the address never goes to the providers.
 
 ## Scope B: Azure planning
 
@@ -51,7 +51,7 @@ Design help that needs no import. Azure's subnet rules (reserved IPs, minimum an
 | Hub-and-spoke designer  | Carve a hub and N spokes from one supernet; overlap check against on-prem ranges                                                                                                        |
 | Workload sizing         | Subnet size for AKS (nodes × pods per node, by networking mode) and other delegated subnets                                                                                             |
 | Private endpoint helper | Pick a service, get its privatelink DNS zone and sub-resource name                                                                                                                      |
-| Service tag lookup      | Pull Microsoft's public service-tag JSON (or load it by hand); which tags contain an IP, which prefixes a tag holds                                                                     |
+| Service tag lookup      | Pull Microsoft's public service-tag JSON (or load it by hand); which tags contain an IP (done: What is this IP?, with AWS and Google too), which prefixes a tag holds                   |
 
 ## Scope C: Azure analysis from imports
 

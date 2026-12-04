@@ -50,14 +50,15 @@ tests at the same path under `tests/`, and give its registry entry a `component`
 
 ## Online lookups
 
-| Lookup              | Sends                       | To                                                             |
-| ------------------- | --------------------------- | -------------------------------------------------------------- |
-| DNS trace           | the name                    | root, TLD and authoritative name servers, directly over DNS    |
-| Location and ASN    | nothing                     | DB-IP Lite database inside the lookup server image (CC BY 4.0) |
-| Reverse DNS         | the IP as a PTR name        | in-addr.arpa / ip6.arpa name servers                           |
-| Registration (RDAP) | the IP                      | rdap.org, then the regional registry                           |
-| Blocklists          | the IP as a DNS name        | Spamhaus ZEN and SpamCop name servers                          |
-| AbuseIPDB           | the IP and the server's key | api.abuseipdb.com (only with `ABUSEIPDB_API_KEY`)              |
+| Lookup              | Sends                       | To                                                                                                       |
+| ------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------- |
+| DNS trace           | the name                    | root, TLD and authoritative name servers, directly over DNS                                              |
+| Location and ASN    | nothing                     | DB-IP Lite database inside the lookup server image (CC BY 4.0)                                           |
+| Cloud ranges        | nothing about the IP        | downloads Azure service tags, AWS and Google range lists; checks the IP on the server (lists cached 6 h) |
+| Reverse DNS         | the IP as a PTR name        | in-addr.arpa / ip6.arpa name servers                                                                     |
+| Registration (RDAP) | the IP                      | rdap.org, then the regional registry                                                                     |
+| Blocklists          | the IP as a DNS name        | Spamhaus ZEN and SpamCop name servers                                                                    |
+| AbuseIPDB           | the IP and the server's key | api.abuseipdb.com (only with `ABUSEIPDB_API_KEY`)                                                        |
 
 The lookup server only accepts public addresses, only queries public name
 servers (so a hostile referral can't point it into a private network), caps
