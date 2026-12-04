@@ -1,0 +1,9 @@
+{
+  "files.eol": "\n",
+  "files.associations": { "*.css": "tailwindcss" },
+  "files.exclude": { "**/node_modules": true, "dist": true },
+  "search.exclude": { "package-lock.json": true },
+  "editor.formatOnSave": true,
+  "[json][jsonc]": { "editor.defaultFormatter": "vscode.json-language-features" },
+  "tailwindCSS.classFunctions": ["cn", "cva"]
+}

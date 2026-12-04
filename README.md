@@ -28,7 +28,20 @@ Content-Security-Policy (`connect-src 'self'`) keeps it that way.
 Adding a tool: create `src/tools/<name>/`, put its logic in `src/core/` with
 tests, and give its registry entry a `component`.
 
-## Deploy
+## CI and releases
 
-`Dockerfile` runs the tests, builds, and serves `dist/` with nginx. A failing
-test fails the image build, so Coolify keeps the running version.
+`.github/workflows/ci.yml` typechecks, tests and builds every push and PR, then
+builds the Docker image. The `Dockerfile` runs the tests again, so a failing
+test can never produce an image.
+
+| Trigger | Image tags on `ghcr.io/joranslingerland/packetwalk` |
+| --- | --- |
+| pull request | built only, not pushed |
+| push to `main` | `edge`, `sha-<short>` |
+| tag `v1.2.3` | `1.2.3`, `1.2`, `latest`, `sha-<short>`, plus a GitHub release |
+
+To release, run the VS Code task **release** (or
+`npm version patch && git push --follow-tags`).
+
+VS Code tasks (Terminal > Run Task): dev, test, test: watch, typecheck, build,
+preview, docker: build, docker: run (http://localhost:8080), release.
