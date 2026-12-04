@@ -104,7 +104,7 @@ export class NetworkTransport implements DnsTransport {
           const p = packet.decode(buf.subarray(2, 2 + buf.readUInt16BE(0)))
           done(() => (matches(p, id, q) ? resolve(p) : reject(new Error('Reply did not match the question'))))
         } catch (e) {
-          done(() => reject(e as Error))
+          done(() => reject(e))
         }
       })
     })

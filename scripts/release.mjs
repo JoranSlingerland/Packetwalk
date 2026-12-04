@@ -17,7 +17,10 @@ if (!['patch', 'minor', 'major'].includes(bump)) fail(`unknown bump "${bump}"; u
 git('fetch', '--tags', 'origin', 'main')
 const target = git('rev-parse', 'origin/main')
 
-const latest = git('tag', '--list', 'v*', '--sort=-v:refname').split('\n').find((t) => /^v\d+\.\d+\.\d+$/.test(t)) ?? 'v0.0.0'
+const latest =
+  git('tag', '--list', 'v*', '--sort=-v:refname')
+    .split('\n')
+    .find((t) => /^v\d+\.\d+\.\d+$/.test(t)) ?? 'v0.0.0'
 if (latest !== 'v0.0.0' && git('rev-parse', `${latest}^{commit}`) === target) fail(`origin/main is already released as ${latest}`)
 
 let [major, minor, patch] = latest.slice(1).split('.').map(Number)

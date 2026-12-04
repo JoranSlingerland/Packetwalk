@@ -74,9 +74,5 @@
     "westeurope",
     "zen"
   ],
-  "ignorePaths": [
-    "node_modules",
-    "dist",
-    "package-lock.json"
-  ]
+  "ignorePaths": ["node_modules", "dist", "package-lock.json"]
 }

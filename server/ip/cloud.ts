@@ -144,14 +144,14 @@ export class CloudRanges {
       )
     }
     try {
-      return { index: await slot.loading! }
+      return { index: await slot.loading }
     } catch (e) {
       if (slot.index)
         return {
           index: slot.index,
           error: `Couldn't refresh: ${(e as Error).message}`,
         }
-      throw new Error(`Couldn't download the ${CLOUD_NAMES[cloud]} ranges: ${(e as Error).message}`)
+      throw new Error(`Couldn't download the ${CLOUD_NAMES[cloud]} ranges: ${(e as Error).message}`, { cause: e })
     }
   }
 
@@ -170,11 +170,7 @@ export class CloudRanges {
           return { source, matches: index.match(addr) }
         } catch (e) {
           return {
-            source: {
-              cloud,
-              feeds: [],
-              error: (e as Error).message,
-            } as CloudSource,
+            source: { cloud, feeds: [], error: (e as Error).message },
             matches: [],
           }
         }

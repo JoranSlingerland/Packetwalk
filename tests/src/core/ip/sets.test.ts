@@ -34,7 +34,7 @@ describe('rangeToCidrs', () => {
   it('rejects bad ranges', () => {
     expect(() => parseRange('10.0.0.9-10.0.0.1')).toThrow(/after/)
     expect(() => parseRange('10.0.0.1-::1')).toThrow(/mixes/)
-    expect(() => parseRange('10.0.0.1')).toThrow()
+    expect(() => parseRange('10.0.0.1')).toThrow('expected "first-last"')
   })
 })
 
@@ -91,8 +91,8 @@ describe('split', () => {
   })
 
   it('rejects a prefix outside the parent', () => {
-    expect(() => splitByPrefix(parseCidr('10.0.0.0/24'), 23)).toThrow()
-    expect(() => splitByPrefix(parseCidr('10.0.0.0/24'), 33)).toThrow()
+    expect(() => splitByPrefix(parseCidr('10.0.0.0/24'), 23)).toThrow('between /24 and /32')
+    expect(() => splitByPrefix(parseCidr('10.0.0.0/24'), 33)).toThrow('between /24 and /32')
   })
 })
 
@@ -135,12 +135,23 @@ describe('vlsm', () => {
   })
 
   it('uses Azure sizing in azure mode', () => {
-    const r = vlsm(parseCidr('10.1.0.0/24'), [{ name: 'app', hosts: 3n }, { name: 'web', hosts: 30n }], 'azure')
+    const r = vlsm(
+      parseCidr('10.1.0.0/24'),
+      [
+        { name: 'app', hosts: 3n },
+        { name: 'web', hosts: 30n },
+      ],
+      'azure',
+    )
     expect(r.allocations.map((a) => formatCidr(a.subnet))).toEqual(['10.1.0.0/26', '10.1.0.64/29'])
   })
 
   it('reports what does not fit', () => {
-    const r = vlsm(parseCidr('10.0.0.0/26'), [{ name: 'a', hosts: 40n }, { name: 'b', hosts: 40n }, { name: 'c', hosts: 500n }])
+    const r = vlsm(parseCidr('10.0.0.0/26'), [
+      { name: 'a', hosts: 40n },
+      { name: 'b', hosts: 40n },
+      { name: 'c', hosts: 500n },
+    ])
     expect(r.allocations.map((a) => a.name)).toEqual(['a'])
     expect(r.unplaced.map((u) => [u.name, u.reason])).toEqual([
       ['c', 'needs a /23, bigger than the parent /26'],

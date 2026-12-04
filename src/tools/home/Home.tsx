@@ -16,7 +16,7 @@ function QuickOpenBox() {
     e.preventDefault()
     if (!target) return
     const search = target.params ? `?${new URLSearchParams(target.params)}` : ''
-    navigate(`/${target.slug}${search}`, { state: target.state })
+    void navigate(`/${target.slug}${search}`, { state: target.state })
   }
 
   return (
@@ -39,7 +39,7 @@ function QuickOpenBox() {
           Open
         </Button>
       </div>
-      <p className="text-muted-foreground min-h-5 text-sm" aria-live="polite">
+      <p className="min-h-5 text-sm text-muted-foreground" aria-live="polite">
         {target ? target.label : value.trim() ? 'Not an address, prefix or host name.' : 'Opens the tool that fits what you paste.'}
       </p>
     </form>
@@ -55,9 +55,9 @@ export default function Home() {
             <PinMark className="h-6 w-auto sm:h-7" />
             Packetwalk
           </h1>
-          <p className="text-muted-foreground max-w-[68ch] leading-relaxed">
-            Networking tools for Azure work. Everything runs in this browser and nothing you paste leaves it, unless you turn on online lookups,
-            which show exactly what they send and where.
+          <p className="max-w-[68ch] leading-relaxed text-muted-foreground">
+            Networking tools for Azure work. Everything runs in this browser and nothing you paste leaves it, unless you turn on online lookups, which show
+            exactly what they send and where.
           </p>
         </div>
         <QuickOpenBox />
@@ -78,12 +78,12 @@ export default function Home() {
                   to={`/${t.slug}`}
                   className={cn(
                     'group/tile rounded-lg border p-4 transition-colors',
-                    t.component ? 'bg-card hover:border-(--group) border-l-[3px] border-l-(--group)' : 'border-dashed',
+                    t.component ? 'border-l-[3px] border-l-(--group) bg-card hover:border-(--group)' : 'border-dashed',
                   )}
                 >
                   <span className={cn('block font-semibold', !t.component && 'text-muted-foreground')}>{t.title}</span>
-                  <span className="text-muted-foreground mt-1 block text-sm leading-snug">{t.description}</span>
-                  {!t.component && <span className="text-muted-foreground mt-2 block text-xs">Planned for v{t.release}</span>}
+                  <span className="mt-1 block text-sm leading-snug text-muted-foreground">{t.description}</span>
+                  {!t.component && <span className="mt-2 block text-xs text-muted-foreground">Planned for v{t.release}</span>}
                 </Link>
               ))}
           </div>

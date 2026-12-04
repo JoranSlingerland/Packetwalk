@@ -27,7 +27,8 @@ interface ArgRouteRow {
   nextHopIp?: unknown
 }
 
-const str = (v: unknown) => (typeof v === 'string' ? v.trim() : v === null || v === undefined ? '' : String(v))
+// Numbers and booleans become text; anything else (null, objects) counts as missing, so the row gets a warning rather than "[object Object]".
+const str = (v: unknown) => (typeof v === 'string' ? v.trim() : typeof v === 'number' || typeof v === 'boolean' ? String(v) : '')
 
 function rowsOf(json: unknown): unknown[] | undefined {
   if (Array.isArray(json)) return json
@@ -43,7 +44,8 @@ export function looksLikeArgRouteTables(json: unknown): boolean {
   return !!first && typeof first === 'object' && 'routeTable' in first && 'nextHopType' in first
 }
 
-export function parseArgRouteTables(input: string | unknown): ParseResult<RouteTable> {
+/** Takes the JSON text, or the already-parsed value. */
+export function parseArgRouteTables(input: unknown): ParseResult<RouteTable> {
   const warnings: ParseWarning[] = []
   let json: unknown = input
   if (typeof input === 'string') {

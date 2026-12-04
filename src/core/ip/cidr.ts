@@ -99,11 +99,7 @@ export function containsIp(cidr: Cidr, addr: IpAddress): boolean {
 
 /** True when `inner` lies entirely within `outer` (equal counts). */
 export function containsCidr(outer: Cidr, inner: Cidr): boolean {
-  return (
-    outer.version === inner.version &&
-    outer.prefix <= inner.prefix &&
-    (inner.network & maskOf(outer.version, outer.prefix)) === outer.network
-  )
+  return outer.version === inner.version && outer.prefix <= inner.prefix && (inner.network & maskOf(outer.version, outer.prefix)) === outer.network
 }
 
 export function overlaps(a: Cidr, b: Cidr): boolean {

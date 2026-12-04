@@ -21,7 +21,7 @@ function ProviderTable({ ids }: { ids: ProviderId[] }) {
           <TableRow key={id}>
             <TableCell className="align-top font-medium">{PROVIDERS[id].name}</TableCell>
             <TableCell className="align-top whitespace-normal">{PROVIDERS[id].sends}</TableCell>
-            <TableCell className="text-muted-foreground align-top whitespace-normal">{PROVIDERS[id].to}</TableCell>
+            <TableCell className="align-top whitespace-normal text-muted-foreground">{PROVIDERS[id].to}</TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -40,13 +40,12 @@ export function OnlineGate({ providers, children }: { providers: ProviderId[]; c
     return (
       <div className="space-y-4 rounded-lg border border-dashed p-4">
         <div className="flex items-start gap-3">
-          <GlobeLock className="text-muted-foreground mt-0.5 size-5 shrink-0" aria-hidden />
+          <GlobeLock className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
           <div className="space-y-1 text-sm">
             <p className="font-medium">Online lookups are off</p>
             <p className="text-muted-foreground">
-              Everything else in Packetwalk runs in this browser. These lookups need the internet: your browser sends the query to this site's lookup
-              server, which asks the services below. Nothing is sent until you turn lookups on <em>and</em> press Look up, and each lookup lists every
-              call it made.
+              Everything else in Packetwalk runs in this browser. These lookups need the internet: your browser sends the query to this site's lookup server,
+              which asks the services below. Nothing is sent until you turn lookups on <em>and</em> press Look up, and each lookup lists every call it made.
             </p>
           </div>
         </div>
@@ -55,7 +54,7 @@ export function OnlineGate({ providers, children }: { providers: ProviderId[]; c
       </div>
     )
   }
-  if (api.state === 'loading') return <p className="text-muted-foreground text-sm">Checking the lookup server…</p>
+  if (api.state === 'loading') return <p className="text-sm text-muted-foreground">Checking the lookup server…</p>
   if (api.state === 'unavailable') {
     return (
       <div className="space-y-2 rounded-lg border border-dashed p-4 text-sm">
@@ -87,7 +86,7 @@ export function ProviderChecklist({
   const byId = new Map<ProviderId, ProviderStatus>(status.providers.map((p) => [p.id, p]))
   return (
     <fieldset className="space-y-2">
-      <legend className="text-muted-foreground mb-2 text-sm">Pick what to look up. Each item says what leaves this browser, and who receives it.</legend>
+      <legend className="mb-2 text-sm text-muted-foreground">Pick what to look up. Each item says what leaves this browser, and who receives it.</legend>
       {ids.map((id) => {
         const s = byId.get(id)
         const enabled = !!s?.enabled
@@ -96,7 +95,7 @@ export function ProviderChecklist({
           <label key={id} className={cn('flex items-start gap-3 rounded-md border p-3 text-sm', enabled ? 'cursor-pointer' : 'opacity-60')}>
             <input
               type="checkbox"
-              className="accent-primary mt-0.5 size-4"
+              className="mt-0.5 size-4 accent-primary"
               checked={checked}
               disabled={!enabled}
               onChange={(e) => onChange(e.target.checked ? [...selected, id] : selected.filter((x) => x !== id))}
@@ -104,7 +103,7 @@ export function ProviderChecklist({
             <span className="space-y-0.5">
               <span className="block font-medium">
                 {PROVIDERS[id].name}
-                {s?.version && <span className="text-muted-foreground font-normal"> · {s.version}</span>}
+                {s?.version && <span className="font-normal text-muted-foreground"> · {s.version}</span>}
               </span>
               <span className="block">
                 <span className="text-muted-foreground">Sends: </span>
@@ -114,7 +113,7 @@ export function ProviderChecklist({
                 <span className="text-muted-foreground">To: </span>
                 {PROVIDERS[id].to}
               </span>
-              {!enabled && <span className="text-muted-foreground block italic">{s?.reason ?? 'Not offered by this server'}</span>}
+              {!enabled && <span className="block text-muted-foreground italic">{s?.reason ?? 'Not offered by this server'}</span>}
             </span>
           </label>
         )
@@ -162,7 +161,7 @@ export function CallLog({ calls, open = false }: { calls: CallRecord[]; open?: b
               <TableCell className="font-mono text-xs">{c.sent}</TableCell>
               <TableCell className={c.ok ? undefined : 'text-destructive'}>
                 {c.ok ? 'OK' : 'Failed'}
-                {c.detail && <span className="text-muted-foreground block text-xs">{c.detail}</span>}
+                {c.detail && <span className="block text-xs text-muted-foreground">{c.detail}</span>}
               </TableCell>
               <TableCell className="text-right font-mono">{c.ms}</TableCell>
             </TableRow>
@@ -180,11 +179,15 @@ export function OnlineIndicator() {
     <button
       type="button"
       onClick={() => setOnlineLookups(!on)}
-      className="hover:bg-accent flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs"
+      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent"
       aria-pressed={on}
-      title={on ? 'Lookup pages may call the lookup server when you press Look up. Click to turn off.' : 'Nothing leaves this browser. Click to allow online lookups.'}
+      title={
+        on
+          ? 'Lookup pages may call the lookup server when you press Look up. Click to turn off.'
+          : 'Nothing leaves this browser. Click to allow online lookups.'
+      }
     >
-      {on ? <Globe className="size-4 text-amber-500" aria-hidden /> : <GlobeLock className="text-muted-foreground size-4" aria-hidden />}
+      {on ? <Globe className="size-4 text-amber-500" aria-hidden /> : <GlobeLock className="size-4 text-muted-foreground" aria-hidden />}
       <span>
         Online lookups: <span className="font-medium">{on ? 'on' : 'off'}</span>
       </span>

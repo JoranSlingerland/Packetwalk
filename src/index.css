@@ -1,5 +1,5 @@
-@import "tailwindcss";
-@import "tw-animate-css";
+@import 'tailwindcss';
+@import 'tw-animate-css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -101,11 +101,15 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    @apply bg-background font-sans text-foreground antialiased;
   }
-  :where(a, button, summary, [role='radio']):focus-visible {
+  :where(a, button, summary):focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+  /* The page behind an open modal (the mobile menu) doesn't scroll. */
+  html:has(dialog:modal) {
+    overflow: hidden;
   }
   /* Addresses and prefixes line up in columns. */
   .font-mono {

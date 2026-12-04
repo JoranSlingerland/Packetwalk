@@ -17,7 +17,12 @@ const GEO_DB_DIR = process.env.GEO_DB_DIR ?? 'server-data'
 const ABUSEIPDB_API_KEY = process.env.ABUSEIPDB_API_KEY || undefined
 const RATE_LIMIT = Number(process.env.RATE_LIMIT_PER_MINUTE ?? 30)
 // Comma-separated provider ids to switch off, e.g. "rdap,dnsbl".
-const DISABLED = new Set((process.env.DISABLED_PROVIDERS ?? '').split(',').map((s) => s.trim()).filter(Boolean))
+const DISABLED = new Set(
+  (process.env.DISABLED_PROVIDERS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
+)
 
 const transport = new NetworkTransport()
 const cache = new DelegationCache()
@@ -36,7 +41,11 @@ function status(): StatusResponse {
   return { providers }
 }
 
-const enabled = new Set(status().providers.filter((p) => p.enabled).map((p) => p.id))
+const enabled = new Set(
+  status()
+    .providers.filter((p) => p.enabled)
+    .map((p) => p.id),
+)
 
 function send(res: ServerResponse, code: number, body: unknown) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
@@ -96,7 +105,9 @@ const server = createServer((req, res) => {
 })
 server.requestTimeout = 45_000
 server.listen(PORT, () => {
-  const on = status().providers.map((p) => `${p.id}${p.enabled ? '' : ' (off)'}`).join(', ')
+  const on = status()
+    .providers.map((p) => `${p.id}${p.enabled ? '' : ' (off)'}`)
+    .join(', ')
   console.log(`Packetwalk lookup server on :${PORT}; providers: ${on}`)
 })
 

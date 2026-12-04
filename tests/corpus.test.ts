@@ -13,7 +13,19 @@ import { parseArgRouteTables } from '@/core/parsers/arg-route-tables'
 
 const corpusDir = join(import.meta.dirname, 'corpus')
 
-function casesOf(format: string): { name: string; dir: string; input: string; expected: any }[] {
+interface EffectiveRoutesExpected {
+  warnings: number
+  routes: number
+  active: number
+  lookups: { destination: string; prefix: string | null; nextHopType?: string; nextHopIp?: string; source?: string }[]
+}
+
+interface ArgRouteTablesExpected {
+  warnings: number
+  tables: unknown[]
+}
+
+function casesOf<Expected>(format: string): { name: string; dir: string; input: string; expected: Expected }[] {
   const formatDir = join(corpusDir, format)
   if (!existsSync(formatDir)) return []
   return readdirSync(formatDir, { withFileTypes: true })
@@ -26,13 +38,13 @@ function casesOf(format: string): { name: string; dir: string; input: string; ex
         name: d.name,
         dir,
         input: readFileSync(join(dir, inputFile), 'utf8'),
-        expected: JSON.parse(readFileSync(join(dir, 'expected.json'), 'utf8')),
+        expected: JSON.parse(readFileSync(join(dir, 'expected.json'), 'utf8')) as Expected,
       }
     })
 }
 
 describe('corpus: azure-effective-routes', () => {
-  for (const c of casesOf('azure-effective-routes')) {
+  for (const c of casesOf<EffectiveRoutesExpected>('azure-effective-routes')) {
     describe(c.name, () => {
       const { items: routes, warnings } = parseEffectiveRoutesCsv(c.input, c.name)
 
@@ -60,7 +72,7 @@ describe('corpus: azure-effective-routes', () => {
 })
 
 describe('corpus: arg-route-tables', () => {
-  for (const c of casesOf('arg-route-tables')) {
+  for (const c of casesOf<ArgRouteTablesExpected>('arg-route-tables')) {
     it(c.name, () => {
       const { items: tables, warnings } = parseArgRouteTables(c.input)
       expect(warnings).toHaveLength(c.expected.warnings)

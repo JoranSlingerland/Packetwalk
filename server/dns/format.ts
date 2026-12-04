@@ -52,7 +52,9 @@ export function formatData(a: packet.Answer): string {
     }
     default:
       if (Buffer.isBuffer(d)) return hex(d)
-      return typeof d === 'object' ? JSON.stringify(d) : String(d)
+      if (typeof d === 'string') return d
+      if (typeof d === 'number' || typeof d === 'boolean') return String(d)
+      return JSON.stringify(d) ?? ''
   }
 }
 

@@ -10,7 +10,7 @@ services:
     environment:
       PACKETWALK_API_URL: http://packetwalk-api:8787
     expose:
-      - "80"
+      - '80'
     depends_on:
       - packetwalk-api
     restart: unless-stopped

@@ -75,9 +75,7 @@ export function rangeToCidrs(range: IpRange): Cidr[] {
 
 /** Sort and merge overlapping or adjacent ranges. IPv4 sorts before IPv6. */
 export function mergeRanges(ranges: readonly IpRange[]): IpRange[] {
-  const sorted = [...ranges].sort((a, b) =>
-    a.version !== b.version ? a.version - b.version : a.start < b.start ? -1 : a.start > b.start ? 1 : 0,
-  )
+  const sorted = [...ranges].sort((a, b) => (a.version !== b.version ? a.version - b.version : a.start < b.start ? -1 : a.start > b.start ? 1 : 0))
   const out: IpRange[] = []
   for (const r of sorted) {
     const last = out[out.length - 1]

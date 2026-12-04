@@ -1,0 +1,8 @@
+# Build output and downloaded data
+dist
+dist-server
+server-data
+coverage
+package-lock.json
+# Test inputs are exact copies of real exports; keep them byte for byte.
+tests/corpus

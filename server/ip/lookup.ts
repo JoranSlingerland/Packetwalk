@@ -1,6 +1,7 @@
 import { classifyIp, formatIp, toReverseDns, tryParseIp } from '../../src/core/ip'
 import { IP_PROVIDERS, type CallRecord, type IpResponse, type ProviderId, type ProviderResult } from '../../src/core/online/api'
-import { DelegationCache, Resolver } from '../dns/resolver'
+import type { DelegationCache } from '../dns/resolver'
+import { Resolver } from '../dns/resolver'
 import { InputError, stepsToCalls } from '../dns/trace'
 import type { DnsTransport } from '../dns/transport'
 import { abuseIpdbLookup } from './abuseipdb'

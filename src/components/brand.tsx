@@ -7,16 +7,7 @@ export function PinMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 30 14" className={className} aria-hidden>
       {PINS.map((c, i) => (
-        <rect
-          key={i}
-          x={i * 3.75 + 0.5}
-          y={0}
-          width={2.6}
-          height={14}
-          rx={0.6}
-          fill={`var(--pair-${c})`}
-          opacity={STRIPED.includes(i) ? 0.45 : 1}
-        />
+        <rect key={i} x={i * 3.75 + 0.5} y={0} width={2.6} height={14} rx={0.6} fill={`var(--pair-${c})`} opacity={STRIPED.includes(i) ? 0.45 : 1} />
       ))}
     </svg>
   )

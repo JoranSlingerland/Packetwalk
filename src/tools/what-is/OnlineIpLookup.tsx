@@ -83,7 +83,7 @@ function CloudMatches({ c }: { c: CloudResult }) {
           </TableBody>
         </Table>
       )}
-      <ul className="text-muted-foreground space-y-0.5 text-xs">
+      <ul className="space-y-0.5 text-xs text-muted-foreground">
         {c.sources.map((s) => (
           <li key={s.cloud}>
             <span className="text-foreground">{CLOUD_NAMES[s.cloud]}:</span>{' '}
@@ -118,7 +118,8 @@ function Results({ r }: { r: IpResponse }) {
               ]}
             />
             <Muted>
-              From {g.database} on the lookup server; city-level positions are approximate. {ext(PROVIDERS.geo.attribution!.href, PROVIDERS.geo.attribution!.text)}.
+              From {g.database} on the lookup server; city-level positions are approximate.{' '}
+              {ext(PROVIDERS.geo.attribution!.href, PROVIDERS.geo.attribution!.text)}.
             </Muted>
           </div>
         )}
@@ -166,7 +167,7 @@ function Results({ r }: { r: IpResponse }) {
                 <TableRow key={l.zone}>
                   <TableCell>
                     {l.list}
-                    <span className="text-muted-foreground block font-mono text-xs">{l.zone}</span>
+                    <span className="block font-mono text-xs text-muted-foreground">{l.zone}</span>
                   </TableCell>
                   <TableCell>
                     {l.error ? (
@@ -179,9 +180,7 @@ function Results({ r }: { r: IpResponse }) {
                       <Badge variant="destructive">Listed</Badge>
                     )}
                   </TableCell>
-                  <TableCell className="whitespace-normal">
-                    {l.error ?? (l.codes.map((c) => `${c.meaning} (${c.code})`).join('; ') || '—')}
-                  </TableCell>
+                  <TableCell className="whitespace-normal">{l.error ?? (l.codes.map((c) => `${c.meaning} (${c.code})`).join('; ') || '—')}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -256,9 +255,7 @@ export function OnlineIpLookup({ ip, isPublic, category }: { ip: string; isPubli
       )}
       {isPublic && (
         <div className="space-y-1 pt-2 text-sm">
-          <p className="text-muted-foreground">
-            Check it elsewhere. These links open the site in a new tab and send it the address; Packetwalk sends nothing.
-          </p>
+          <p className="text-muted-foreground">Check it elsewhere. These links open the site in a new tab and send it the address; Packetwalk sends nothing.</p>
           <p className="flex flex-wrap gap-x-4 gap-y-1">
             {ELSEWHERE.map((s) => (
               <span key={s.name}>{ext(s.url(ip), s.name)}</span>

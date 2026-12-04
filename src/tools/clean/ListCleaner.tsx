@@ -37,9 +37,34 @@ export default function ListCleaner() {
   return (
     <ToolPage title="IP list cleaner" description="Paste a messy list. Addresses, prefixes and ranges are pulled out, validated, deduplicated and sorted.">
       <div className="flex flex-wrap gap-3">
-        <Segmented<Output> aria-label="Output" value={output as Output} onChange={setOutput} options={[{ value: 'sorted', label: 'Sorted, unique' }, { value: 'summarized', label: 'Summarized' }]} />
-        <Segmented<Separator> aria-label="Separator" value={separator as Separator} onChange={setSeparator} options={[{ value: 'newline', label: 'Lines' }, { value: 'comma', label: 'Commas' }, { value: 'space', label: 'Spaces' }]} />
-        <Segmented aria-label="Single hosts" value={bareHosts} onChange={setBareHosts} options={[{ value: 'yes', label: '10.0.0.1' }, { value: 'no', label: '10.0.0.1/32' }]} />
+        <Segmented<Output>
+          aria-label="Output"
+          value={output as Output}
+          onChange={setOutput}
+          options={[
+            { value: 'sorted', label: 'Sorted, unique' },
+            { value: 'summarized', label: 'Summarized' },
+          ]}
+        />
+        <Segmented<Separator>
+          aria-label="Separator"
+          value={separator as Separator}
+          onChange={setSeparator}
+          options={[
+            { value: 'newline', label: 'Lines' },
+            { value: 'comma', label: 'Commas' },
+            { value: 'space', label: 'Spaces' },
+          ]}
+        />
+        <Segmented
+          aria-label="Single hosts"
+          value={bareHosts}
+          onChange={setBareHosts}
+          options={[
+            { value: 'yes', label: '10.0.0.1' },
+            { value: 'no', label: '10.0.0.1/32' },
+          ]}
+        />
       </div>
 
       <div className="grid gap-8 md:grid-cols-2">
@@ -51,7 +76,7 @@ export default function ListCleaner() {
           <Muted>
             {parsed.entries.length} found, {total - unique.length} duplicates removed, {result.length} out.
           </Muted>
-          <pre className="bg-muted/40 max-h-[26rem] overflow-auto rounded-md border p-3 font-mono text-sm whitespace-pre-wrap">{out || '(nothing)'}</pre>
+          <pre className="max-h-[26rem] overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-sm whitespace-pre-wrap">{out || '(nothing)'}</pre>
         </Section>
       </div>
 

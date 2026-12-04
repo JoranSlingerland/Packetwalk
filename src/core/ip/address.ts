@@ -63,7 +63,7 @@ function parseIpv6Value(text: string, original: string): bigint {
   if (halves.length === 2) {
     if (explicit > 7) throw new IpParseError(original, '"::" must stand for at least one group')
     groups.push(...head.map((g) => parseInt(g, 16)))
-    groups.push(...new Array<number>(8 - explicit).fill(0))
+    groups.push(...Array.from({ length: 8 - explicit }, () => 0))
     groups.push(...rest.map((g) => parseInt(g, 16)))
   } else {
     if (explicit !== 8) throw new IpParseError(original, 'IPv6 needs eight groups')
@@ -115,7 +115,7 @@ export function formatIp(addr: IpAddress, options: FormatOptions = {}): string {
   // RFC 5952: compress the longest run of two or more zero groups, the first on a tie.
   let bestStart = -1
   let bestLen = 0
-  for (let i = 0; i < 8; ) {
+  for (let i = 0; i < 8;) {
     if (groups[i] !== 0) {
       i++
       continue

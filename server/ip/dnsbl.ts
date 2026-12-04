@@ -2,7 +2,8 @@ import type { IpAddress } from '../../src/core/ip'
 import { toReverseDns } from '../../src/core/ip'
 import type { CallRecord, DnsblResult } from '../../src/core/online/api'
 import { stepsToCalls } from '../dns/trace'
-import { DelegationCache, Resolver } from '../dns/resolver'
+import type { DelegationCache } from '../dns/resolver'
+import { Resolver } from '../dns/resolver'
 import type { DnsTransport } from '../dns/transport'
 
 interface Blocklist {
@@ -56,7 +57,11 @@ export async function dnsblLookup(addr: IpAddress, transport: DnsTransport, cach
       const codes = r.answers.map((a) => a.data)
       const refusal = codes.find((c) => REFUSALS[c])
       if (refusal) return { ...base, listed: false, codes: [], error: `Not checked: ${REFUSALS[refusal]}` }
-      return { ...base, listed: true, codes: codes.map((code) => ({ code, meaning: list.codes[code] ?? 'Listed', policy: !!list.policyCodes?.includes(code) })) }
+      return {
+        ...base,
+        listed: true,
+        codes: codes.map((code) => ({ code, meaning: list.codes[code] ?? 'Listed', policy: !!list.policyCodes?.includes(code) })),
+      }
     }),
   )
 }
