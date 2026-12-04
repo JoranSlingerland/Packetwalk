@@ -12,10 +12,11 @@ It never connects to a tenant. Every analysis runs in the browser, on data I pas
 
 ## Principles
 
-- **Local only.** No backend, no credentials, and nothing of mine leaves the browser. The app is static files served by nginx.
+- **Local first.** No credentials, and nothing of mine leaves the browser. The app is static files served by nginx.
+- **Online lookups are opt-in and visible.** _(Changed 2026-12-04.)_ DNS tracing and IP location, owner and reputation need the internet, so a small optional lookup server sits next to nginx. The app works without it; lookups are off until I turn them on; each lookup says beforehand what is sent to whom and lists every call afterwards. The browser still only talks to its own site.
 - **No tenant access, ever.** Data comes in through exports I run myself: Azure Resource Graph (KQL) results, portal CSV downloads, `az` JSON, pasted command output.
 - **Public data is fine.** The app may pull publicly available reference data, such as Microsoft's service-tag JSON or Azure IP range lists. Only anonymous GETs to an allowlist of public sources; my own data is never sent. Fetched at build time or through a small nginx pass-through, since most Microsoft downloads block direct browser fetches (CORS).
-- **Enforced, not promised.** A Content-Security-Policy with `connect-src 'self'` stops the browser from contacting anything except this site and the public-source allowlist.
+- **Enforced, not promised.** A Content-Security-Policy with `connect-src 'self'` stops the browser from contacting anything except this site; outside calls only ever come from the lookup server.
 - **Data stays in my browser.** Imported data lives in IndexedDB, with one "Forget everything" button.
 - **Explain every verdict.** Each result says which rule or route decided it and why the others lost.
 - **Microsoft first.** Azure and the basics come before Palo Alto or anything else.
@@ -36,6 +37,9 @@ Everyday tools that need no import. They all share one IP engine (IPv4 and IPv6)
 | What is this IP?             | RFC 1918, CGNAT, link-local, documentation ranges, Azure special IPs (168.63.129.16, 169.254.169.254)         |
 | Route lookup                 | Existing tool: longest-prefix match across route tables, including Azure effective routes                     |
 | Quick reference              | Common ports and protocols; MTU and MSS calculator for tunnel overhead                                        |
+| DNS trace (online, opt-in)   | Resolve from the root down like dig +trace: every referral and CNAME step                                     |
+
+What is this IP? also gets opt-in online lookups for public addresses: location and ASN (local DB-IP database), reverse DNS, RDAP registration, DNSBL listings and AbuseIPDB.
 
 ## Scope B: Azure planning
 
@@ -103,7 +107,7 @@ React and TypeScript on Vite, with shadcn/ui for components. Not overkill: with 
 | Diagrams | React Flow (later)                            | Topology and packet walk                                 |
 | Tests    | Vitest                                        | Shares Vite's config; runs the test corpus               |
 
-Not used: monorepo, backend, Next.js, server-side rendering, database server.
+Not used: monorepo, Next.js, server-side rendering, database server. The only backend is the optional lookup server: plain Node, no framework, bundled to one file.
 
 ## Repo layout
 
@@ -179,7 +183,7 @@ Sanitizing: keep the structure and columns, replace IPs and names with fake ones
 
 ## Out of scope, maybe later
 
-- **Never:** live tenant access of any kind, credentials, a backend, scheduled snapshots.
+- **Never:** live tenant access of any kind, credentials, scheduled snapshots, a backend beyond the optional lookup server.
 - **Later:** Palo Alto (offline policy and NAT match from a config export, then into the packet walk).
 - **Later:** Log Analytics query library for flow data I already collect (VNet flow logs, Azure Firewall logs), replayed against rules.
 - **Maybe:** a small CLI on the same core; shareable links with state in the URL.

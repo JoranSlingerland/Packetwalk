@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import { NavLink, Outlet, Route, Routes } from 'react-router'
 import { cn } from '@/lib/utils'
+import { OnlineIndicator } from '@/components/online'
 import Home from './tools/home/Home'
 import { Placeholder } from './tools/placeholder/Placeholder'
 import { toolGroups, tools } from './tools/registry'
@@ -8,7 +9,7 @@ import { toolGroups, tools } from './tools/registry'
 function Layout() {
   return (
     <div className="flex min-h-svh">
-      <nav className="bg-muted/40 w-60 shrink-0 space-y-6 border-r p-4 text-sm">
+      <nav className="bg-muted/40 flex w-60 shrink-0 flex-col gap-6 border-r p-4 text-sm">
         <NavLink to="/" className="block text-base font-semibold">
           Packetwalk
         </NavLink>
@@ -34,6 +35,9 @@ function Layout() {
               ))}
           </div>
         ))}
+        <div className="mt-auto border-t pt-3">
+          <OnlineIndicator />
+        </div>
       </nav>
       <main className="flex-1 p-8">
         <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>

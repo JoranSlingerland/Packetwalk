@@ -1,0 +1,23 @@
+# Packetwalk with online lookups, e.g. as a Coolify "Docker Compose" resource.
+# Without online lookups, run only the web service and leave PACKETWALK_API_URL out.
+services:
+  web:
+    image: ${PACKETWALK_IMAGE:-ghcr.io/joranslingerland/packetwalk}:${PACKETWALK_TAG:-latest}
+    environment:
+      PACKETWALK_API_URL: http://packetwalk-api:8787
+    ports:
+      - "8080:80"
+    depends_on:
+      - packetwalk-api
+    restart: unless-stopped
+
+  # Not published: only nginx in the web service reaches it.
+  packetwalk-api:
+    image: ${PACKETWALK_IMAGE:-ghcr.io/joranslingerland/packetwalk}-api:${PACKETWALK_TAG:-latest}
+    environment:
+      # Optional. Without a key the AbuseIPDB lookup is shown as off.
+      ABUSEIPDB_API_KEY: ${ABUSEIPDB_API_KEY:-}
+      # Optional, e.g. "rdap,dnsbl" to switch those lookups off.
+      DISABLED_PROVIDERS: ${DISABLED_PROVIDERS:-}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-30}
+    restart: unless-stopped

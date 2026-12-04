@@ -8,7 +8,7 @@ export default function Home() {
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold">Packetwalk</h1>
         <p className="text-muted-foreground">
-          Local-only networking tools for Azure work. Nothing you paste leaves this browser.
+          Networking tools for Azure work. Everything runs in this browser and nothing you paste leaves it, unless you turn on online lookups (DNS trace, IP location and reputation), which say exactly what they send where.
         </p>
       </div>
       {toolGroups.map((group) => (

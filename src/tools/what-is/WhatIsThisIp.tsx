@@ -6,6 +6,7 @@ import { ErrorText, Muted, Section, ToolPage } from '@/components/tool-page'
 import { classifyIp, formatIp, parseIp, SPECIAL_RANGES, type IpCategory, type SpecialRange } from '@/core/ip'
 import { AZURE_RULES_SOURCES } from '@/core/azure/subnet-rules'
 import { useUrlState } from '@/lib/use-url-state'
+import { OnlineIpLookup } from './OnlineIpLookup'
 
 const CATEGORY_TEXT: Record<IpCategory, string> = {
   private: 'Private',
@@ -62,14 +63,17 @@ export default function WhatIsThisIp() {
   const [input, setInput] = useUrlState('ip', '168.63.129.16')
   let error: string | undefined
   let result: ReturnType<typeof classifyIp> | undefined
+  let formatted = ''
   try {
-    result = classifyIp(parseIp(input))
+    const addr = parseIp(input)
+    formatted = formatIp(addr)
+    result = classifyIp(addr)
   } catch (e) {
     error = (e as Error).message
   }
 
   return (
-    <ToolPage title="What is this IP?" description="Which special-purpose range an address belongs to: private, CGNAT, link-local, documentation, Azure platform and more.">
+    <ToolPage title="What is this IP?" description="Which special-purpose range an address belongs to: private, CGNAT, link-local, documentation, Azure platform and more. For a public address, optional online lookups add location, owner, reverse DNS and reputation.">
       <div className="max-w-md space-y-2">
         <Label htmlFor="ip">IPv4 or IPv6 address</Label>
         <Input id="ip" className="font-mono" value={input} onChange={(e) => setInput(e.target.value)} aria-invalid={!!error} spellCheck={false} />
@@ -96,6 +100,8 @@ export default function WhatIsThisIp() {
           {result.matches.length > 0 && <RangeTable ranges={result.matches} />}
         </Section>
       )}
+
+      {result && <OnlineIpLookup ip={formatted} isPublic={result.category === 'public'} category={CATEGORY_TEXT[result.category]} />}
 
       <Section title="All special-purpose ranges">
         <RangeTable ranges={SPECIAL_RANGES} />
