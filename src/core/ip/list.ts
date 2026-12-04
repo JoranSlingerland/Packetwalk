@@ -49,8 +49,8 @@ export function parseIpList(text: string): ParsedList {
       } else if (looksLikeAddress(t) || /^[0-9a-f:]+\/\d+$/i.test(t)) {
         const { cidr, hostBitsSet } = parseCidrDetailed(t)
         entries.push({ text: raw, kind: t.includes('/') ? 'cidr' : 'ip', cidrs: [cidr], range: cidrToRange(cidr), hostBitsSet })
-      } else {
-        ignored.push(raw)
+      } else if (/[a-z0-9]/i.test(raw)) {
+        ignored.push(raw) // punctuation on its own is not worth reporting
       }
     } catch (e) {
       invalid.push({ text: raw, reason: (e as Error).message })

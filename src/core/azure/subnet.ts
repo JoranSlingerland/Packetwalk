@@ -35,7 +35,8 @@ export function azureSubnetInfo(cidr: Cidr): AzureSubnetInfo {
   const last = lastAddress(cidr).value
   const at = (offset: number) => formatIp({ version: cidr.version, value: offset < 0 ? last : first + BigInt(offset) })
 
-  if (problems.length > 0 || sizeOf(cidr) <= AZURE_RESERVED_PER_SUBNET) return { problems, reserved: [] }
+  // The FAQ spells out the reserved addresses for IPv4 only; for IPv6 we check the size rule alone.
+  if (problems.length > 0 || cidr.version === 6 || sizeOf(cidr) <= AZURE_RESERVED_PER_SUBNET) return { problems, reserved: [] }
 
   return {
     problems,
