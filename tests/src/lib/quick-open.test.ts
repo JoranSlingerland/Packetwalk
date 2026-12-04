@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { quickOpen } from '@/lib/quick-open'
+import { quickActions, quickOpen, quickOpenHref } from '@/lib/quick-open'
 
 describe('quickOpen', () => {
   it('sends a prefix to the subnet calculator', () => {
@@ -14,7 +14,7 @@ describe('quickOpen', () => {
 
   it('sends a host name to the DNS trace', () => {
     expect(quickOpen('www.microsoft.com')).toMatchObject({ slug: 'dns', params: { name: 'www.microsoft.com' } })
-    expect(quickOpen('_sip._tcp.example.com.')?.slug).toBe('dns')
+    expect(quickOpen('_sip._tcp.example.com.')).toMatchObject({ slug: 'dns', params: { name: '_sip._tcp.example.com' } })
   })
 
   it('sends a list to the cleaner, keeping it out of the URL', () => {
@@ -25,5 +25,21 @@ describe('quickOpen', () => {
 
   it('ignores anything else', () => {
     for (const s of ['', '   ', 'hello', '10.0.0.0/33', '999.1.1.1']) expect(quickOpen(s)).toBeUndefined()
+  })
+})
+
+describe('quickActions', () => {
+  it('offers the online lookups for an address, marked as online', () => {
+    const a = quickActions('8.8.8.8')
+    expect(a.map((x) => [x.slug, x.online ?? false])).toEqual([
+      ['what-is', false],
+      ['what-is', true],
+      ['dns', true],
+    ])
+    expect(quickOpenHref(a[1]!)).toBe('/what-is?ip=8.8.8.8&lookup=1')
+  })
+
+  it('offers DNS record types for a host name', () => {
+    expect(quickActions('example.com').map((x) => x.params?.type ?? 'A')).toEqual(['A', 'AAAA', 'MX'])
   })
 })

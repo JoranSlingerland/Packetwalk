@@ -1,5 +1,6 @@
-import { Fragment, useState, type FormEvent } from 'react'
-import { ArrowDown } from 'lucide-react'
+import { Fragment, useEffect, useEffectEvent, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
+import { ArrowDown, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -11,7 +12,7 @@ import { ErrorText, Muted, Section, ToolPage } from '@/components/tool-page'
 import { DNS_TYPES, PROVIDERS, type DnsRecord, type DnsType, type TraceResponse, type TraceStep } from '@/core/online/api'
 import { tryParseIp, toReverseDns } from '@/core/ip'
 import { apiPost } from '@/lib/online'
-import { useUrlState } from '@/lib/use-url-state'
+import { useRunRequest, useUrlState } from '@/lib/use-url-state'
 
 const STATUS_TEXT: Record<TraceResponse['status'], string> = {
   ok: 'Resolved',
@@ -20,15 +21,73 @@ const STATUS_TEXT: Record<TraceResponse['status'], string> = {
   error: 'Failed',
 }
 
+const linkClass = 'underline decoration-muted-foreground/50 underline-offset-2 hover:decoration-foreground'
+const whatIsHref = (ip: string) => `/what-is?${new URLSearchParams({ ip, lookup: '1' })}`
+const traceHref = (name: string, type?: string) => `/dns?${new URLSearchParams({ name: name.replace(/\.$/, ''), ...(type ? { type } : {}), run: '1' })}`
+
+/** Addresses open in What is this IP? (with the online lookups); names that point elsewhere trace onward. */
+function RecordData({ r }: { r: DnsRecord }) {
+  if (r.type === 'A' || r.type === 'AAAA') {
+    return (
+      <Link className={linkClass} to={whatIsHref(r.data)} title={`Look up ${r.data} in What is this IP?`}>
+        {r.data}
+      </Link>
+    )
+  }
+  if (r.type === 'CNAME' || r.type === 'NS' || r.type === 'PTR') {
+    return (
+      <Link className={linkClass} to={traceHref(r.data)} title={`Trace ${r.data}`}>
+        {r.data}
+      </Link>
+    )
+  }
+  const mx = r.type === 'MX' ? /^(\d+) (\S+)$/.exec(r.data) : null
+  if (mx) {
+    return (
+      <>
+        {mx[1]}{' '}
+        <Link className={linkClass} to={traceHref(mx[2]!)} title={`Trace ${mx[2]}`}>
+          {mx[2]}
+        </Link>
+      </>
+    )
+  }
+  return <>{r.data}</>
+}
+
 function Records({ records }: { records: DnsRecord[] }) {
   return (
     <ul className="space-y-0.5 font-mono text-xs">
       {records.map((r, i) => (
         <li key={i} className="break-all">
-          <span className="text-muted-foreground">{r.name}</span> {r.ttl} {r.type} <span className="text-foreground">{r.data}</span>
+          <span className="text-muted-foreground">{r.name}</span> {r.ttl} {r.type}{' '}
+          <span className="text-foreground">
+            <RecordData r={r} />
+          </span>
         </li>
       ))}
     </ul>
+  )
+}
+
+/** The answer's addresses as buttons: one click, or Tab and Enter, to look each one up. */
+function AnswerAddresses({ records }: { records: DnsRecord[] }) {
+  const ips = [...new Set(records.filter((r) => r.type === 'A' || r.type === 'AAAA').map((r) => r.data))]
+  if (ips.length === 0) return null
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <span className="text-muted-foreground">Look up {ips.length === 1 ? 'this address' : 'an address'}:</span>
+      {ips.map((ip) => (
+        <Link
+          key={ip}
+          to={whatIsHref(ip)}
+          className="inline-flex items-center gap-1.5 rounded-md border border-l-[3px] border-l-(--pair-blue) px-2 py-1 font-mono text-xs hover:bg-accent"
+        >
+          {ip}
+          <ArrowRight className="size-3.5 text-muted-foreground" aria-hidden />
+        </Link>
+      ))}
+    </div>
   )
 }
 
@@ -156,7 +215,7 @@ function Chain({ r }: { r: TraceResponse }) {
   )
 }
 
-function TraceForm({ name, type }: { name: string; type: DnsType }) {
+function TraceForm({ name, type, run: runToken }: { name: string; type: DnsType; run?: string }) {
   const [result, setResult] = useState<TraceResponse>()
   const [error, setError] = useState<string>()
   const [busy, setBusy] = useState(false)
@@ -164,8 +223,7 @@ function TraceForm({ name, type }: { name: string; type: DnsType }) {
   const addr = tryParseIp(name.trim())
   const sentName = addr ? toReverseDns(addr) : name.trim().replace(/\.$/, '')
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
+  const trace = async () => {
     if (!name.trim()) return
     setBusy(true)
     setError(undefined)
@@ -178,6 +236,21 @@ function TraceForm({ name, type }: { name: string; type: DnsType }) {
       setBusy(false)
     }
   }
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    void trace()
+  }
+
+  // A link with ?run=1 starts the trace.
+  const start = useEffectEvent(() => {
+    if (!busy) void trace()
+  })
+  useEffect(() => {
+    // Starting a request to the lookup server is the outside effect; its state updates follow from it.
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (runToken) start()
+  }, [runToken])
 
   return (
     <>
@@ -202,6 +275,7 @@ function TraceForm({ name, type }: { name: string; type: DnsType }) {
             </div>
             {result.error && <ErrorText>{result.error}</ErrorText>}
             <Chain r={result} />
+            <AnswerAddresses records={result.answers} />
           </Section>
           <Section title="Every query, in order">
             <Muted>Each server is asked without recursion, as dig +trace does. Indented rows find a name server's own address first.</Muted>
@@ -217,6 +291,7 @@ function TraceForm({ name, type }: { name: string; type: DnsType }) {
 export default function DnsTrace() {
   const [name, setName] = useUrlState('name', 'www.microsoft.com')
   const [type, setType] = useUrlState('type', 'A')
+  const [run, , clearRun] = useRunRequest('run')
 
   return (
     <ToolPage
@@ -231,14 +306,26 @@ export default function DnsTrace() {
             form="dns-trace"
             className="w-full font-mono sm:w-80"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value)
+              clearRun()
+            }}
             spellCheck={false}
             autoCapitalize="off"
           />
         </div>
         <div className="space-y-2">
           <Label htmlFor="type">Type</Label>
-          <NativeSelect id="type" value={type} onChange={(e) => setType(e.target.value)} disabled={!!tryParseIp(name.trim())}>
+          <NativeSelect
+            id="type"
+            form="dns-trace"
+            value={type}
+            onChange={(e) => {
+              setType(e.target.value)
+              clearRun()
+            }}
+            disabled={!!tryParseIp(name.trim())}
+          >
             {DNS_TYPES.map((t) => (
               <option key={t}>{t}</option>
             ))}
@@ -249,7 +336,7 @@ export default function DnsTrace() {
       <OnlineGate providers={['dns']}>
         {(status) =>
           status.providers.find((p) => p.id === 'dns')?.enabled ? (
-            <TraceForm name={name} type={(tryParseIp(name.trim()) ? 'PTR' : type) as DnsType} />
+            <TraceForm name={name} type={(tryParseIp(name.trim()) ? 'PTR' : type) as DnsType} run={run} />
           ) : (
             <Muted>DNS lookups are turned off on this lookup server.</Muted>
           )

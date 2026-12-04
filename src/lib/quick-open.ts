@@ -7,17 +7,46 @@ export interface QuickOpen {
   state?: { text: string }
   /** What will happen, in the user's words. */
   label: string
+  /** Sends something to the lookup server, if online lookups are on. */
+  online?: boolean
 }
 
-const HOST = /^(?=.{1,253}$)([a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\.?$/i
+export const HOST = /^(?=.{1,253}$)([a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\.?$/i
 
-/** Guess which tool a pasted value belongs in. */
-export function quickOpen(raw: string): QuickOpen | undefined {
+/**
+ * Everything Packetwalk can do with a pasted value, best fit first. Online
+ * actions carry `run=1` or `lookup=1`: the page starts the lookup itself, but
+ * only if the user has turned online lookups on.
+ */
+export function quickActions(raw: string): QuickOpen[] {
   const text = raw.trim()
-  if (!text) return undefined
-  if (/[\s,;]/.test(text)) return { slug: 'clean', state: { text }, label: 'Clean up this list' }
-  if (text.includes('/') && tryParseCidr(text)) return { slug: 'subnet', params: { cidr: text }, label: `Subnet facts for ${text}` }
-  if (tryParseIp(text)) return { slug: 'what-is', params: { ip: text }, label: `What is ${text}?` }
-  if (HOST.test(text)) return { slug: 'dns', params: { name: text }, label: `Trace ${text} in DNS` }
-  return undefined
+  if (!text) return []
+  if (/[\s,;]/.test(text)) return [{ slug: 'clean', state: { text }, label: 'Clean up this list' }]
+  if (text.includes('/') && tryParseCidr(text)) {
+    return [
+      { slug: 'subnet', params: { cidr: text }, label: `Subnet facts for ${text}` },
+      { slug: 'vlsm', params: { cidr: text }, label: `Split ${text} into subnets` },
+    ]
+  }
+  if (tryParseIp(text)) {
+    return [
+      { slug: 'what-is', params: { ip: text }, label: `What is ${text}?` },
+      { slug: 'what-is', params: { ip: text, lookup: '1' }, label: `Look up ${text} online: location, cloud, owner, reputation`, online: true },
+      { slug: 'dns', params: { name: text, run: '1' }, label: `Reverse DNS (PTR) for ${text}`, online: true },
+    ]
+  }
+  if (HOST.test(text)) {
+    const name = text.replace(/\.$/, '')
+    return [
+      { slug: 'dns', params: { name, run: '1' }, label: `Trace ${name} in DNS (A)`, online: true },
+      { slug: 'dns', params: { name, type: 'AAAA', run: '1' }, label: `Trace ${name} in DNS (AAAA)`, online: true },
+      { slug: 'dns', params: { name, type: 'MX', run: '1' }, label: `Mail servers for ${name} (MX)`, online: true },
+    ]
+  }
+  return []
 }
+
+/** The best fit for a pasted value. */
+export const quickOpen = (raw: string): QuickOpen | undefined => quickActions(raw)[0]
+
+export const quickOpenHref = (q: Pick<QuickOpen, 'slug' | 'params'>) => `/${q.slug}${q.params ? `?${new URLSearchParams(q.params)}` : ''}`

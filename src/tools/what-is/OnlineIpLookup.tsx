@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -130,7 +131,25 @@ function Results({ r }: { r: IpResponse }) {
       </Result>
 
       <Result id="ptr" result={r.ptr}>
-        {(names) => (names.length > 0 ? <FactList rows={names.map((n, i) => [i === 0 ? 'PTR' : '', n])} /> : <Muted>No PTR record.</Muted>)}
+        {(names) =>
+          names.length > 0 ? (
+            <FactList
+              rows={names.map((n, i) => [
+                i === 0 ? 'PTR' : '',
+                <Link
+                  key={n}
+                  className="underline decoration-muted-foreground/50 underline-offset-2 hover:decoration-foreground"
+                  to={dnsHref(n)}
+                  title={`Trace ${n} in DNS`}
+                >
+                  {n}
+                </Link>,
+              ])}
+            />
+          ) : (
+            <Muted>No PTR record.</Muted>
+          )
+        }
       </Result>
 
       <Result id="rdap" result={r.rdap}>
@@ -209,7 +228,9 @@ function Results({ r }: { r: IpResponse }) {
   )
 }
 
-function Lookup({ ip, status }: { ip: string; status: StatusResponse }) {
+const dnsHref = (name: string) => `/dns?${new URLSearchParams({ name: name.replace(/\.$/, ''), run: '1' })}`
+
+function Lookup({ ip, status, run: runToken }: { ip: string; status: StatusResponse; run?: string }) {
   const offered = IP_PROVIDERS.filter((id) => status.providers.some((p) => p.id === id && p.enabled))
   const [selected, setSelected] = useState<ProviderId[]>(offered)
   const [result, setResult] = useState<IpResponse>()
@@ -229,6 +250,16 @@ function Lookup({ ip, status }: { ip: string; status: StatusResponse }) {
     }
   }
 
+  // A link with ?lookup=1, or Enter in the address field, starts the lookup.
+  const start = useEffectEvent(() => {
+    if (!busy && selected.length > 0) void run()
+  })
+  useEffect(() => {
+    // Starting a request to the lookup server is the outside effect; its state updates follow from it.
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (runToken) start()
+  }, [runToken])
+
   return (
     <div className="space-y-6">
       <ProviderChecklist ids={IP_PROVIDERS} status={status} selected={selected} onChange={setSelected} />
@@ -245,11 +276,11 @@ function Lookup({ ip, status }: { ip: string; status: StatusResponse }) {
 }
 
 /** Online lookups for a public address: location, cloud ranges, owner, reverse DNS and reputation. */
-export function OnlineIpLookup({ ip, isPublic, category }: { ip: string; isPublic: boolean; category: string }) {
+export function OnlineIpLookup({ ip, isPublic, category, run }: { ip: string; isPublic: boolean; category: string; run?: string }) {
   return (
     <Section title="Online lookups">
       {isPublic ? (
-        <OnlineGate providers={IP_PROVIDERS}>{(status) => <Lookup key={ip} ip={ip} status={status} />}</OnlineGate>
+        <OnlineGate providers={IP_PROVIDERS}>{(status) => <Lookup key={ip} ip={ip} status={status} run={run} />}</OnlineGate>
       ) : (
         <Muted>Only public addresses can be looked up online; this one is {category.toLowerCase()}, so its meaning is above.</Muted>
       )}

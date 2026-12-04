@@ -1,12 +1,19 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { useLocation } from 'react-router'
 import { groupColor, toolForPath } from '@/tools/registry'
 
 /** Page frame: left-aligned next to the menu, using wide screens up to 1920px. */
 export function ToolPage({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
-  const tool = toolForPath(useLocation().pathname)
+  const location = useLocation()
+  const tool = toolForPath(location.pathname)
+  const page = useRef<HTMLDivElement>(null)
+  // Arriving from the command palette, keyboard first: put the cursor in the page's first field.
+  const arrival = (location.state as { focus?: boolean } | null)?.focus ? location.key : undefined
+  useEffect(() => {
+    if (arrival) page.current?.querySelector<HTMLElement>('input:not([type=checkbox],[type=radio]), textarea')?.focus()
+  }, [arrival])
   return (
-    <div className="max-w-[120rem] space-y-7" style={{ '--group': tool ? groupColor[tool.group] : 'var(--primary)' } as CSSProperties}>
+    <div ref={page} className="max-w-[120rem] space-y-7" style={{ '--group': tool ? groupColor[tool.group] : 'var(--primary)' } as CSSProperties}>
       <header className="space-y-1.5">
         <h1 className="flex items-center gap-3 text-2xl font-bold tracking-tight sm:text-[1.7rem]">
           <span className="h-6 w-1 shrink-0 rounded-full bg-(--group)" aria-hidden />
