@@ -14,6 +14,7 @@
     "censys",
     "cgnat",
     "coolify",
+    "daba",
     "dbip",
     "dexie",
     "dnsbl",
@@ -25,6 +26,7 @@
     "globalvnetpeering",
     "glueless",
     "greynoise",
+    "gstatic",
     "hyperlegible",
     "joranslingerland",
     "kusto",
@@ -49,6 +51,7 @@
     "routetables",
     "shadcn",
     "shodan",
+    "southafricawest",
     "spamcop",
     "spamhaus",
     "subnetting",
@@ -68,6 +71,7 @@
     "vnetlocal",
     "vnetpeering",
     "vnets",
+    "westeurope",
     "zen"
   ],
   "ignorePaths": [

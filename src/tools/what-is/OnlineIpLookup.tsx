@@ -4,7 +4,8 @@ import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { CallLog, OnlineGate, ProviderChecklist } from '@/components/online'
 import { ErrorText, FactList, Muted, Section } from '@/components/tool-page'
-import { IP_PROVIDERS, PROVIDERS, type IpResponse, type ProviderId, type ProviderResult, type StatusResponse } from '@/core/online/api'
+import { CLOUD_NAMES, type CloudId, type RangeTag } from '@/core/cloud/feeds'
+import { IP_PROVIDERS, PROVIDERS, type CloudResult, type IpResponse, type ProviderId, type ProviderResult, type StatusResponse } from '@/core/online/api'
 import { apiPost } from '@/lib/online'
 
 // Sites that look an address up themselves. Plain links: nothing is sent unless the user opens one.
@@ -32,6 +33,75 @@ function Result<T>({ id, result, children }: { id: ProviderId; result?: Provider
   )
 }
 
+/** Azure tag names already carry their region; AWS and Google name the service and region separately. */
+function tagText(cloud: CloudId, t: RangeTag) {
+  if (cloud === 'azure') return t.name
+  return [t.service ?? t.name, t.region].filter(Boolean).join(' · ')
+}
+
+function CloudMatches({ c }: { c: CloudResult }) {
+  const clouds = [...new Set(c.matches.map((m) => m.cloud))]
+  const count = (cloud: CloudId) => c.matches.filter((m) => m.cloud === cloud).length
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">
+        {clouds.length === 0 ? (
+          'Not in any range Azure, AWS or Google publish.'
+        ) : (
+          <>
+            Published by <span className="font-medium">{clouds.map((x) => CLOUD_NAMES[x]).join(' and ')}</span>
+            {clouds.length === 1 && count(clouds[0]!) > 1 && `, in ${count(clouds[0]!)} nested prefixes`}.
+          </>
+        )}
+      </p>
+      {clouds.length > 0 && (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Cloud</TableHead>
+              <TableHead>Prefix</TableHead>
+              <TableHead>Service tags and regions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {c.matches.map((m) => (
+              <TableRow key={`${m.cloud} ${m.prefix}`}>
+                <TableCell className="align-top">{CLOUD_NAMES[m.cloud]}</TableCell>
+                <TableCell className="align-top font-mono">{m.prefix}</TableCell>
+                <TableCell className="whitespace-normal">
+                  <span className="flex flex-wrap gap-1.5">
+                    {m.tags.map((t) => (
+                      <Badge key={JSON.stringify(t)} variant="outline" className="font-normal">
+                        {tagText(m.cloud, t)}
+                        {t.note && <span className="text-muted-foreground">({t.note})</span>}
+                      </Badge>
+                    ))}
+                  </span>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+      <ul className="text-muted-foreground space-y-0.5 text-xs">
+        {c.sources.map((s) => (
+          <li key={s.cloud}>
+            <span className="text-foreground">{CLOUD_NAMES[s.cloud]}:</span>{' '}
+            {s.feeds.map((f, i) => (
+              <span key={f.url}>
+                {i > 0 && '; '}
+                {ext(f.url, f.title)} ({f.version}, published {f.published.slice(0, 10)})
+              </span>
+            ))}
+            {s.fetched && `; server copy from ${new Date(s.fetched).toLocaleString()}`}
+            {s.error && <span className="text-destructive"> {s.error}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 function Results({ r }: { r: IpResponse }) {
   return (
     <div className="space-y-8">
@@ -52,6 +122,10 @@ function Results({ r }: { r: IpResponse }) {
             </Muted>
           </div>
         )}
+      </Result>
+
+      <Result id="cloud" result={r.cloud}>
+        {(c) => <CloudMatches c={c} />}
       </Result>
 
       <Result id="ptr" result={r.ptr}>
@@ -171,7 +245,7 @@ function Lookup({ ip, status }: { ip: string; status: StatusResponse }) {
   )
 }
 
-/** Online lookups for a public address: location, owner, reverse DNS and reputation. */
+/** Online lookups for a public address: location, cloud ranges, owner, reverse DNS and reputation. */
 export function OnlineIpLookup({ ip, isPublic, category }: { ip: string; isPublic: boolean; category: string }) {
   return (
     <Section title="Online lookups">

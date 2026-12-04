@@ -123,6 +123,12 @@ jobs:
         run: |
           trace=$(curl -fsS -X POST localhost:8080/api/dns/trace -H 'Content-Type: application/json' -d '{"name":"example.com","type":"A"}'); grep -q '"status":"ok"' <<<"$trace"
 
+      # Downloads the Azure, AWS and Google range lists; informative, not a gate.
+      - name: Smoke test live cloud ranges
+        continue-on-error: true
+        run: |
+          cloud=$(curl -fsS -X POST localhost:8080/api/ip -H 'Content-Type: application/json' -d '{"ip":"8.8.8.8","providers":["cloud"]}'); grep -q '"cloud":"google"' <<<"$cloud"
+
       - name: Container logs
         if: always()
         run: docker logs web; docker logs api; docker logs solo

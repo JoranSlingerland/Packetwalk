@@ -3,6 +3,7 @@ import { IP_PROVIDERS, type ApiError, type ProviderId, type StatusResponse } fro
 import { DelegationCache } from './dns/resolver'
 import { InputError, parseQuestion, trace } from './dns/trace'
 import { NetworkTransport } from './dns/transport'
+import { CloudRanges } from './ip/cloud'
 import { GeoDatabase } from './ip/geo'
 import { ipLookup, parseIpRequest } from './ip/lookup'
 import { RateLimiter } from './rate-limit'
@@ -21,6 +22,7 @@ const DISABLED = new Set((process.env.DISABLED_PROVIDERS ?? '').split(',').map((
 const transport = new NetworkTransport()
 const cache = new DelegationCache()
 const geo = await GeoDatabase.open(GEO_DB_DIR)
+const cloud = new CloudRanges()
 const limiter = new RateLimiter(RATE_LIMIT, 60_000)
 
 function status(): StatusResponse {
@@ -82,7 +84,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
     return send(res, 200, await trace(transport, q.name, q.type))
   }
   const { ip, providers } = parseIpRequest(body.ip, body.providers)
-  return send(res, 200, await ipLookup(ip, providers, { transport, cache, geo, abuseIpdbKey: ABUSEIPDB_API_KEY, enabled }))
+  return send(res, 200, await ipLookup(ip, providers, { transport, cache, geo, cloud, abuseIpdbKey: ABUSEIPDB_API_KEY, enabled }))
 }
 
 const server = createServer((req, res) => {

@@ -2,7 +2,10 @@
 // Both sides import this file, so the disclosure the user reads before a
 // lookup and the calls the server makes come from one list.
 
-export type ProviderId = 'dns' | 'geo' | 'rdap' | 'ptr' | 'dnsbl' | 'abuseipdb'
+import type { CloudMatch } from '../cloud/match'
+import type { CloudId, RangeFeed } from '../cloud/feeds'
+
+export type ProviderId = 'dns' | 'geo' | 'cloud' | 'rdap' | 'ptr' | 'dnsbl' | 'abuseipdb'
 
 export interface ProviderInfo {
   id: ProviderId
@@ -28,6 +31,12 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     sends: 'Nothing leaves the server',
     to: 'A DB-IP Lite database stored on the Packetwalk server',
     attribution: { text: 'IP geolocation by DB-IP (CC BY 4.0)', href: 'https://db-ip.com' },
+  },
+  cloud: {
+    id: 'cloud',
+    name: 'Cloud provider ranges',
+    sends: 'Nothing about the address: the server downloads the published range lists (cached for a few hours) and checks the address itself',
+    to: 'Microsoft Download Center (Azure service tags), ip-ranges.amazonaws.com (AWS) and www.gstatic.com (Google)',
   },
   rdap: {
     id: 'rdap',
@@ -56,7 +65,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
 }
 
 /** The lookups the IP endpoint can run, in display order. */
-export const IP_PROVIDERS: ProviderId[] = ['geo', 'ptr', 'rdap', 'dnsbl', 'abuseipdb']
+export const IP_PROVIDERS: ProviderId[] = ['geo', 'cloud', 'ptr', 'rdap', 'dnsbl', 'abuseipdb']
 
 export interface ProviderStatus {
   id: ProviderId
@@ -190,6 +199,22 @@ export interface AbuseIpdbResult {
   isWhitelisted?: boolean
 }
 
+/** The range lists a cloud lookup used: which edition, and how old the server's copy is. */
+export interface CloudSource {
+  cloud: CloudId
+  feeds: RangeFeed[]
+  /** When the lookup server downloaded them, ISO 8601. */
+  fetched?: string
+  /** Set when the list couldn't be loaded; the other clouds are still checked. */
+  error?: string
+}
+
+export interface CloudResult {
+  /** Every published prefix that contains the address, most specific first, all clouds together. */
+  matches: CloudMatch[]
+  sources: CloudSource[]
+}
+
 export interface ProviderResult<T> {
   ok: boolean
   data?: T
@@ -199,6 +224,7 @@ export interface ProviderResult<T> {
 export interface IpResponse {
   ip: string
   geo?: ProviderResult<GeoResult>
+  cloud?: ProviderResult<CloudResult>
   ptr?: ProviderResult<string[]>
   rdap?: ProviderResult<RdapResult>
   dnsbl?: ProviderResult<DnsblResult[]>

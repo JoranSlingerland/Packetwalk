@@ -4,11 +4,27 @@ const MAX_BODY = 512 * 1024
 // Generic on purpose: no contact details or deployment URL leave the server.
 const USER_AGENT = 'Packetwalk/1.0'
 
+export interface FetchLimits {
+  /** Largest reply accepted, in bytes. */
+  maxBytes?: number
+  /** Return the body as text instead of parsed JSON. */
+  text?: boolean
+}
+
 /**
  * fetch() that records the call (and every redirect hop) for the page to
  * show, with a timeout and a size cap.
  */
-export async function recordedFetch(calls: CallRecord[], provider: ProviderId, url: string, sent: string, init: RequestInit = {}, timeoutMs = 6000): Promise<unknown> {
+export async function recordedFetch(
+  calls: CallRecord[],
+  provider: ProviderId,
+  url: string,
+  sent: string,
+  init: RequestInit = {},
+  timeoutMs = 6000,
+  limits: FetchLimits = {},
+): Promise<unknown> {
+  const maxBytes = limits.maxBytes ?? MAX_BODY
   let current = new URL(url)
   for (let hop = 0; hop < 5; hop++) {
     const started = performance.now()
@@ -28,13 +44,13 @@ export async function recordedFetch(calls: CallRecord[], provider: ProviderId, u
         continue
       }
       const text = await res.text()
-      if (text.length > MAX_BODY) throw new Error('Reply too large')
+      if (text.length > maxBytes) throw new Error('Reply too large')
       call.ok = res.ok
       if (!res.ok) {
         call.detail = `HTTP ${res.status}`
         throw new Error(res.status === 404 ? 'Not found' : `HTTP ${res.status} from ${current.host}`)
       }
-      return JSON.parse(text)
+      return limits.text ? text : JSON.parse(text)
     } catch (e) {
       call.ms ||= Math.round(performance.now() - started)
       call.detail ??= (e as Error).message
