@@ -6,6 +6,7 @@ import { OnlineIndicator } from '@/components/online'
 import { PinMark } from '@/components/brand'
 import { CommandPalette, Kbd } from '@/components/command-palette'
 import { openCommandPalette } from '@/lib/command-palette'
+import { useToolArrowKeys } from '@/lib/tool-keys'
 import Home from './tools/home/Home'
 import { Placeholder } from './tools/placeholder/Placeholder'
 import { groupColor, toolForPath, toolGroups, tools } from './tools/registry'
@@ -156,6 +157,7 @@ function MobileNav() {
 }
 
 function Layout() {
+  useToolArrowKeys()
   return (
     <div className="min-h-svh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-svh border-r bg-sidebar lg:block">

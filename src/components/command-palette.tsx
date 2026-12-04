@@ -200,7 +200,7 @@ export function CommandPalette() {
           <Kbd>Esc</Kbd> to close
         </span>
         <span className="ml-auto">
-          <Kbd>/</Kbd> or <Kbd>Ctrl K</Kbd> from any page
+          <Kbd>/</Kbd> or <Kbd>Ctrl K</Kbd> from any page, <Kbd>↑</Kbd> <Kbd>↓</Kbd> outside a field to switch tools
         </span>
       </p>
     </dialog>
