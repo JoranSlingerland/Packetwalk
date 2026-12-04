@@ -41,7 +41,11 @@ test can never produce an image.
 | tag `v1.2.3` | `1.2.3`, `1.2`, `latest`, `sha-<short>`, plus a GitHub release |
 
 To release, run the VS Code task **release** (or
-`npm version patch && git push --follow-tags`).
+`node scripts/release.mjs patch|minor|major`). It tags origin/main with the
+next version and pushes only the tag; the version in package.json is not used.
+
+`main` is protected: changes land through pull requests only, squash merged,
+after both CI checks pass. No force pushes, no bypass.
 
 VS Code tasks (Terminal > Run Task): dev, test, test: watch, typecheck, build,
 preview, docker: build, docker: run (http://localhost:8080), release.
