@@ -1,5 +1,5 @@
 # Build: tests must pass or the image is never produced, so the running version stays live.
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
