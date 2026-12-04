@@ -156,7 +156,7 @@ COPY --from=build /app/dist /usr/share/nginx/html
 - Security headers, including `Content-Security-Policy: default-src 'self'; connect-src 'self'` (plus what Tailwind needs). This is what enforces local only.
 - Long cache for hashed assets, no cache for `index.html`.
 
-Coolify: switch the existing `route-lookup` app (Hosted apps, production) from the pasted Dockerfile to the public image ghcr.io/joranslingerland/packetwalk, which GitHub Actions builds and pushes, move the domain to `packetwalk.joranslingerland.com` (keep the old name as a second domain until bookmarks are updated), redeploy when CI publishes a new image. Access stays behind the VPS IP whitelist and Tailscale; no app-level auth.
+Coolify: a Docker Compose resource runs `docker-compose.yml` from `main`: the web image and the optional `packetwalk-api` lookup server, both public images on GHCR (`ghcr.io/joranslingerland/packetwalk` and `-api`) that GitHub Actions builds and pushes. It pulls `:latest`, the newest release; after tagging a release, redeploy. The compose file publishes no host port (8080 is taken on the server); Coolify's proxy routes the domain to the web container. Access stays behind the VPS IP whitelist and Tailscale; no app-level auth.
 
 ## Milestones
 
@@ -164,12 +164,12 @@ Four releases: basics first, packet walk last.
 
 | Release           | Contents                                                                         | Done when            |
 | ----------------- | -------------------------------------------------------------------------------- | -------------------- |
-| v1 Basics         | Subnet calc, VLSM; summarize, overlaps; converters, IP info; route lookup ported | Auto-deploy works    |
+| v1 Basics         | Subnet calc, VLSM; summarize, overlaps; converters, IP info; route lookup ported | Auto-deploy works ✓  |
 | v2 Azure planning | VNet planner; hub-spoke designer; workload sizing; private endpoint DNS          | A real VNet planned  |
 | v3 Imports        | KQL query library; drop-in importer; estate overlap check; service tag lookup    | Exports load cleanly |
 | v4 Analysis       | NSG evaluator; UDR linter; topology view; packet walk                            | Explains a real case |
 
-Each release deploys to Coolify on its own and is useful by itself. v1 is the next one up; there are no dates, it runs at evening-project pace.
+Each release deploys to Coolify on its own and is useful by itself. v1 shipped as v1.0.0 on 2026-12-04, with online lookups (DNS trace, IP location, owner and reputation) added along the way; v2 is the next one up. There are no dates, it runs at evening-project pace.
 
 ## Testing
 
@@ -195,4 +195,4 @@ Sanitizing: keep the structure and columns, replace IPs and names with fake ones
 - [x] Open it in VS Code with Claude, network access for package installs on
 - [ ] Collect a few sanitized exports for the corpus: an effective-routes CSV, a route-table and an NSG Resource Graph result
 - [x] Scaffold v1 (Vite, React, TypeScript, shadcn/ui, Vitest, Dockerfile, nginx.conf)
-- [ ] Point the Coolify `route-lookup` app at the GHCR image and confirm it redeploys on a new image
+- [x] Deploy the GHCR images on Coolify and confirm a new release deploys (v1.0.0, 2026-12-04)
