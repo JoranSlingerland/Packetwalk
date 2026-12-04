@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseCidr, subnetInfo } from './index'
+import { parseCidr, subnetInfo } from '@/core/ip'
 
 describe('subnetInfo', () => {
   it('IPv4 /24', () => {

@@ -125,12 +125,13 @@ packetwalk/
     components/ui/     shadcn/ui components
     lib/               storage, import detection, URL state
   queries/             the KQL library (.kql files, shown in the app)
+  tests/               all tests, mirroring the code's layout (tests/src/core/..., tests/server/...)
   tests/corpus/        sanitized real outputs + expected results
   Dockerfile
   nginx.conf
 ```
 
-Adding a tool = a folder in `tools/`, plus any logic in `core/` with tests next to it.
+Adding a tool = a folder in `tools/`, plus any logic in `core/`, with its tests at the same path under `tests/`.
 
 ## Container and deployment
 

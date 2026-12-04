@@ -12,7 +12,7 @@ import {
   toHex,
   toReverseDns,
   uniqueSortedCidrs,
-} from './index'
+} from '@/core/ip'
 
 describe('parseMaskInput', () => {
   it.each([
