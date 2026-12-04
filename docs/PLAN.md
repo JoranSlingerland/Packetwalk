@@ -25,44 +25,44 @@ It never connects to a tenant. Every analysis runs in the browser, on data I pas
 
 Everyday tools that need no import. They all share one IP engine (IPv4 and IPv6).
 
-| Tool | What it does |
-| --- | --- |
-| Subnet calculator | Network, broadcast, usable range, mask, wildcard, host count; Azure-usable count (minus 5 reserved) beside it |
-| Subnetting and VLSM | Split a prefix into N equal subnets, or by required host counts, largest first |
-| Summarize and set operations | Merge a list into the fewest CIDRs, range to CIDRs, subtract to find free space |
-| Contains and overlap | Is an IP in a range; which prefixes in a list overlap |
-| Converters | Mask, CIDR and wildcard; binary view; IPv6 expand and compress |
-| IP list cleaner | Paste a messy list: sort, dedupe, validate, summarize |
-| What is this IP? | RFC 1918, CGNAT, link-local, documentation ranges, Azure special IPs (168.63.129.16, 169.254.169.254) |
-| Route lookup | Existing tool: longest-prefix match across route tables, including Azure effective routes |
-| Quick reference | Common ports and protocols; MTU and MSS calculator for tunnel overhead |
+| Tool                         | What it does                                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Subnet calculator            | Network, broadcast, usable range, mask, wildcard, host count; Azure-usable count (minus 5 reserved) beside it |
+| Subnetting and VLSM          | Split a prefix into N equal subnets, or by required host counts, largest first                                |
+| Summarize and set operations | Merge a list into the fewest CIDRs, range to CIDRs, subtract to find free space                               |
+| Contains and overlap         | Is an IP in a range; which prefixes in a list overlap                                                         |
+| Converters                   | Mask, CIDR and wildcard; binary view; IPv6 expand and compress                                                |
+| IP list cleaner              | Paste a messy list: sort, dedupe, validate, summarize                                                         |
+| What is this IP?             | RFC 1918, CGNAT, link-local, documentation ranges, Azure special IPs (168.63.129.16, 169.254.169.254)         |
+| Route lookup                 | Existing tool: longest-prefix match across route tables, including Azure effective routes                     |
+| Quick reference              | Common ports and protocols; MTU and MSS calculator for tunnel overhead                                        |
 
 ## Scope B: Azure planning
 
 Design help that needs no import. Azure's subnet rules (reserved IPs, minimum and maximum sizes, special-subnet sizes) are checked against current Microsoft docs when building and kept in one rules file with a "last checked" date.
 
-| Tool | What it does |
-| --- | --- |
-| VNet planner | Lay out an address space visually, place subnets, see gaps; warns on undersized special subnets (GatewaySubnet, AzureFirewallSubnet, AzureBastionSubnet, RouteServerSubnet, and others) |
-| Hub-and-spoke designer | Carve a hub and N spokes from one supernet; overlap check against on-prem ranges |
-| Workload sizing | Subnet size for AKS (nodes × pods per node, by networking mode) and other delegated subnets |
-| Private endpoint helper | Pick a service, get its privatelink DNS zone and sub-resource name |
-| Service tag lookup | Pull Microsoft's public service-tag JSON (or load it by hand); which tags contain an IP, which prefixes a tag holds |
+| Tool                    | What it does                                                                                                                                                                            |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| VNet planner            | Lay out an address space visually, place subnets, see gaps; warns on undersized special subnets (GatewaySubnet, AzureFirewallSubnet, AzureBastionSubnet, RouteServerSubnet, and others) |
+| Hub-and-spoke designer  | Carve a hub and N spokes from one supernet; overlap check against on-prem ranges                                                                                                        |
+| Workload sizing         | Subnet size for AKS (nodes × pods per node, by networking mode) and other delegated subnets                                                                                             |
+| Private endpoint helper | Pick a service, get its privatelink DNS zone and sub-resource name                                                                                                                      |
+| Service tag lookup      | Pull Microsoft's public service-tag JSON (or load it by hand); which tags contain an IP, which prefixes a tag holds                                                                     |
 
 ## Scope C: Azure analysis from imports
 
 The app ships a library of Azure Resource Graph queries with Copy buttons. I run them in Resource Graph Explorer (or `az graph query -o json`), download the result and drop it in. The importer recognizes each dataset by its columns.
 
-| Query | Feeds |
-| --- | --- |
-| VNets, subnets, address spaces | Overlap check, VNet planner, topology |
-| Peerings with their flags | Topology, peering checks |
-| NSGs with rules and attachments | NSG evaluator |
-| Route tables with routes and BGP propagation | UDR linter, route lookup |
-| NICs with private IPs, subnet and NSG | "Which resource is this IP?", packet walk start point |
-| Private endpoints and private DNS zones | Private endpoint helper |
-| VPN gateways, local network gateways, connections | On-prem ranges for overlaps and the packet walk |
-| Azure Firewall policies and rule collections | Firewall rule matching |
+| Query                                             | Feeds                                                 |
+| ------------------------------------------------- | ----------------------------------------------------- |
+| VNets, subnets, address spaces                    | Overlap check, VNet planner, topology                 |
+| Peerings with their flags                         | Topology, peering checks                              |
+| NSGs with rules and attachments                   | NSG evaluator                                         |
+| Route tables with routes and BGP propagation      | UDR linter, route lookup                              |
+| NICs with private IPs, subnet and NSG             | "Which resource is this IP?", packet walk start point |
+| Private endpoints and private DNS zones           | Private endpoint helper                               |
+| VPN gateways, local network gateways, connections | On-prem ranges for overlaps and the packet walk       |
+| Azure Firewall policies and rule collections      | Firewall rule matching                                |
 
 Effective routes are not in Resource Graph. They keep coming from the portal CSV download, which route lookup already reads.
 
@@ -92,16 +92,16 @@ Analyzers built on these imports:
 
 React and TypeScript on Vite, with shadcn/ui for components. Not overkill: with 15+ tools sharing one IP engine, a single HTML file would not stay maintainable.
 
-| Layer | Choice | Why |
-| --- | --- | --- |
-| Build | Vite + React + TypeScript | Fast, simple, static output |
-| UI | shadcn/ui (Tailwind + Radix) | Component source lives in the repo; clean and accessible |
-| Routing | React Router | One URL per tool, bookmarkable |
-| State | Zustand, plus URL params for shareable inputs | Tiny, no boilerplate |
-| Storage | IndexedDB via Dexie (from v4) | Imported data stays in the browser |
-| CSV | Papa Parse | Reliable with portal exports |
-| Diagrams | React Flow (later) | Topology and packet walk |
-| Tests | Vitest | Shares Vite's config; runs the test corpus |
+| Layer    | Choice                                        | Why                                                      |
+| -------- | --------------------------------------------- | -------------------------------------------------------- |
+| Build    | Vite + React + TypeScript                     | Fast, simple, static output                              |
+| UI       | shadcn/ui (Tailwind + Radix)                  | Component source lives in the repo; clean and accessible |
+| Routing  | React Router                                  | One URL per tool, bookmarkable                           |
+| State    | Zustand, plus URL params for shareable inputs | Tiny, no boilerplate                                     |
+| Storage  | IndexedDB via Dexie (from v4)                 | Imported data stays in the browser                       |
+| CSV      | Papa Parse                                    | Reliable with portal exports                             |
+| Diagrams | React Flow (later)                            | Topology and packet walk                                 |
+| Tests    | Vitest                                        | Shares Vite's config; runs the test corpus               |
 
 Not used: monorepo, backend, Next.js, server-side rendering, database server.
 
@@ -157,12 +157,12 @@ Coolify: switch the existing `route-lookup` app (Hosted apps, production) from t
 
 Four releases: basics first, packet walk last.
 
-| Release | Contents | Done when |
-| --- | --- | --- |
-| v1 Basics | Subnet calc, VLSM; summarize, overlaps; converters, IP info; route lookup ported | Auto-deploy works |
-| v2 Azure planning | VNet planner; hub-spoke designer; workload sizing; private endpoint DNS | A real VNet planned |
-| v3 Imports | KQL query library; drop-in importer; estate overlap check; service tag lookup | Exports load cleanly |
-| v4 Analysis | NSG evaluator; UDR linter; topology view; packet walk | Explains a real case |
+| Release           | Contents                                                                         | Done when            |
+| ----------------- | -------------------------------------------------------------------------------- | -------------------- |
+| v1 Basics         | Subnet calc, VLSM; summarize, overlaps; converters, IP info; route lookup ported | Auto-deploy works    |
+| v2 Azure planning | VNet planner; hub-spoke designer; workload sizing; private endpoint DNS          | A real VNet planned  |
+| v3 Imports        | KQL query library; drop-in importer; estate overlap check; service tag lookup    | Exports load cleanly |
+| v4 Analysis       | NSG evaluator; UDR linter; topology view; packet walk                            | Explains a real case |
 
 Each release deploys to Coolify on its own and is useful by itself. v1 is the next one up; there are no dates, it runs at evening-project pace.
 
