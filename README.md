@@ -27,7 +27,7 @@ Online lookups locally:
 
 ## Layout
 
-    src/core/          pure TypeScript networking logic, no React; tests sit next to it
+    src/core/          pure TypeScript networking logic, no React
       ip/              IPv4 + IPv6 parsing, CIDR maths, subnet facts (BigInt)
       model/           shared types (routes, next hop types)
       parsers/         one file per import format
@@ -35,6 +35,9 @@ Online lookups locally:
     src/tools/         one folder per tool page; registry.tsx lists them all
     src/components/ui/ shadcn/ui components
     queries/           the KQL library shown in the app
+    tests/             all tests, mirroring the code's layout:
+                       src/core/ip/cidr.ts -> tests/src/core/ip/*.test.ts,
+                       server/dns/resolver.ts -> tests/server/dns/*.test.ts
     tests/corpus/      sample exports + expected results (see its README)
     src/core/online/   the lookup API contract, shared with the server
     server/            optional lookup server (Node, no framework), bundled to one file
@@ -43,7 +46,7 @@ Online lookups locally:
     nginx/             server config template and security headers for the container
 
 Adding a tool: create `src/tools/<name>/`, put its logic in `src/core/` with
-tests, and give its registry entry a `component`.
+tests at the same path under `tests/`, and give its registry entry a `component`.
 
 ## Online lookups
 

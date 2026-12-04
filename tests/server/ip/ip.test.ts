@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { InputError } from '../dns/trace'
-import { RateLimiter } from '../rate-limit'
-import { parseIpRequest } from './lookup'
-import { parseRdap } from './rdap'
+import { InputError } from '../../../server/dns/trace'
+import { RateLimiter } from '../../../server/rate-limit'
+import { parseIpRequest } from '../../../server/ip/lookup'
+import { parseRdap } from '../../../server/ip/rdap'
 
 describe('parseIpRequest', () => {
   it('accepts public addresses and keeps only known providers, in display order', () => {

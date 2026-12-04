@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { formatCidr, parseCidr, parseIp } from '../ip'
-import { computeMtu, ENCAPSULATIONS } from '../net/mtu'
-import { detectRouteFormat, parseRoutes } from '../parsers/detect'
-import { parseSimpleRoutes } from '../parsers/simple-routes'
-import { containing, findOverlaps, overlapping } from './overlaps'
-import { lookupRoute } from './route-lookup'
+import { formatCidr, parseCidr, parseIp } from '@/core/ip'
+import { computeMtu, ENCAPSULATIONS } from '@/core/net/mtu'
+import { detectRouteFormat, parseRoutes } from '@/core/parsers/detect'
+import { parseSimpleRoutes } from '@/core/parsers/simple-routes'
+import { containing, findOverlaps, overlapping } from '@/core/analyze/overlaps'
+import { lookupRoute } from '@/core/analyze/route-lookup'
 
 const items = (...pairs: [string, string][]) => pairs.map(([label, c]) => ({ label, cidr: parseCidr(c) }))
 

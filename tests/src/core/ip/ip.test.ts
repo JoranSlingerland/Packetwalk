@@ -12,7 +12,7 @@ import {
   parseIp,
   sizeOf,
   tryParseIp,
-} from './index'
+} from '@/core/ip'
 
 describe('parseIp / formatIp', () => {
   it.each([

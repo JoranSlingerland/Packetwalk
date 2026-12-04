@@ -23,7 +23,7 @@ export default defineConfig({
     proxy: { '/api': 'http://127.0.0.1:8787' },
   },
   test: {
-    include: ['src/**/*.test.ts', 'server/**/*.test.ts', 'tests/**/*.test.ts'],
+    include: ['tests/**/*.test.ts'],
     environment: 'node',
   },
 })

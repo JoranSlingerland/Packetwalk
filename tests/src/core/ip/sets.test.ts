@@ -13,7 +13,7 @@ import {
   usableHosts,
   prefixForHosts,
   vlsm,
-} from './index'
+} from '@/core/ip'
 
 const cidrs = (...s: string[]) => s.map(parseCidr)
 const texts = (cs: ReturnType<typeof parseCidr>[]) => cs.map(formatCidr)

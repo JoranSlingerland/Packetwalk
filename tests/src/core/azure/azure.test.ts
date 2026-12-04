@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { parseCidr } from '../ip'
-import { azureSubnetInfo } from './subnet'
-import { AZURE_RULES_LAST_CHECKED } from './subnet-rules'
+import { parseCidr } from '@/core/ip'
+import { azureSubnetInfo } from '@/core/azure/subnet'
+import { AZURE_RULES_LAST_CHECKED } from '@/core/azure/subnet-rules'
 
 describe('azure subnet rules', () => {
   it('were checked against Microsoft docs in the last six months', () => {

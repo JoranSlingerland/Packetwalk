@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type * as packet from 'dns-packet'
-import { DelegationCache, isQueryableServer, isUnder, Resolver } from './resolver'
-import { InputError, parseQuestion, trace } from './trace'
-import type { DnsQuestion, DnsReply, DnsTransport } from './transport'
+import { DelegationCache, isQueryableServer, isUnder, Resolver } from '../../../server/dns/resolver'
+import { InputError, parseQuestion, trace } from '../../../server/dns/trace'
+import type { DnsQuestion, DnsReply, DnsTransport } from '../../../server/dns/transport'
 
 // A fake internet: replies keyed by "server ip|name|type".
 type Rr = { name: string; type: string; ttl?: number; data: unknown }

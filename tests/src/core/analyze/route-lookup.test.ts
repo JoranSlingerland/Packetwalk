@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { parseCidr, parseIp } from '../ip'
-import type { Route, RouteSource } from '../model/route'
-import { lookupRoute } from './route-lookup'
+import { parseCidr, parseIp } from '@/core/ip'
+import type { Route, RouteSource } from '@/core/model/route'
+import { lookupRoute } from '@/core/analyze/route-lookup'
 
 const route = (prefixText: string, source: RouteSource, extra: Partial<Route> = {}): Route => ({
   prefix: parseCidr(prefixText),
