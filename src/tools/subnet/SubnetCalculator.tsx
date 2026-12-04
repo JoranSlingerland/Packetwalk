@@ -5,6 +5,7 @@ import { parseCidrDetailed, subnetInfo } from '@/core/ip'
 import { azureSubnetInfo } from '@/core/azure/subnet'
 import { AZURE_RULES_SOURCES } from '@/core/azure/subnet-rules'
 import { useUrlState } from '@/lib/use-url-state'
+import { BitRibbon } from '@/components/bit-ribbon'
 
 export default function SubnetCalculator() {
   const [input, setInput] = useUrlState('cidr', '10.101.1.0/24')
@@ -37,8 +38,10 @@ export default function SubnetCalculator() {
         {parsed?.hostBitsSet && info && <Muted>Host bits were set; showing {info.cidr}.</Muted>}
       </div>
 
+      {parsed && <BitRibbon cidr={parsed.cidr} />}
+
       {info && azure && (
-        <div className="grid gap-8 md:grid-cols-2">
+        <div className="grid gap-x-12 gap-y-8 md:grid-cols-2 2xl:max-w-[75rem]">
           <Section title="Subnet">
             <FactList
               rows={[

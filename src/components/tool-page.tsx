@@ -1,12 +1,19 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
+import { useLocation } from 'react-router'
+import { groupColor, toolForPath } from '@/tools/registry'
 
+/** Page frame: left-aligned next to the menu, using wide screens up to 1920px. */
 export function ToolPage({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+  const tool = toolForPath(useLocation().pathname)
   return (
-    <div className="max-w-5xl space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold">{title}</h1>
-        {description && <p className="text-muted-foreground text-sm">{description}</p>}
-      </div>
+    <div className="max-w-[120rem] space-y-7" style={{ '--group': tool ? groupColor[tool.group] : 'var(--primary)' } as CSSProperties}>
+      <header className="space-y-1.5">
+        <h1 className="flex items-center gap-3 text-2xl font-bold tracking-tight sm:text-[1.7rem]">
+          <span className="h-6 w-1 shrink-0 rounded-full bg-(--group)" aria-hidden />
+          {title}
+        </h1>
+        {description && <p className="text-muted-foreground max-w-[75ch] pl-4 text-sm leading-relaxed">{description}</p>}
+      </header>
       {children}
     </div>
   )
@@ -14,9 +21,9 @@ export function ToolPage({ title, description, children }: { title: string; desc
 
 export function Section({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
   return (
-    <section className="space-y-3">
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="text-sm font-medium">{title}</h2>
+    <section className="min-w-0 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 className="text-[0.95rem] font-semibold">{title}</h2>
         {actions}
       </div>
       {children}
@@ -35,7 +42,7 @@ export function Muted({ children }: { children: ReactNode }) {
 /** Label/value pairs in two columns. Values render monospaced. */
 export function FactList({ rows }: { rows: [string, ReactNode][] }) {
   return (
-    <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1.5 text-sm">
+    <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-6 gap-y-1.5 text-sm">
       {rows.map(([k, v]) => (
         <div key={k} className="contents">
           <dt className="text-muted-foreground">{k}</dt>

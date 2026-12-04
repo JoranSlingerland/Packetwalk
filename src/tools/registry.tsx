@@ -71,3 +71,13 @@ export const tools: ToolDef[] = [
 ]
 
 export const toolGroups: ToolGroup[] = ['Basics', 'Online lookups', 'Azure planning', 'Azure analysis']
+
+/** Each group owns one Ethernet pair colour (see index.css). */
+export const groupColor: Record<ToolGroup, string> = {
+  Basics: 'var(--pair-blue)',
+  'Online lookups': 'var(--pair-orange)',
+  'Azure planning': 'var(--pair-green)',
+  'Azure analysis': 'var(--pair-brown)',
+}
+
+export const toolForPath = (pathname: string) => tools.find((t) => pathname === `/${t.slug}`)

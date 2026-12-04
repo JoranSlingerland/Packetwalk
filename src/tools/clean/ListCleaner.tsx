@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useLocation } from 'react-router'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { CopyButton } from '@/components/copy-button'
@@ -19,7 +20,9 @@ type Separator = 'newline' | 'comma' | 'space'
 const SEPARATORS: Record<Separator, string> = { newline: '\n', comma: ', ', space: ' ' }
 
 export default function ListCleaner() {
-  const [text, setText] = useState(EXAMPLE)
+  // A list pasted on the home page arrives as navigation state, never in the URL.
+  const pasted = (useLocation().state as { text?: string } | null)?.text
+  const [text, setText] = useState(pasted ?? EXAMPLE)
   const [output, setOutput] = useUrlState('out', 'sorted')
   const [separator, setSeparator] = useUrlState('sep', 'newline')
   const [bareHosts, setBareHosts] = useUrlState('bare', 'yes')
