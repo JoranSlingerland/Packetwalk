@@ -47,14 +47,14 @@ tests, and give its registry entry a `component`.
 
 ## Online lookups
 
-| Lookup | Sends | To |
-| --- | --- | --- |
-| DNS trace | the name | root, TLD and authoritative name servers, directly over DNS |
-| Location and ASN | nothing | DB-IP Lite database inside the lookup server image (CC BY 4.0) |
-| Reverse DNS | the IP as a PTR name | in-addr.arpa / ip6.arpa name servers |
-| Registration (RDAP) | the IP | rdap.org, then the regional registry |
-| Blocklists | the IP as a DNS name | Spamhaus ZEN and SpamCop name servers |
-| AbuseIPDB | the IP and the server's key | api.abuseipdb.com (only with `ABUSEIPDB_API_KEY`) |
+| Lookup              | Sends                       | To                                                             |
+| ------------------- | --------------------------- | -------------------------------------------------------------- |
+| DNS trace           | the name                    | root, TLD and authoritative name servers, directly over DNS    |
+| Location and ASN    | nothing                     | DB-IP Lite database inside the lookup server image (CC BY 4.0) |
+| Reverse DNS         | the IP as a PTR name        | in-addr.arpa / ip6.arpa name servers                           |
+| Registration (RDAP) | the IP                      | rdap.org, then the regional registry                           |
+| Blocklists          | the IP as a DNS name        | Spamhaus ZEN and SpamCop name servers                          |
+| AbuseIPDB           | the IP and the server's key | api.abuseipdb.com (only with `ABUSEIPDB_API_KEY`)              |
 
 The lookup server only accepts public addresses, only queries public name
 servers (so a hostile referral can't point it into a private network), caps
@@ -63,12 +63,12 @@ each lookup's queries and time, rate-limits per client, sends a generic
 
 Deploy it next to the web image, see `docker-compose.yml`:
 
-| Variable | On | Meaning |
-| --- | --- | --- |
-| `PACKETWALK_API_URL` | web | Lookup server URL, e.g. `http://packetwalk-api:8787`. Empty: `/api` answers 503. |
-| `ABUSEIPDB_API_KEY` | api | Turns on AbuseIPDB scores |
-| `DISABLED_PROVIDERS` | api | Comma list of lookups to switch off: `dns,geo,ptr,rdap,dnsbl,abuseipdb` |
-| `RATE_LIMIT_PER_MINUTE` | api | Lookups per client per minute (default 30) |
+| Variable                | On  | Meaning                                                                          |
+| ----------------------- | --- | -------------------------------------------------------------------------------- |
+| `PACKETWALK_API_URL`    | web | Lookup server URL, e.g. `http://packetwalk-api:8787`. Empty: `/api` answers 503. |
+| `ABUSEIPDB_API_KEY`     | api | Turns on AbuseIPDB scores                                                        |
+| `DISABLED_PROVIDERS`    | api | Comma list of lookups to switch off: `dns,geo,ptr,rdap,dnsbl,abuseipdb`          |
+| `RATE_LIMIT_PER_MINUTE` | api | Lookups per client per minute (default 30)                                       |
 
 Don't publish the lookup server's port: it trusts nginx's `X-Real-IP`.
 
@@ -81,11 +81,11 @@ can never produce an image. The lookup server image (`--target api`) is
 `ghcr.io/joranslingerland/packetwalk-api`, tagged the same way; its geo
 database is refreshed monthly.
 
-| Trigger | Image tags on `ghcr.io/joranslingerland/packetwalk` (and `-api`) |
-| --- | --- |
-| pull request | built only, not pushed |
-| push to `main` | `edge`, `sha-<short>` |
-| tag `v1.2.3` | `1.2.3`, `1.2`, `latest`, `sha-<short>`, plus a GitHub release |
+| Trigger        | Image tags on `ghcr.io/joranslingerland/packetwalk` (and `-api`) |
+| -------------- | ---------------------------------------------------------------- |
+| pull request   | built only, not pushed                                           |
+| push to `main` | `edge`, `sha-<short>`                                            |
+| tag `v1.2.3`   | `1.2.3`, `1.2`, `latest`, `sha-<short>`, plus a GitHub release   |
 
 To release, run the VS Code task **release** (or
 `node scripts/release.mjs patch|minor|major`). It tags origin/main with the
