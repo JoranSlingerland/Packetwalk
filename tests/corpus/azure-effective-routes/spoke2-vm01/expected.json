@@ -1,0 +1,18 @@
+{
+  "description": "spoke2 vm01 (10.102.1.4), dual stack. rt-spoke2 with BGP propagation on: the UDR for 192.168.10.0/24 overrides the BGP route, the other on-prem ranges go straight to the gateway.",
+  "warnings": 0,
+  "routes": 17,
+  "active": 10,
+  "lookups": [
+    { "destination": "10.102.5.5", "prefix": "10.102.0.0/16", "nextHopType": "VnetLocal", "source": "Default" },
+    { "destination": "10.101.1.4", "prefix": "10.101.0.0/16", "nextHopType": "VirtualAppliance", "nextHopIp": "10.100.1.4", "source": "User" },
+    { "destination": "192.168.10.20", "prefix": "192.168.10.0/24", "nextHopType": "VirtualAppliance", "nextHopIp": "10.100.1.4", "source": "User" },
+    { "destination": "192.168.20.20", "prefix": "192.168.20.0/24", "nextHopType": "VirtualNetworkGateway", "nextHopIp": "10.100.0.4", "source": "VirtualNetworkGateway" },
+    { "destination": "192.168.30.1", "prefix": "192.168.30.0/24", "nextHopType": "VirtualNetworkGateway", "nextHopIp": "10.100.0.4", "source": "VirtualNetworkGateway" },
+    { "destination": "192.168.40.1", "prefix": "0.0.0.0/0", "nextHopType": "VirtualAppliance", "nextHopIp": "10.100.1.4", "source": "User" },
+    { "destination": "10.66.3.3", "prefix": "10.66.0.0/16", "nextHopType": "None", "source": "User" },
+    { "destination": "1.1.1.1", "prefix": "0.0.0.0/0", "nextHopType": "VirtualAppliance", "nextHopIp": "10.100.1.4", "source": "User" },
+    { "destination": "2001:db8:102::10", "prefix": "2001:db8:102::/48", "nextHopType": "VnetLocal", "source": "Default" },
+    { "destination": "2606:4700::1111", "prefix": "::/0", "nextHopType": "VirtualAppliance", "nextHopIp": "2001:db8:100:1::4", "source": "User" }
+  ]
+}

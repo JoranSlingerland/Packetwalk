@@ -1,0 +1,25 @@
+{
+  "warnings": 0,
+  "tables": [
+    { "name": "rt-spoke1", "disableBgpRoutePropagation": true, "routes": [
+      { "name": "default-to-fw", "prefix": "0.0.0.0/0", "nextHopType": "VirtualAppliance", "nextHopIp": "10.100.1.4" }
+    ] },
+    { "name": "rt-spoke2", "disableBgpRoutePropagation": false, "routes": [
+      { "name": "default-to-fw", "prefix": "0.0.0.0/0", "nextHopType": "VirtualAppliance", "nextHopIp": "10.100.1.4" },
+      { "name": "spoke1-via-fw", "prefix": "10.101.0.0/16", "nextHopType": "VirtualAppliance", "nextHopIp": "10.100.1.4" },
+      { "name": "onprem-dc-via-fw", "prefix": "192.168.10.0/24", "nextHopType": "VirtualAppliance", "nextHopIp": "10.100.1.4" },
+      { "name": "quarantine-blackhole", "prefix": "10.66.0.0/16", "nextHopType": "None" },
+      { "name": "default-v6-to-fw", "prefix": "::/0", "nextHopType": "VirtualAppliance", "nextHopIp": "2001:db8:100:1::4" }
+    ] },
+    { "name": "rt-hub-gateway", "disableBgpRoutePropagation": false, "routes": [
+      { "name": "spoke1-via-fw", "prefix": "10.101.0.0/16", "nextHopType": "VirtualAppliance", "nextHopIp": "10.100.1.4" },
+      { "name": "spoke2-via-fw", "prefix": "10.102.0.0/16", "nextHopType": "VirtualAppliance", "nextHopIp": "10.100.1.4" },
+      { "name": "spoke2-v6-via-fw", "prefix": "2001:db8:102::/48", "nextHopType": "VirtualAppliance", "nextHopIp": "2001:db8:100:1::4" }
+    ] },
+    { "name": "rt-hub-azfw", "disableBgpRoutePropagation": false, "routes": [
+      { "name": "default-to-internet", "prefix": "0.0.0.0/0", "nextHopType": "Internet" },
+      { "name": "onprem-via-gw", "prefix": "192.168.0.0/16", "nextHopType": "VirtualNetworkGateway" }
+    ] },
+    { "name": "rt-unused", "disableBgpRoutePropagation": false, "routes": [] }
+  ]
+}

@@ -1,0 +1,60 @@
+import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
+
+export type ToolGroup = 'Basics' | 'Azure planning' | 'Azure analysis'
+
+export interface ToolDef {
+  /** URL path segment; one URL per tool. */
+  slug: string
+  title: string
+  description: string
+  group: ToolGroup
+  /** Release the tool lands in, from the build plan. */
+  release: 1 | 2 | 3 | 4
+  /** Absent until the tool is built; the page then shows a placeholder. */
+  component?: LazyExoticComponent<ComponentType>
+}
+
+export const tools: ToolDef[] = [
+  // v1: the basics
+  { slug: 'subnet', title: 'Subnet calculator', group: 'Basics', release: 1,
+    description: 'Network, broadcast, usable range, mask, wildcard and host count.',
+    component: lazy(() => import('./subnet/SubnetCalculator')) },
+  { slug: 'vlsm', title: 'Subnetting and VLSM', group: 'Basics', release: 1,
+    description: 'Split a prefix into equal subnets or by required host counts.' },
+  { slug: 'summarize', title: 'Summarize and set operations', group: 'Basics', release: 1,
+    description: 'Merge into the fewest CIDRs, range to CIDRs, subtract to find free space.' },
+  { slug: 'overlap', title: 'Contains and overlap', group: 'Basics', release: 1,
+    description: 'Is an IP in a range; which prefixes in a list overlap.' },
+  { slug: 'convert', title: 'Converters', group: 'Basics', release: 1,
+    description: 'Mask, CIDR and wildcard; binary view; IPv6 expand and compress.' },
+  { slug: 'clean', title: 'IP list cleaner', group: 'Basics', release: 1,
+    description: 'Paste a messy list: sort, dedupe, validate, summarize.' },
+  { slug: 'what-is', title: 'What is this IP?', group: 'Basics', release: 1,
+    description: 'RFC 1918, CGNAT, link-local, documentation ranges, Azure special IPs.' },
+  { slug: 'route-lookup', title: 'Route lookup', group: 'Basics', release: 1,
+    description: 'Longest-prefix match across route tables, including Azure effective routes.' },
+  { slug: 'reference', title: 'Quick reference', group: 'Basics', release: 1,
+    description: 'Common ports and protocols; MTU and MSS for tunnel overhead.' },
+
+  // v2: Azure planning
+  { slug: 'vnet-planner', title: 'VNet planner', group: 'Azure planning', release: 2,
+    description: 'Lay out an address space, place subnets, see gaps.' },
+  { slug: 'hub-spoke', title: 'Hub-and-spoke designer', group: 'Azure planning', release: 2,
+    description: 'Carve a hub and N spokes from one supernet.' },
+  { slug: 'sizing', title: 'Workload sizing', group: 'Azure planning', release: 2,
+    description: 'Subnet size for AKS and other delegated subnets.' },
+  { slug: 'private-endpoints', title: 'Private endpoint helper', group: 'Azure planning', release: 2,
+    description: 'Privatelink DNS zone and sub-resource per service.' },
+
+  // v3 and v4: imports and analysis
+  { slug: 'service-tags', title: 'Service tag lookup', group: 'Azure analysis', release: 3,
+    description: 'Which tags contain an IP, which prefixes a tag holds.' },
+  { slug: 'nsg', title: 'NSG evaluator', group: 'Azure analysis', release: 4,
+    description: 'Which rule allows or denies a flow, and why.' },
+  { slug: 'udr-lint', title: 'UDR linter', group: 'Azure analysis', release: 4,
+    description: 'Asymmetric routing, missing defaults, propagation problems.' },
+  { slug: 'packet-walk', title: 'Packet walk', group: 'Azure analysis', release: 4,
+    description: 'Hop-by-hop path for a source NIC and destination IP.' },
+]
+
+export const toolGroups: ToolGroup[] = ['Basics', 'Azure planning', 'Azure analysis']

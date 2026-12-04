@@ -1,0 +1,12 @@
+// Route tables with their routes and BGP propagation, one row per route.
+// Feeds: UDR linter, route lookup. Run in Resource Graph Explorer or
+//   az graph query -q "$(cat route-tables.kql)" --first 1000 -o json
+resources
+| where type =~ 'microsoft.network/routetables'
+| mv-expand route = properties.routes
+| project routeTable = name, resourceGroup, subscriptionId,
+    disableBgp = tobool(properties.disableBgpRoutePropagation),
+    routeName = tostring(route.name),
+    prefix = tostring(route.properties.addressPrefix),
+    nextHopType = tostring(route.properties.nextHopType),
+    nextHopIp = tostring(route.properties.nextHopIpAddress)

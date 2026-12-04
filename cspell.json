@@ -1,0 +1,11 @@
+{
+  "version": "0.2",
+  "words": [
+    "packetwalk", "papaparse", "vnet", "vnets", "vnetlocal", "virtualnetwork", "vnetpeering",
+    "virtualnetworkpeering", "globalvnetpeering", "virtualnetworkgateway", "virtualappliance",
+    "virtualnetworkserviceendpoint", "nexthoptype", "nexthopipaddress", "nexthoptypeipaddress",
+    "nexthop", "nexthopip", "addressprefixes", "addressprefix", "userdefinedroutename",
+    "routetables", "privatelink", "kusto", "coolify", "shadcn", "vlsm", "cgnat", "nsgs", "udrs"
+  ],
+  "ignorePaths": ["node_modules", "dist", "package-lock.json"]
+}
