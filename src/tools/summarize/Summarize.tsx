@@ -29,7 +29,7 @@ function Output({ title, cidrs, note }: { title: string; cidrs: Cidr[]; note?: s
   return (
     <Section title={title} actions={<CopyButton text={text} />}>
       {note && <Muted>{note}</Muted>}
-      <pre className="bg-muted/40 max-h-96 overflow-auto rounded-md border p-3 font-mono text-sm">{text || '(nothing)'}</pre>
+      <pre className="max-h-96 overflow-auto rounded-md border bg-muted/40 p-3 font-mono text-sm">{text || '(nothing)'}</pre>
     </Section>
   )
 }
@@ -53,7 +53,10 @@ export default function Summarize() {
   const [remove, setRemove] = useState('10.20.0.0/24\n10.20.4.0/22\n10.20.128.0/17')
 
   return (
-    <ToolPage title="Summarize and set operations" description="Merge a list into the fewest prefixes, turn a range into prefixes, or subtract to find free space.">
+    <ToolPage
+      title="Summarize and set operations"
+      description="Merge a list into the fewest prefixes, turn a range into prefixes, or subtract to find free space."
+    >
       <Segmented<Mode>
         aria-label="Operation"
         value={mode as Mode}

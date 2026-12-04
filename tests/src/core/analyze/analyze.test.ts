@@ -10,7 +10,16 @@ const items = (...pairs: [string, string][]) => pairs.map(([label, c]) => ({ lab
 
 describe('findOverlaps', () => {
   it('finds nested and duplicate prefixes', () => {
-    const pairs = findOverlaps(items(['hub', '10.100.0.0/16'], ['spoke1', '10.101.0.0/16'], ['fw', '10.100.1.0/26'], ['all', '10.0.0.0/8'], ['hub-again', '10.100.0.0/16'], ['v6', '2001:db8::/32']))
+    const pairs = findOverlaps(
+      items(
+        ['hub', '10.100.0.0/16'],
+        ['spoke1', '10.101.0.0/16'],
+        ['fw', '10.100.1.0/26'],
+        ['all', '10.0.0.0/8'],
+        ['hub-again', '10.100.0.0/16'],
+        ['v6', '2001:db8::/32'],
+      ),
+    )
     expect(pairs.map((p) => `${p.outer.label} ${p.relation} ${p.inner.label}`)).toEqual([
       'all contains hub',
       'all contains hub-again',
@@ -82,7 +91,9 @@ describe('route format detection', () => {
   })
 
   it('parses route tables into one set per table', () => {
-    const r = parseRoutes('[{"routeTable":"rt-a","nextHopType":"None","prefix":"10.66.0.0/16"},{"routeTable":"rt-b","nextHopType":"Internet","prefix":"0.0.0.0/0"}]')
+    const r = parseRoutes(
+      '[{"routeTable":"rt-a","nextHopType":"None","prefix":"10.66.0.0/16"},{"routeTable":"rt-b","nextHopType":"Internet","prefix":"0.0.0.0/0"}]',
+    )
     expect(r.sets.map((s) => [s.name, s.routes.map((x) => formatCidr(x.prefix))])).toEqual([
       ['rt-a', ['10.66.0.0/16']],
       ['rt-b', ['0.0.0.0/0']],

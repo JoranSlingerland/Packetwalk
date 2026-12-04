@@ -23,8 +23,7 @@ export interface RouteLookupResult {
   explanation: string
 }
 
-const sourceLabel = (s: RouteSource) =>
-  s === 'VirtualNetworkGateway' ? 'BGP (virtual network gateway)' : s === 'User' ? 'user-defined' : s.toLowerCase()
+const sourceLabel = (s: RouteSource) => (s === 'VirtualNetworkGateway' ? 'BGP (virtual network gateway)' : s === 'User' ? 'user-defined' : s.toLowerCase())
 
 /**
  * Azure route selection: longest prefix wins; on an equal prefix, user-defined

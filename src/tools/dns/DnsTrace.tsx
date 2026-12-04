@@ -13,7 +13,12 @@ import { tryParseIp, toReverseDns } from '@/core/ip'
 import { apiPost } from '@/lib/online'
 import { useUrlState } from '@/lib/use-url-state'
 
-const STATUS_TEXT: Record<TraceResponse['status'], string> = { ok: 'Resolved', nxdomain: 'Does not exist (NXDOMAIN)', nodata: 'No records of this type', error: 'Failed' }
+const STATUS_TEXT: Record<TraceResponse['status'], string> = {
+  ok: 'Resolved',
+  nxdomain: 'Does not exist (NXDOMAIN)',
+  nodata: 'No records of this type',
+  error: 'Failed',
+}
 
 function Records({ records }: { records: DnsRecord[] }) {
   return (
@@ -39,10 +44,14 @@ function Outcome({ step }: { step: TraceStep }) {
               ({r.nameservers.length} name servers, {r.glue.length} with addresses)
             </span>
           </summary>
-          <ul className="text-muted-foreground mt-1 font-mono text-xs">
+          <ul className="mt-1 font-mono text-xs text-muted-foreground">
             {r.nameservers.map((ns) => (
               <li key={ns}>
-                {ns} {r.glue.filter((g) => g.name === ns).map((g) => g.ip).join(', ')}
+                {ns}{' '}
+                {r.glue
+                  .filter((g) => g.name === ns)
+                  .map((g) => g.ip)
+                  .join(', ')}
               </li>
             ))}
           </ul>
@@ -91,16 +100,16 @@ function Steps({ steps }: { steps: TraceStep[] }) {
             {s.purpose && (
               <TableRow className="hover:bg-transparent">
                 <TableCell />
-                <TableCell colSpan={5} className="text-muted-foreground pt-3 text-xs italic" style={{ paddingLeft: `${s.depth * 1.25 + 0.5}rem` }}>
+                <TableCell colSpan={5} className="pt-3 text-xs text-muted-foreground italic" style={{ paddingLeft: `${s.depth * 1.25 + 0.5}rem` }}>
                   {s.purpose}
                 </TableCell>
               </TableRow>
             )}
             <TableRow className="align-top">
-              <TableCell className="text-muted-foreground font-mono">{i + 1}</TableCell>
+              <TableCell className="font-mono text-muted-foreground">{i + 1}</TableCell>
               <TableCell style={{ paddingLeft: `${s.depth * 1.25 + 0.5}rem` }}>
                 <span className="block">{s.server.name ? `${s.server.name.replace(/\.$/, '')}.` : 'name server'}</span>
-                <span className="text-muted-foreground font-mono text-xs">
+                <span className="font-mono text-xs text-muted-foreground">
                   {s.server.ip}
                   {s.protocol === 'tcp' && ' · TCP'}
                 </span>
@@ -129,7 +138,7 @@ function Chain({ r }: { r: TraceResponse }) {
         <li key={n} className="space-y-1">
           <span className="font-mono text-sm">{n}</span>
           {r.chain[i] && (
-            <span className="text-muted-foreground flex items-center gap-2 pl-2 text-xs">
+            <span className="flex items-center gap-2 pl-2 text-xs text-muted-foreground">
               <ArrowDown className="size-3.5" aria-hidden /> CNAME, TTL {r.chain[i].ttl} s
             </span>
           )}
@@ -137,7 +146,7 @@ function Chain({ r }: { r: TraceResponse }) {
       ))}
       {r.answers.length > 0 && (
         <li className="pt-1">
-          <span className="text-muted-foreground flex items-center gap-2 pl-2 text-xs">
+          <span className="flex items-center gap-2 pl-2 text-xs text-muted-foreground">
             <ArrowDown className="size-3.5" aria-hidden /> {r.question.type}
           </span>
           <Records records={r.answers} />
@@ -177,7 +186,7 @@ function TraceForm({ name, type }: { name: string; type: DnsType }) {
           {busy ? 'Tracing…' : 'Trace'}
         </Button>
         <Muted>
-          Sends <span className="text-foreground font-mono">{sentName || '…'}</span> to {PROVIDERS.dns.to.charAt(0).toLowerCase() + PROVIDERS.dns.to.slice(1)}.
+          Sends <span className="font-mono text-foreground">{sentName || '…'}</span> to {PROVIDERS.dns.to.charAt(0).toLowerCase() + PROVIDERS.dns.to.slice(1)}.
         </Muted>
       </form>
       {error && <ErrorText>{error}</ErrorText>}
@@ -217,7 +226,15 @@ export default function DnsTrace() {
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-full space-y-2 sm:w-auto">
           <Label htmlFor="name">Name or IP address</Label>
-          <Input id="name" form="dns-trace" className="w-full font-mono sm:w-80" value={name} onChange={(e) => setName(e.target.value)} spellCheck={false} autoCapitalize="off" />
+          <Input
+            id="name"
+            form="dns-trace"
+            className="w-full font-mono sm:w-80"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            spellCheck={false}
+            autoCapitalize="off"
+          />
         </div>
         <div className="space-y-2">
           <Label htmlFor="type">Type</Label>

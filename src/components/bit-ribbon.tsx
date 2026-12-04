@@ -42,7 +42,7 @@ export function BitRibbon({ cidr }: { cidr: Cidr }) {
                 )
               })}
             </div>
-            <div className={cn('text-muted-foreground text-center font-mono text-xs', groupSize === 8 ? '' : 'text-[0.7rem]')}>{label}</div>
+            <div className={cn('text-center font-mono text-xs text-muted-foreground', groupSize === 8 ? '' : 'text-[0.7rem]')}>{label}</div>
           </div>
         ))}
       </div>

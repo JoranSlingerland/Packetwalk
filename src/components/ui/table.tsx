@@ -18,16 +18,12 @@ function TableBody({ className, ...props }: React.ComponentProps<'tbody'>) {
 }
 
 function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
-  return <tr data-slot="table-row" className={cn('hover:bg-muted/50 border-b transition-colors', className)} {...props} />
+  return <tr data-slot="table-row" className={cn('border-b transition-colors hover:bg-muted/50', className)} {...props} />
 }
 
 function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
   return (
-    <th
-      data-slot="table-head"
-      className={cn('text-muted-foreground h-9 px-2 text-left align-middle font-medium whitespace-nowrap', className)}
-      {...props}
-    />
+    <th data-slot="table-head" className={cn('h-9 px-2 text-left align-middle font-medium whitespace-nowrap text-muted-foreground', className)} {...props} />
   )
 }
 

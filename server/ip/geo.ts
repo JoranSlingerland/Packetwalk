@@ -33,7 +33,15 @@ export class GeoDatabase {
     if (!this.city && !this.asn) throw new Error('No geolocation database on the server')
     const c = this.city?.get(ip) ?? null
     const a = this.asn?.get(ip) ?? null
-    calls.push({ provider: 'geo', host: 'local', hostName: `DB-IP Lite ${this.edition ?? ''}`.trim(), protocol: 'local', sent: ip, ok: true, ms: Math.round(performance.now() - started) })
+    calls.push({
+      provider: 'geo',
+      host: 'local',
+      hostName: `DB-IP Lite ${this.edition ?? ''}`.trim(),
+      protocol: 'local',
+      sent: ip,
+      ok: true,
+      ms: Math.round(performance.now() - started),
+    })
     return {
       country: c?.country ? { code: c.country.iso_code, name: c.country.names.en } : undefined,
       region: c?.subdivisions?.[0]?.names.en,

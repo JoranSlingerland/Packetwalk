@@ -1,9 +1,19 @@
 {
   "files.eol": "\n",
-  "files.associations": { "*.css": "tailwindcss" },
-  "files.exclude": { "**/node_modules": true, "dist": true },
-  "search.exclude": { "package-lock.json": true },
+  "files.associations": {
+    "*.css": "tailwindcss"
+  },
+  "files.exclude": {
+    "**/node_modules": true,
+    "dist": true
+  },
+  "search.exclude": {
+    "package-lock.json": true
+  },
   "editor.formatOnSave": true,
-  "[json][jsonc]": { "editor.defaultFormatter": "vscode.json-language-features" },
-  "tailwindCSS.classFunctions": ["cn", "cva"]
+  "tailwindCSS.classFunctions": ["cn", "cva"],
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "prettier.requireConfig": true,
+  "prettier.prettierPath": "./node_modules/prettier",
+  "oxc.enable": true
 }

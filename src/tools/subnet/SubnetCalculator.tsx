@@ -59,7 +59,7 @@ export default function SubnetCalculator() {
 
           <Section title="As an Azure subnet">
             {azure.problems.length > 0 ? (
-              <ul className="text-destructive list-disc space-y-1 pl-5 text-sm">
+              <ul className="list-disc space-y-1 pl-5 text-sm text-destructive">
                 {azure.problems.map((p) => (
                   <li key={p}>{p}</li>
                 ))}
@@ -77,11 +77,18 @@ export default function SubnetCalculator() {
                 />
                 <div className="space-y-1 text-sm">
                   <p className="text-muted-foreground">Reserved by Azure</p>
-                  <FactList rows={azure.reserved.map((r) => [r.address, <span className="font-sans">{r.use}</span>])} />
+                  <FactList
+                    rows={azure.reserved.map((r) => [
+                      r.address,
+                      <span key={r.address} className="font-sans">
+                        {r.use}
+                      </span>,
+                    ])}
+                  />
                 </div>
               </>
             )}
-            <p className="text-muted-foreground text-xs">
+            <p className="text-xs text-muted-foreground">
               Rules from the{' '}
               <a className="underline" href={AZURE_RULES_SOURCES.vnetFaq} target="_blank" rel="noreferrer">
                 Azure VNet FAQ

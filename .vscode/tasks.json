@@ -53,6 +53,19 @@
       "problemMatcher": "$tsc"
     },
     {
+      "label": "lint",
+      "type": "npm",
+      "script": "lint",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "format",
+      "type": "npm",
+      "script": "format",
+      "problemMatcher": []
+    },
+    {
       "label": "build",
       "type": "npm",
       "script": "build",
@@ -148,11 +161,7 @@
       "id": "bump",
       "type": "pickString",
       "description": "Version bump",
-      "options": [
-        "patch",
-        "minor",
-        "major"
-      ],
+      "options": ["patch", "minor", "major"],
       "default": "patch"
     }
   ]

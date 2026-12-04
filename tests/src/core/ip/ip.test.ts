@@ -64,7 +64,7 @@ describe('parseCidr', () => {
   })
 
   it.each(['10.0.0.0/33', '::/129', '10.0.0.0/', '10.0.0.0/-1', '10.0.0.0/8/8'])('rejects %j', (input) => {
-    expect(() => parseCidr(input)).toThrow()
+    expect(() => parseCidr(input)).toThrow(/^Invalid prefix/)
   })
 
   it.each([

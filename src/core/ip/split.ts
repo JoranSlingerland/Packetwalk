@@ -122,5 +122,12 @@ export function vlsm(parent: Cidr, requests: readonly VlsmRequest[], mode: Reser
   }
 
   allocations.sort((a, b) => (a.subnet.network < b.subnet.network ? -1 : 1))
-  return { allocations, unplaced, free: subtract([parent], allocations.map((a) => a.subnet)) }
+  return {
+    allocations,
+    unplaced,
+    free: subtract(
+      [parent],
+      allocations.map((a) => a.subnet),
+    ),
+  }
 }

@@ -47,7 +47,7 @@ function RangeTable({ ranges }: { ranges: SpecialRange[] }) {
             <TableCell className="font-mono">{r.cidrText}</TableCell>
             <TableCell>
               {r.name}
-              {r.note && <span className="text-muted-foreground block text-xs">{r.note}</span>}
+              {r.note && <span className="block text-xs text-muted-foreground">{r.note}</span>}
             </TableCell>
             <TableCell className="whitespace-nowrap">
               <Reference r={r} />
@@ -73,7 +73,10 @@ export default function WhatIsThisIp() {
   }
 
   return (
-    <ToolPage title="What is this IP?" description="Which special-purpose range an address belongs to: private, CGNAT, link-local, documentation, Azure platform and more. For a public address, optional online lookups add location, cloud provider and service tag, owner, reverse DNS and reputation.">
+    <ToolPage
+      title="What is this IP?"
+      description="Which special-purpose range an address belongs to: private, CGNAT, link-local, documentation, Azure platform and more. For a public address, optional online lookups add location, cloud provider and service tag, owner, reverse DNS and reputation."
+    >
       <div className="max-w-md space-y-2">
         <Label htmlFor="ip">IPv4 or IPv6 address</Label>
         <Input id="ip" className="font-mono" value={input} onChange={(e) => setInput(e.target.value)} aria-invalid={!!error} spellCheck={false} />

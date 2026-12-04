@@ -184,7 +184,7 @@ export class Resolver {
         const cname = own.find((a) => a.type === 'CNAME')
         if (cname) {
           this.steps.push({ ...step, outcome: 'cname', answers: records })
-          return { kind: 'cname', target: normalizeName(String((cname as { data: string }).data)), ttl: (cname as { ttl?: number }).ttl ?? 0 }
+          return { kind: 'cname', target: normalizeName((cname as { data: string }).data), ttl: (cname as { ttl?: number }).ttl ?? 0 }
         }
 
         const referral = this.readReferral(reply.packet, deleg.zone, qname)
@@ -225,11 +225,11 @@ export class Resolver {
     const child = ns.map((a) => normalizeName(a.name)).find((z) => z !== zone && isUnder(z, zone) && isUnder(qname, z))
     if (child === undefined) return undefined
     const records = ns.filter((a) => normalizeName(a.name) === child)
-    const nsNames = [...new Set(records.map((a) => normalizeName(String((a as { data: string }).data))))]
+    const nsNames = [...new Set(records.map((a) => normalizeName((a as { data: string }).data)))]
     // Glue is trusted only for names inside the zone of the server that sent it.
     const servers = (p.additionals ?? [])
       .filter((a) => a.type === 'A' && nsNames.includes(normalizeName(a.name)) && isUnder(normalizeName(a.name), zone))
-      .map((a) => ({ name: normalizeName(a.name), ip: String((a as { data: string }).data) }))
+      .map((a) => ({ name: normalizeName(a.name), ip: (a as { data: string }).data }))
       .filter((s) => isQueryableServer(s.ip))
     const ttl = Math.min(...records.map((r) => (r as { ttl?: number }).ttl ?? 0))
     return { zone: child, nsNames, servers, expires: Date.now() + Math.min(ttl * 1000, MAX_CACHE_TTL_MS) }

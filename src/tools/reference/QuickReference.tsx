@@ -96,9 +96,24 @@ function Mtu() {
       <div className="flex flex-wrap items-end gap-4">
         <div className="w-full space-y-2 sm:w-auto">
           <Label htmlFor="mtu">Link MTU</Label>
-          <Input id="mtu" className="w-full font-mono sm:w-28" value={linkMtu} onChange={(e) => setLinkMtu(e.target.value)} aria-invalid={!valid} inputMode="numeric" />
+          <Input
+            id="mtu"
+            className="w-full font-mono sm:w-28"
+            value={linkMtu}
+            onChange={(e) => setLinkMtu(e.target.value)}
+            aria-invalid={!valid}
+            inputMode="numeric"
+          />
         </div>
-        <Segmented aria-label="Inner IP version" value={inner} onChange={setInner} options={[{ value: '4', label: 'Inner IPv4' }, { value: '6', label: 'Inner IPv6' }]} />
+        <Segmented
+          aria-label="Inner IP version"
+          value={inner}
+          onChange={setInner}
+          options={[
+            { value: '4', label: 'Inner IPv4' },
+            { value: '6', label: 'Inner IPv6' },
+          ]}
+        />
       </div>
       {!valid && <ErrorText>MTU must be a whole number from 68 to 65535.</ErrorText>}
 
@@ -116,7 +131,7 @@ function Mtu() {
               <TableRow key={e.id}>
                 <TableCell>
                   {e.name}
-                  <span className="text-muted-foreground block text-xs">{e.note}</span>
+                  <span className="block text-xs text-muted-foreground">{e.note}</span>
                 </TableCell>
                 <TableCell className="text-right font-mono">{e.bytes}</TableCell>
                 <TableCell>

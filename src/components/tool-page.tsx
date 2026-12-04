@@ -12,7 +12,7 @@ export function ToolPage({ title, description, children }: { title: string; desc
           <span className="h-6 w-1 shrink-0 rounded-full bg-(--group)" aria-hidden />
           {title}
         </h1>
-        {description && <p className="text-muted-foreground max-w-[75ch] pl-4 text-sm leading-relaxed">{description}</p>}
+        {description && <p className="max-w-[75ch] pl-4 text-sm leading-relaxed text-muted-foreground">{description}</p>}
       </header>
       {children}
     </div>
@@ -32,11 +32,11 @@ export function Section({ title, children, actions }: { title: string; children:
 }
 
 export function ErrorText({ children }: { children: ReactNode }) {
-  return <p className="text-destructive text-sm">{children}</p>
+  return <p className="text-sm text-destructive">{children}</p>
 }
 
 export function Muted({ children }: { children: ReactNode }) {
-  return <p className="text-muted-foreground text-sm">{children}</p>
+  return <p className="text-sm text-muted-foreground">{children}</p>
 }
 
 /** Label/value pairs in two columns. Values render monospaced. */

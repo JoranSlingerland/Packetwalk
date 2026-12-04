@@ -35,7 +35,7 @@ describe('parseMaskInput', () => {
   })
 
   it.each(['255.0.255.0', '33', 'abc', '0.255.0.255'])('rejects %j', (input) => {
-    expect(() => parseMaskInput(input)).toThrow()
+    expect(() => parseMaskInput(input)).toThrow(/^Invalid mask/)
   })
 })
 

@@ -39,7 +39,15 @@ function nextHop(r: Route) {
 
 const SOURCE_TEXT: Record<Route['source'], string> = { User: 'User', VirtualNetworkGateway: 'BGP', Default: 'Default', Unknown: '?' }
 
-function ResultsTable({ routes, destinations, udrOnly }: { routes: Route[]; udrOnly: boolean; destinations: { text: string; addr: NonNullable<ReturnType<typeof tryParseIp>> }[] }) {
+function ResultsTable({
+  routes,
+  destinations,
+  udrOnly,
+}: {
+  routes: Route[]
+  udrOnly: boolean
+  destinations: { text: string; addr: NonNullable<ReturnType<typeof tryParseIp>> }[]
+}) {
   return (
     <Table>
       <TableHeader>
@@ -81,13 +89,13 @@ function DestinationResult({ text, result, udrOnly }: { text: string; result: Ro
         </TableCell>
       </TableRow>
       <TableRow className="hover:bg-transparent">
-        <TableCell colSpan={5} className="text-muted-foreground pt-0 text-xs">
+        <TableCell colSpan={5} className="pt-0 text-xs text-muted-foreground">
           {!w && udrOnly ? "No user-defined route matches, so Azure's system routes decide." : result.explanation}
           {open && (
             <ul className="mt-2 space-y-1">
               {result.candidates.slice(w ? 1 : 0).map((c, i) => (
                 <li key={i}>
-                  <span className="text-foreground font-mono">{c.route.prefixText}</span> {nextHop(c.route)} ({SOURCE_TEXT[c.route.source]}
+                  <span className="font-mono text-foreground">{c.route.prefixText}</span> {nextHop(c.route)} ({SOURCE_TEXT[c.route.source]}
                   {c.route.state === 'Invalid' ? ', invalid' : ''}) — {c.lostBecause}
                 </li>
               ))}
@@ -102,7 +110,7 @@ function DestinationResult({ text, result, udrOnly }: { text: string; result: Ro
 function RouteList({ routes }: { routes: Route[] }) {
   return (
     <details className="text-sm">
-      <summary className="text-muted-foreground cursor-pointer">All {routes.length} routes</summary>
+      <summary className="cursor-pointer text-muted-foreground">All {routes.length} routes</summary>
       <Table className="mt-2">
         <TableHeader>
           <TableRow>
@@ -186,7 +194,7 @@ export default function RouteLookup() {
             aria-label="Routes"
           />
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <Label htmlFor="file" className="text-muted-foreground font-normal">
+            <Label htmlFor="file" className="font-normal text-muted-foreground">
               Or drop a file on the box, or
             </Label>
             <input id="file" type="file" accept=".csv,.json,.txt" className="text-sm" onChange={(e) => void loadFile(e.target.files?.[0])} />
@@ -207,7 +215,14 @@ export default function RouteLookup() {
         </Section>
 
         <Section title="Destinations">
-          <Textarea className="font-mono" rows={10} value={destText} onChange={(e) => setDestText(e.target.value)} spellCheck={false} aria-label="Destination addresses, one per line" />
+          <Textarea
+            className="font-mono"
+            rows={10}
+            value={destText}
+            onChange={(e) => setDestText(e.target.value)}
+            spellCheck={false}
+            aria-label="Destination addresses, one per line"
+          />
           {badDestinations.map((b) => (
             <ErrorText key={b}>Not an address: {b}</ErrorText>
           ))}
@@ -230,7 +245,11 @@ export default function RouteLookup() {
 
       {shown.map((set) => (
         <Section key={set.name} title={sets.length > 1 ? set.name : 'Results'}>
-          {set.routes.length === 0 ? <Muted>This table has no routes.</Muted> : <ResultsTable routes={set.routes} destinations={destinations} udrOnly={parsed.format === 'arg-route-tables'} />}
+          {set.routes.length === 0 ? (
+            <Muted>This table has no routes.</Muted>
+          ) : (
+            <ResultsTable routes={set.routes} destinations={destinations} udrOnly={parsed.format === 'arg-route-tables'} />
+          )}
           <RouteList routes={set.routes} />
         </Section>
       ))}

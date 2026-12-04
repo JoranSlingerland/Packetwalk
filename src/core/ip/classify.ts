@@ -2,17 +2,7 @@ import { isIpv4Mapped, type IpAddress } from './address'
 import { containsIp, parseCidr, type Cidr } from './cidr'
 import { AZURE_RULES_SOURCES, AZURE_VNET_DISALLOWED } from '../azure/subnet-rules'
 
-export type IpCategory =
-  | 'private'
-  | 'shared'
-  | 'loopback'
-  | 'link-local'
-  | 'documentation'
-  | 'multicast'
-  | 'reserved'
-  | 'special'
-  | 'azure'
-  | 'public'
+export type IpCategory = 'private' | 'shared' | 'loopback' | 'link-local' | 'documentation' | 'multicast' | 'reserved' | 'special' | 'azure' | 'public'
 
 export interface SpecialRange {
   cidr: Cidr
@@ -60,10 +50,20 @@ const TABLE: [string, string, IpCategory, string, string?][] = [
   ['fe80::/10', 'Link-local', 'link-local', rfc(4291)],
   ['ff00::/8', 'Multicast', 'multicast', rfc(4291)],
   // Azure
-  ['168.63.129.16/32', 'Azure platform (WireServer)', 'azure', AZURE_RULES_SOURCES.wireServer,
-    'Virtual public IP for Azure platform resources: DNS, DHCP, load balancer health probes, VM agent.'],
-  ['169.254.169.254/32', 'Azure Instance Metadata Service (IMDS)', 'azure', AZURE_RULES_SOURCES.imds,
-    'Non-routable REST endpoint for VM metadata, queried from inside the VM with header "Metadata: true".'],
+  [
+    '168.63.129.16/32',
+    'Azure platform (WireServer)',
+    'azure',
+    AZURE_RULES_SOURCES.wireServer,
+    'Virtual public IP for Azure platform resources: DNS, DHCP, load balancer health probes, VM agent.',
+  ],
+  [
+    '169.254.169.254/32',
+    'Azure Instance Metadata Service (IMDS)',
+    'azure',
+    AZURE_RULES_SOURCES.imds,
+    'Non-routable REST endpoint for VM metadata, queried from inside the VM with header "Metadata: true".',
+  ],
 ]
 
 export const SPECIAL_RANGES: SpecialRange[] = TABLE.map(([cidrText, name, category, reference, note]) => ({

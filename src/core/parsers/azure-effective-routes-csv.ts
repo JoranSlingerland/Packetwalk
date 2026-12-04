@@ -1,11 +1,6 @@
 import Papa from 'papaparse'
 import { parseCidrDetailed } from '../ip'
-import {
-  normalizeNextHopType,
-  normalizeRouteSource,
-  normalizeRouteState,
-  type Route,
-} from '../model/route'
+import { normalizeNextHopType, normalizeRouteSource, normalizeRouteState, type Route } from '../model/route'
 import type { ParseResult, ParseWarning } from './types'
 
 /**

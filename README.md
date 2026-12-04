@@ -19,6 +19,17 @@ made.
     npm test           # unit tests + test corpus
     npm run build
     npm run preview    # production build, served with the production CSP
+    npm run lint       # Oxlint, type-aware (lint:fix applies the safe fixes)
+    npm run format     # Prettier; format:check is what CI runs
+
+Formatting is Prettier with `.prettierrc.json` (no semicolons, single quotes,
+160 columns, Tailwind classes sorted). Linting is [Oxlint](https://oxc.rs) with
+`.oxlintrc.json`: correctness rules as errors, suspicious ones as warnings,
+plus the React, hooks, TypeScript, Vitest, import and accessibility plugins and
+type-aware rules such as floating promises. ESLint's TypeScript support doesn't
+run on TypeScript 7 yet; Oxlint's type checks use the same Go compiler.
+CI fails on any lint warning or unformatted file. The recommended VS Code
+extensions format on save with the repo's Prettier and show lint results inline.
 
 Online lookups locally:
 
@@ -81,7 +92,7 @@ Don't publish the lookup server's port: it trusts nginx's `X-Real-IP`.
 
 ## CI and releases
 
-`.github/workflows/ci.yml` typechecks, tests and builds every push and PR, then
+`.github/workflows/ci.yml` typechecks, lints, checks formatting, tests and builds every push and PR, then
 builds both Docker images, starts them together and smoke-tests them before
 anything is pushed. The `Dockerfile` runs the tests again, so a failing test
 can never produce an image. The lookup server image (`--target api`) is
@@ -101,5 +112,5 @@ next version and pushes only the tag; the version in package.json is not used.
 `main` is protected: changes land through pull requests only, squash merged,
 after both CI checks pass. No force pushes, no bypass.
 
-VS Code tasks (Terminal > Run Task): dev, test, test: watch, typecheck, build,
+VS Code tasks (Terminal > Run Task): dev, test, test: watch, typecheck, lint, format, build,
 preview, api: dev, fetch: geo, docker: build, docker: run (http://localhost:8080), release.

@@ -53,7 +53,14 @@ export default function Vlsm() {
       <div className="flex flex-wrap items-end gap-4">
         <div className="w-full space-y-2 sm:w-auto">
           <Label htmlFor="parent">Parent prefix</Label>
-          <Input id="parent" className="w-full font-mono sm:w-56" value={parentText} onChange={(e) => setParentText(e.target.value)} aria-invalid={!!parentError} spellCheck={false} />
+          <Input
+            id="parent"
+            className="w-full font-mono sm:w-56"
+            value={parentText}
+            onChange={(e) => setParentText(e.target.value)}
+            aria-invalid={!!parentError}
+            spellCheck={false}
+          />
         </div>
         <Segmented<Mode>
           aria-label="Split mode"
@@ -86,7 +93,17 @@ function rangeText(c: ReturnType<typeof parseCidr>) {
   return `${formatIp({ version: c.version, value: c.network })} – ${formatIp(lastAddress(c))}`
 }
 
-function EqualSplit({ parent, splitBy, setSplitBy, reservation }: { parent: ReturnType<typeof parseCidr>; splitBy: string; setSplitBy: (v: string) => void; reservation: ReservationMode }) {
+function EqualSplit({
+  parent,
+  splitBy,
+  setSplitBy,
+  reservation,
+}: {
+  parent: ReturnType<typeof parseCidr>
+  splitBy: string
+  setSplitBy: (v: string) => void
+  reservation: ReservationMode
+}) {
   let result
   let error: string | undefined
   try {
@@ -108,7 +125,8 @@ function EqualSplit({ parent, splitBy, setSplitBy, reservation }: { parent: Retu
         <>
           <div className="flex items-center justify-between">
             <Muted>
-              {result.total.toLocaleString()} subnets of /{result.newPrefix}, {usableHosts(parent.version, result.newPrefix, reservation).toLocaleString()} usable hosts each
+              {result.total.toLocaleString()} subnets of /{result.newPrefix}, {usableHosts(parent.version, result.newPrefix, reservation).toLocaleString()}{' '}
+              usable hosts each
               {result.total > BigInt(result.subnets.length) && ` (first ${result.subnets.length} shown)`}.
             </Muted>
             <CopyButton text={result.subnets.map(formatCidr).join('\n')} label="Copy list" />
@@ -120,7 +138,17 @@ function EqualSplit({ parent, splitBy, setSplitBy, reservation }: { parent: Retu
   )
 }
 
-function ByHosts({ parent, text, setText, reservation }: { parent: ReturnType<typeof parseCidr>; text: string; setText: (v: string) => void; reservation: ReservationMode }) {
+function ByHosts({
+  parent,
+  text,
+  setText,
+  reservation,
+}: {
+  parent: ReturnType<typeof parseCidr>
+  text: string
+  setText: (v: string) => void
+  reservation: ReservationMode
+}) {
   const { requests, errors } = parseRequests(text)
   let result
   let error: string | undefined
@@ -133,18 +161,31 @@ function ByHosts({ parent, text, setText, reservation }: { parent: ReturnType<ty
   return (
     <div className="grid gap-8 lg:grid-cols-[18rem_1fr]">
       <Section title="Subnets needed">
-        <Textarea className="font-mono" rows={10} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} aria-label="Subnets needed, one per line: name and host count" />
+        <Textarea
+          className="font-mono"
+          rows={10}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          spellCheck={false}
+          aria-label="Subnets needed, one per line: name and host count"
+        />
         <Muted>One per line: a name and the hosts it needs.</Muted>
         {errors.map((e) => (
           <ErrorText key={e}>{e}</ErrorText>
         ))}
       </Section>
 
-      <Section title="Allocation" actions={result && <CopyButton text={result.allocations.map((a) => `${a.name}\t${formatCidr(a.subnet)}`).join('\n')} label="Copy" />}>
+      <Section
+        title="Allocation"
+        actions={result && <CopyButton text={result.allocations.map((a) => `${a.name}\t${formatCidr(a.subnet)}`).join('\n')} label="Copy" />}
+      >
         {error && <ErrorText>{error}</ErrorText>}
         {result && (
           <>
-            <SubnetTable rows={result.allocations.map((a) => ({ key: a.name + formatCidr(a.subnet), name: a.name, cidr: a.subnet, needed: a.hosts, usable: a.usable }))} showHosts />
+            <SubnetTable
+              rows={result.allocations.map((a) => ({ key: a.name + formatCidr(a.subnet), name: a.name, cidr: a.subnet, needed: a.hosts, usable: a.usable }))}
+              showHosts
+            />
             {result.unplaced.map((u) => (
               <ErrorText key={u.name}>
                 {u.name} ({u.hosts.toString()} hosts) not placed: {u.reason}.
@@ -152,7 +193,7 @@ function ByHosts({ parent, text, setText, reservation }: { parent: ReturnType<ty
             ))}
             {result.free.length > 0 && (
               <div className="space-y-1">
-                <p className="text-muted-foreground text-sm">Free space left</p>
+                <p className="text-sm text-muted-foreground">Free space left</p>
                 <p className="font-mono text-sm">{result.free.map(formatCidr).join(', ')}</p>
               </div>
             )}
@@ -163,7 +204,13 @@ function ByHosts({ parent, text, setText, reservation }: { parent: ReturnType<ty
   )
 }
 
-function SubnetTable({ rows, showHosts }: { rows: { key: string; name: string; cidr: ReturnType<typeof parseCidr>; needed?: bigint; usable?: bigint }[]; showHosts?: boolean }) {
+function SubnetTable({
+  rows,
+  showHosts,
+}: {
+  rows: { key: string; name: string; cidr: ReturnType<typeof parseCidr>; needed?: bigint; usable?: bigint }[]
+  showHosts?: boolean
+}) {
   return (
     <Table>
       <TableHeader>
@@ -180,7 +227,7 @@ function SubnetTable({ rows, showHosts }: { rows: { key: string; name: string; c
           <TableRow key={r.key}>
             <TableCell>{r.name}</TableCell>
             <TableCell className="font-mono">{formatCidr(r.cidr)}</TableCell>
-            <TableCell className="text-muted-foreground font-mono">{rangeText(r.cidr)}</TableCell>
+            <TableCell className="font-mono text-muted-foreground">{rangeText(r.cidr)}</TableCell>
             {showHosts && <TableCell className="text-right font-mono">{r.needed?.toLocaleString()}</TableCell>}
             {showHosts && <TableCell className="text-right font-mono">{r.usable?.toLocaleString()}</TableCell>}
           </TableRow>
