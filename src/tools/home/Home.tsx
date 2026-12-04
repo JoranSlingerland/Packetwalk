@@ -40,7 +40,11 @@ function QuickOpenBox() {
         </Button>
       </div>
       <p className="min-h-5 text-sm text-muted-foreground" aria-live="polite">
-        {target ? target.label : value.trim() ? 'Not an address, prefix or host name.' : 'Opens the tool that fits what you paste.'}
+        {target
+          ? target.label
+          : value.trim()
+            ? 'Not an address, prefix or host name.'
+            : 'Opens the tool that fits what you paste. From any page, press / for the same box.'}
       </p>
     </form>
   )

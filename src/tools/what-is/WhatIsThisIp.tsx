@@ -1,3 +1,5 @@
+import type { FormEvent } from 'react'
+import { Link } from 'react-router'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
@@ -5,7 +7,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { ErrorText, Muted, Section, ToolPage } from '@/components/tool-page'
 import { classifyIp, formatIp, parseIp, SPECIAL_RANGES, type IpCategory, type SpecialRange } from '@/core/ip'
 import { AZURE_RULES_SOURCES } from '@/core/azure/subnet-rules'
-import { useUrlState } from '@/lib/use-url-state'
+import { useRunRequest, useUrlState } from '@/lib/use-url-state'
+import { HOST } from '@/lib/quick-open'
+import { useOnlineLookups } from '@/lib/online'
 import { OnlineIpLookup } from './OnlineIpLookup'
 
 const CATEGORY_TEXT: Record<IpCategory, string> = {
@@ -61,6 +65,8 @@ function RangeTable({ ranges }: { ranges: SpecialRange[] }) {
 
 export default function WhatIsThisIp() {
   const [input, setInput] = useUrlState('ip', '168.63.129.16')
+  const [run, requestRun, clearRun] = useRunRequest('lookup')
+  const online = useOnlineLookups()
   let error: string | undefined
   let result: ReturnType<typeof classifyIp> | undefined
   let formatted = ''
@@ -72,16 +78,48 @@ export default function WhatIsThisIp() {
     error = (e as Error).message
   }
 
+  const isPublic = result?.category === 'public'
+  const host = !result && HOST.test(input.trim()) ? input.trim().replace(/\.$/, '') : undefined
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (isPublic && online) requestRun()
+  }
+
   return (
     <ToolPage
       title="What is this IP?"
       description="Which special-purpose range an address belongs to: private, CGNAT, link-local, documentation, Azure platform and more. For a public address, optional online lookups add location, cloud provider and service tag, owner, reverse DNS and reputation."
     >
-      <div className="max-w-md space-y-2">
+      <form onSubmit={submit} className="max-w-md space-y-2">
         <Label htmlFor="ip">IPv4 or IPv6 address</Label>
-        <Input id="ip" className="font-mono" value={input} onChange={(e) => setInput(e.target.value)} aria-invalid={!!error} spellCheck={false} />
-        {error && <ErrorText>{error}</ErrorText>}
-      </div>
+        <Input
+          id="ip"
+          className="font-mono"
+          value={input}
+          onChange={(e) => {
+            setInput(e.target.value)
+            clearRun()
+          }}
+          aria-invalid={!!error && !host}
+          aria-describedby="ip-hint"
+          spellCheck={false}
+          autoCapitalize="off"
+        />
+        {host ? (
+          <p className="text-sm">
+            That's a host name.{' '}
+            <Link className="font-medium underline" to={`/dns?${new URLSearchParams({ name: host, run: '1' })}`}>
+              Resolve {host} in DNS
+            </Link>
+            , then pick an address from the answer.
+          </p>
+        ) : (
+          error && <ErrorText>{error}</ErrorText>
+        )}
+        <p id="ip-hint" className="text-xs text-muted-foreground">
+          {isPublic && online ? 'Press Enter to run the online lookups below.' : 'Results update as you type.'}
+        </p>
+      </form>
 
       {result && (
         <Section title="Result">
@@ -104,7 +142,7 @@ export default function WhatIsThisIp() {
         </Section>
       )}
 
-      {result && <OnlineIpLookup ip={formatted} isPublic={result.category === 'public'} category={CATEGORY_TEXT[result.category]} />}
+      {result && <OnlineIpLookup ip={formatted} isPublic={isPublic} category={CATEGORY_TEXT[result.category]} run={run} />}
 
       <Section title="All special-purpose ranges">
         <RangeTable ranges={SPECIAL_RANGES} />

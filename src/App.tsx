@@ -1,9 +1,11 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router'
-import { Menu, X } from 'lucide-react'
+import { Menu, Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { OnlineIndicator } from '@/components/online'
 import { PinMark } from '@/components/brand'
+import { CommandPalette, Kbd } from '@/components/command-palette'
+import { openCommandPalette } from '@/lib/command-palette'
 import Home from './tools/home/Home'
 import { Placeholder } from './tools/placeholder/Placeholder'
 import { groupColor, toolForPath, toolGroups, tools } from './tools/registry'
@@ -50,11 +52,26 @@ function Nav() {
   )
 }
 
+function PaletteButton() {
+  return (
+    <button
+      type="button"
+      onClick={openCommandPalette}
+      className="flex w-full items-center gap-2 rounded-md border bg-background px-2.5 py-1.5 text-left text-sm text-muted-foreground hover:border-ring/60 hover:text-foreground"
+    >
+      <Search className="size-4 shrink-0" aria-hidden />
+      <span className="flex-1">Go to or paste…</span>
+      <Kbd className="text-muted-foreground">/</Kbd>
+    </button>
+  )
+}
+
 function Sidebar() {
   return (
-    <div className="flex h-full flex-col gap-6 p-4">
-      <div className="px-2 pt-1">
+    <div className="flex h-full flex-col gap-5 p-4">
+      <div className="space-y-4 px-2 pt-1">
         <Wordmark />
+        <PaletteButton />
       </div>
       <div className="-mx-1 flex-1 overflow-y-auto px-1">
         <Nav />
@@ -102,7 +119,15 @@ function MobileNav() {
           <Menu className="size-5" />
         </button>
         <Wordmark />
-        {tool && <span className="truncate text-sm text-muted-foreground">{tool.title}</span>}
+        {tool && <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{tool.title}</span>}
+        <button
+          type="button"
+          onClick={openCommandPalette}
+          className="ml-auto rounded-md p-2 outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          aria-label="Go to a tool or paste a value"
+        >
+          <Search className="size-5" />
+        </button>
       </header>
       {/* A click on the dialog itself, not its content, is a click on the backdrop. Keyboard users close it with Escape, built into <dialog>. */}
       {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions */}
@@ -142,6 +167,7 @@ function Layout() {
           <Outlet />
         </Suspense>
       </main>
+      <CommandPalette />
     </div>
   )
 }
