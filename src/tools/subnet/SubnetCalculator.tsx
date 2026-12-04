@@ -1,12 +1,19 @@
+import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { parseCidrDetailed, subnetInfo } from '@/core/ip'
 
 export default function SubnetCalculator() {
-  // Input lives in the URL so a result can be bookmarked.
+  // The input is mirrored into the URL so a result can be bookmarked, but the
+  // field keeps its own state: reading it back from the URL lags behind fast
+  // typing and drops keystrokes.
   const [params, setParams] = useSearchParams()
-  const input = params.get('cidr') ?? '10.101.1.0/24'
+  const [input, setInput] = useState(() => params.get('cidr') ?? '10.101.1.0/24')
+  const onInput = (value: string) => {
+    setInput(value)
+    setParams({ cidr: value }, { replace: true })
+  }
 
   let error: string | undefined
   let info: ReturnType<typeof subnetInfo> | undefined
@@ -42,7 +49,7 @@ export default function SubnetCalculator() {
           value={input}
           spellCheck={false}
           aria-invalid={!!error}
-          onChange={(e) => setParams({ cidr: e.target.value }, { replace: true })}
+          onChange={(e) => onInput(e.target.value)}
           className="font-mono"
         />
         {error && <p className="text-destructive text-sm">{error}</p>}
