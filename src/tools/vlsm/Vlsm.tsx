@@ -51,9 +51,9 @@ export default function Vlsm() {
   return (
     <ToolPage title="Subnetting and VLSM" description="Split a prefix into equal subnets, or size subnets by host count, largest first.">
       <div className="flex flex-wrap items-end gap-4">
-        <div className="space-y-2">
+        <div className="w-full space-y-2 sm:w-auto">
           <Label htmlFor="parent">Parent prefix</Label>
-          <Input id="parent" className="w-56 font-mono" value={parentText} onChange={(e) => setParentText(e.target.value)} aria-invalid={!!parentError} spellCheck={false} />
+          <Input id="parent" className="w-full font-mono sm:w-56" value={parentText} onChange={(e) => setParentText(e.target.value)} aria-invalid={!!parentError} spellCheck={false} />
         </div>
         <Segmented<Mode>
           aria-label="Split mode"
@@ -101,7 +101,7 @@ function EqualSplit({ parent, splitBy, setSplitBy, reservation }: { parent: Retu
     <Section title="Equal split">
       <div className="space-y-2">
         <Label htmlFor="split">New prefix (/26) or number of subnets (4)</Label>
-        <Input id="split" className="w-40 font-mono" value={splitBy} onChange={(e) => setSplitBy(e.target.value)} aria-invalid={!!error} />
+        <Input id="split" className="w-full font-mono sm:w-40" value={splitBy} onChange={(e) => setSplitBy(e.target.value)} aria-invalid={!!error} />
         {error && <ErrorText>{error}</ErrorText>}
       </div>
       {result && (

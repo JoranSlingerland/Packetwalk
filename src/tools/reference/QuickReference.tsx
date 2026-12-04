@@ -94,9 +94,9 @@ function Mtu() {
   return (
     <Section title="MTU and MSS for tunnel overhead">
       <div className="flex flex-wrap items-end gap-4">
-        <div className="space-y-2">
+        <div className="w-full space-y-2 sm:w-auto">
           <Label htmlFor="mtu">Link MTU</Label>
-          <Input id="mtu" className="w-28 font-mono" value={linkMtu} onChange={(e) => setLinkMtu(e.target.value)} aria-invalid={!valid} inputMode="numeric" />
+          <Input id="mtu" className="w-full font-mono sm:w-28" value={linkMtu} onChange={(e) => setLinkMtu(e.target.value)} aria-invalid={!valid} inputMode="numeric" />
         </div>
         <Segmented aria-label="Inner IP version" value={inner} onChange={setInner} options={[{ value: '4', label: 'Inner IPv4' }, { value: '6', label: 'Inner IPv6' }]} />
       </div>

@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest'
+import { quickOpen } from '@/lib/quick-open'
+
+describe('quickOpen', () => {
+  it('sends a prefix to the subnet calculator', () => {
+    expect(quickOpen(' 10.0.0.0/16 ')).toMatchObject({ slug: 'subnet', params: { cidr: '10.0.0.0/16' } })
+    expect(quickOpen('2001:db8::/48')?.slug).toBe('subnet')
+  })
+
+  it('sends an address to What is this IP?', () => {
+    expect(quickOpen('168.63.129.16')).toMatchObject({ slug: 'what-is', params: { ip: '168.63.129.16' } })
+    expect(quickOpen('fe80::1')?.slug).toBe('what-is')
+  })
+
+  it('sends a host name to the DNS trace', () => {
+    expect(quickOpen('www.microsoft.com')).toMatchObject({ slug: 'dns', params: { name: 'www.microsoft.com' } })
+    expect(quickOpen('_sip._tcp.example.com.')?.slug).toBe('dns')
+  })
+
+  it('sends a list to the cleaner, keeping it out of the URL', () => {
+    const q = quickOpen('10.0.0.1, 10.0.0.2\n192.168.0.0/24')
+    expect(q).toMatchObject({ slug: 'clean', state: { text: '10.0.0.1, 10.0.0.2\n192.168.0.0/24' } })
+    expect(q?.params).toBeUndefined()
+  })
+
+  it('ignores anything else', () => {
+    for (const s of ['', '   ', 'hello', '10.0.0.0/33', '999.1.1.1']) expect(quickOpen(s)).toBeUndefined()
+  })
+})

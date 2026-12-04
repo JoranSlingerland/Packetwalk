@@ -215,9 +215,9 @@ export default function DnsTrace() {
       description="Resolve a name from the root down, like dig +trace: every referral, every CNAME step and the server that gave the final answer. An IP address is looked up as its PTR name."
     >
       <div className="flex flex-wrap items-end gap-3">
-        <div className="space-y-2">
+        <div className="w-full space-y-2 sm:w-auto">
           <Label htmlFor="name">Name or IP address</Label>
-          <Input id="name" form="dns-trace" className="w-80 font-mono" value={name} onChange={(e) => setName(e.target.value)} spellCheck={false} autoCapitalize="off" />
+          <Input id="name" form="dns-trace" className="w-full font-mono sm:w-80" value={name} onChange={(e) => setName(e.target.value)} spellCheck={false} autoCapitalize="off" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="type">Type</Label>

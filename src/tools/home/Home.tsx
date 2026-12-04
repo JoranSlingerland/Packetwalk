@@ -1,30 +1,89 @@
-import { Link } from 'react-router'
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { toolGroups, tools } from '../registry'
+import { useState, type CSSProperties, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { PinMark } from '@/components/brand'
+import { quickOpen } from '@/lib/quick-open'
+import { cn } from '@/lib/utils'
+import { groupColor, toolGroups, tools } from '../registry'
+
+function QuickOpenBox() {
+  const [value, setValue] = useState('')
+  const navigate = useNavigate()
+  const target = quickOpen(value)
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (!target) return
+    const search = target.params ? `?${new URLSearchParams(target.params)}` : ''
+    navigate(`/${target.slug}${search}`, { state: target.state })
+  }
+
+  return (
+    <form onSubmit={submit} className="max-w-2xl space-y-2">
+      <label htmlFor="quick" className="text-sm font-semibold">
+        Paste an address, prefix, host name or list
+      </label>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Input
+          id="quick"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder="10.20.0.0/22, 168.63.129.16, www.microsoft.com…"
+          className="h-11 font-mono text-base"
+          spellCheck={false}
+          autoCapitalize="off"
+          autoComplete="off"
+        />
+        <Button type="submit" size="lg" className="h-11" disabled={!target}>
+          Open
+        </Button>
+      </div>
+      <p className="text-muted-foreground min-h-5 text-sm" aria-live="polite">
+        {target ? target.label : value.trim() ? 'Not an address, prefix or host name.' : 'Opens the tool that fits what you paste.'}
+      </p>
+    </form>
+  )
+}
 
 export default function Home() {
   return (
-    <div className="space-y-8">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold">Packetwalk</h1>
-        <p className="text-muted-foreground">
-          Networking tools for Azure work. Everything runs in this browser and nothing you paste leaves it, unless you turn on online lookups (DNS trace, IP location and reputation), which say exactly what they send where.
-        </p>
-      </div>
+    <div className="max-w-[120rem] space-y-12">
+      <header className="space-y-6">
+        <div className="space-y-3">
+          <h1 className="flex items-center gap-3 text-3xl font-bold tracking-tight sm:text-4xl">
+            <PinMark className="h-6 w-auto sm:h-7" />
+            Packetwalk
+          </h1>
+          <p className="text-muted-foreground max-w-[68ch] leading-relaxed">
+            Networking tools for Azure work. Everything runs in this browser and nothing you paste leaves it, unless you turn on online lookups,
+            which show exactly what they send and where.
+          </p>
+        </div>
+        <QuickOpenBox />
+      </header>
+
       {toolGroups.map((group) => (
-        <section key={group} className="space-y-3">
-          <h2 className="text-muted-foreground text-sm font-medium uppercase tracking-wide">{group}</h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <section key={group} className="space-y-3" style={{ '--group': groupColor[group] } as CSSProperties}>
+          <h2 className="flex items-center gap-2.5 text-base font-semibold">
+            <span className="h-1 w-5 rounded-full bg-(--group)" aria-hidden />
+            {group}
+          </h2>
+          <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {tools
               .filter((t) => t.group === group)
               .map((t) => (
-                <Link key={t.slug} to={`/${t.slug}`} className="rounded-xl focus-visible:outline-2">
-                  <Card className={t.component ? 'hover:bg-accent h-full transition-colors' : 'h-full opacity-60'}>
-                    <CardHeader>
-                      <CardTitle>{t.title}</CardTitle>
-                      <CardDescription>{t.description}</CardDescription>
-                    </CardHeader>
-                  </Card>
+                <Link
+                  key={t.slug}
+                  to={`/${t.slug}`}
+                  className={cn(
+                    'group/tile rounded-lg border p-4 transition-colors',
+                    t.component ? 'bg-card hover:border-(--group) border-l-[3px] border-l-(--group)' : 'border-dashed',
+                  )}
+                >
+                  <span className={cn('block font-semibold', !t.component && 'text-muted-foreground')}>{t.title}</span>
+                  <span className="text-muted-foreground mt-1 block text-sm leading-snug">{t.description}</span>
+                  {!t.component && <span className="text-muted-foreground mt-2 block text-xs">Planned for v{t.release}</span>}
                 </Link>
               ))}
           </div>
