@@ -3,6 +3,7 @@
 // changes through pull requests only.
 //
 // Shows the new version and the commits it releases, then asks before tagging.
+// Refuses unless CI passed on that commit, and waits for a run still in progress.
 //
 //   node scripts/release.mjs patch|minor|major [--yes]
 import { execFileSync } from 'node:child_process'
@@ -37,21 +38,32 @@ const next = `v${major}.${minor}.${patch}`
 const range = latest ? `${latest}..${target}` : target
 const commits = git('log', '--first-parent', '--format=%h  %s', range).split('\n').filter(Boolean)
 
-// CI on the commit being tagged, when the GitHub CLI is there to ask.
-function ciState() {
+// CI on the commit being tagged must have passed: a release is never cut from a red or unknown build.
+function ciRun() {
   try {
-    const out = execFileSync('gh', ['run', 'list', '--commit', target, '--workflow', 'ci.yml', '--limit', '1', '--json', 'status,conclusion'], {
+    const out = execFileSync('gh', ['run', 'list', '--commit', target, '--workflow', 'ci.yml', '--limit', '1', '--json', 'databaseId,status,conclusion,url'], {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
     })
-    const run = JSON.parse(out)[0]
-    if (!run) return 'no CI run found for this commit'
-    return run.status === 'completed' ? run.conclusion : `still ${run.status.replace('_', ' ')}`
+    return JSON.parse(out)[0]
   } catch {
-    return 'unknown (GitHub CLI not available)'
+    fail('could not ask GitHub for the CI result (is the GitHub CLI installed and logged in?); not releasing without a passing build')
   }
 }
-const ci = ciState()
+let run = ciRun()
+if (!run) fail(`no CI run found for origin/main (${target.slice(0, 7)}); not releasing without a passing build`)
+if (run.status !== 'completed') {
+  console.log(`\n  CI on origin/main (${target.slice(0, 7)}) is ${run.status.replace('_', ' ')}; waiting for it to finish…`)
+  try {
+    execFileSync('gh', ['run', 'watch', String(run.databaseId), '--interval', '10'], { stdio: 'ignore' })
+  } catch {
+    // gh also exits non-zero for a failed run; the result is read again below.
+  }
+  run = ciRun()
+}
+if (run.conclusion !== 'success')
+  fail(`CI on origin/main (${target.slice(0, 7)}) ended in "${run.conclusion || run.status}", so it can't be released: ${run.url}`)
+const ci = run.conclusion
 
 const bold = (s) => (process.stdout.isTTY ? `\x1b[1m${s}\x1b[0m` : s)
 console.log('')
@@ -61,7 +73,6 @@ console.log('')
 console.log(`  ${commits.length} commit${commits.length === 1 ? '' : 's'} since ${latest ?? 'the start'}:`)
 for (const c of commits) console.log(`    ${c}`)
 console.log('')
-if (ci !== 'success') console.log(`  Warning: CI on this commit is not a success (${ci}).\n`)
 
 if (!yes) {
   if (!process.stdin.isTTY) fail('no terminal to ask for confirmation; run it in a terminal, or pass --yes')

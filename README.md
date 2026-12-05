@@ -108,8 +108,8 @@ database is refreshed monthly.
 
 To release, run the VS Code task **release** (or
 `node scripts/release.mjs patch|minor|major`). It shows the next version, the
-commits since the last release and whether CI passed on origin/main, and asks
-for confirmation. Only then does it tag origin/main and push the tag; the
+commits since the last release, and asks for confirmation. It refuses when CI
+on origin/main failed or can't be checked, and waits for a run still in progress. Only then does it tag origin/main and push the tag; the
 version in package.json is not used. `--yes` skips the question.
 
 `main` is protected: changes land through pull requests only, squash merged,
