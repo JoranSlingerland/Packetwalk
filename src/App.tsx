@@ -73,7 +73,15 @@ function Sidebar() {
     <div className="flex h-full flex-col gap-5 p-4">
       <div className="space-y-4 px-2 pt-1">
         <Wordmark />
-        <PaletteButton />
+        <div className="space-y-1.5">
+          <PaletteButton />
+          {/* Keyboard hint; hidden on touch-only devices, where there is no Alt key. */}
+          <p className="flex items-center gap-1 px-0.5 text-xs text-muted-foreground pointer-coarse:hidden">
+            <Kbd className="text-muted-foreground">Alt ↑</Kbd>
+            <Kbd className="text-muted-foreground">Alt ↓</Kbd>
+            <span className="ml-0.5">previous or next tool</span>
+          </p>
+        </div>
       </div>
       <div className="-mx-1 flex-1 overflow-y-auto px-1">
         <Nav />
