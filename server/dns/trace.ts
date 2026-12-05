@@ -1,26 +1,7 @@
-import { toReverseDns, tryParseIp } from '../../src/core/ip'
-import { DNS_TYPES, type CallRecord, type DnsType, type ProviderId, type TraceResponse, type TraceStep } from '../../src/core/online/api'
+import type { CallRecord, DnsType, ProviderId, TraceResponse, TraceStep } from '../../src/core/online/api'
 import { displayName } from './format'
-import { DelegationCache, normalizeName, Resolver } from './resolver'
+import { DelegationCache, Resolver } from './resolver'
 import type { DnsTransport } from './transport'
-
-export class InputError extends Error {}
-
-const LABEL = /^(?!-)[a-z0-9_-]{1,63}(?<!-)$/
-
-/** A host name we are willing to look up; an IP address becomes its PTR name. */
-export function parseQuestion(rawName: unknown, rawType: unknown): { name: string; type: DnsType } {
-  if (typeof rawName !== 'string' || typeof rawType !== 'string') throw new InputError('Expected a name and a record type')
-  const type = rawType.toUpperCase() as DnsType
-  if (!DNS_TYPES.includes(type)) throw new InputError(`Unsupported record type ${rawType}`)
-  const addr = tryParseIp(rawName.trim())
-  if (addr) return { name: toReverseDns(addr), type: 'PTR' }
-  const name = normalizeName(rawName)
-  if (name.length === 0 || name.length > 253) throw new InputError('A name is 1 to 253 characters long')
-  const bad = name.split('.').find((l) => !LABEL.test(l))
-  if (bad !== undefined) throw new InputError(`"${bad}" is not a valid DNS label`)
-  return { name, type }
-}
 
 export function stepsToCalls(steps: TraceStep[], provider: ProviderId = 'dns'): CallRecord[] {
   return steps.map((s) => ({

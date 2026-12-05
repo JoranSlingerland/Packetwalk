@@ -51,7 +51,7 @@ Online lookups locally:
                        server/dns/resolver.ts -> tests/server/dns/*.test.ts
     tests/corpus/      sample exports + expected results (see its README)
     src/core/online/   the lookup API contract, shared with the server
-    server/            optional lookup server (Node, no framework), bundled to one file
+    server/            optional lookup server (Node + Hono, Zod for input), bundled to one file
       dns/             iterative resolver: root -> TLD -> authoritative, every step recorded
       ip/              geo (local DB-IP database), RDAP, DNSBL, AbuseIPDB
     nginx/             server config template and security headers for the container

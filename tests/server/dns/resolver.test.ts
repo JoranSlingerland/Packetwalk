@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type * as packet from 'dns-packet'
 import { DelegationCache, isQueryableServer, isUnder, Resolver } from '../../../server/dns/resolver'
-import { InputError, parseQuestion, trace } from '../../../server/dns/trace'
+import { trace } from '../../../server/dns/trace'
 import type { DnsQuestion, DnsReply, DnsTransport } from '../../../server/dns/transport'
 
 // A fake internet: replies keyed by "server ip|name|type".
@@ -203,16 +203,5 @@ describe('helpers', () => {
     expect(isQueryableServer('168.63.129.16')).toBe(false)
     expect(isQueryableServer('2001:500:2::c')).toBe(false)
     expect(isQueryableServer('not an ip')).toBe(false)
-  })
-
-  it('parseQuestion', () => {
-    expect(parseQuestion('WWW.Example.COM.', 'aaaa')).toEqual({ name: 'www.example.com', type: 'AAAA' })
-    expect(parseQuestion('8.8.4.4', 'A')).toEqual({ name: '4.4.8.8.in-addr.arpa', type: 'PTR' })
-    expect(parseQuestion('_sip._tcp.example.com', 'SRV').name).toBe('_sip._tcp.example.com')
-    expect(() => parseQuestion('bad name.com', 'A')).toThrow(InputError)
-    expect(() => parseQuestion('-x.com', 'A')).toThrow(InputError)
-    expect(() => parseQuestion('example.com', 'ANY')).toThrow(/Unsupported record type/)
-    expect(() => parseQuestion(`${'a'.repeat(64)}.com`, 'A')).toThrow(InputError)
-    expect(() => parseQuestion(42, 'A')).toThrow(InputError)
   })
 })

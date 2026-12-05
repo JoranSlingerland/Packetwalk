@@ -1,0 +1,104 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { ProviderId } from '../../src/core/online/api'
+import { createApp } from '../../server/app'
+import { providerStatus, type Services } from '../../server/services'
+
+const geoOff = { status: () => ({ id: 'geo' as const, enabled: false, reason: 'No database' }) }
+
+function app({ disabled = [] as ProviderId[], rateLimitPerMinute = 30 } = {}) {
+  const status = providerStatus({ disabled: new Set(disabled), abuseIpdbKey: undefined }, geoOff)
+  const services = {
+    status,
+    enabled: new Set(status.providers.filter((p) => p.enabled).map((p) => p.id)),
+  } as unknown as Services
+  return createApp(services, { rateLimitPerMinute })
+}
+
+const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
+  new Request(`http://x${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  })
+
+describe('lookup server routes', () => {
+  it('answers health and status, never cached', async () => {
+    const a = app()
+    const health = await a.request('/api/health')
+    expect(health.status).toBe(200)
+    expect(await health.json()).toEqual({ ok: true })
+    expect(health.headers.get('Cache-Control')).toBe('no-store')
+
+    const status = (await (await a.request('/api/status')).json()) as { providers: { id: string; enabled: boolean; reason?: string }[] }
+    expect(status.providers.find((p) => p.id === 'dns')?.enabled).toBe(true)
+    expect(status.providers.find((p) => p.id === 'geo')).toMatchObject({ enabled: false, reason: 'No database' })
+    expect(status.providers.find((p) => p.id === 'abuseipdb')).toMatchObject({ enabled: false, reason: 'No ABUSEIPDB_API_KEY set on the server' })
+  })
+
+  it('runs an IP lookup with no providers without touching the network', async () => {
+    const r = await app().request(post('/api/ip', { ip: '8.8.8.8', providers: [] }))
+    expect(r.status).toBe(200)
+    expect(await r.json()).toMatchObject({ ip: '8.8.8.8', calls: [] })
+  })
+
+  it('refuses bad input with 400 and the reason', async () => {
+    const a = app()
+    const cases: [Request, string][] = [
+      [post('/api/ip', { ip: '10.0.0.1', providers: [] }), 'Only public addresses can be looked up online'],
+      [post('/api/dns/trace', { name: 'bad name', type: 'A' }), '"bad name" is not a valid DNS label'],
+      [post('/api/dns/trace', '{not json'), 'Malformed JSON in request body'],
+      [new Request('http://x/api/ip', { method: 'POST', body: 'ip=8.8.8.8' }), 'Expected an IPv4 or IPv6 address'],
+    ]
+    for (const [req, message] of cases) {
+      const r = await a.request(req)
+      expect(r.status).toBe(400)
+      expect(await r.json()).toEqual({ error: message })
+    }
+  })
+
+  it('refuses large bodies', async () => {
+    const r = await app().request(post('/api/ip', { ip: '8.8.8.8', providers: ['x'.repeat(5000)] }))
+    expect(r.status).toBe(413)
+    expect(await r.json()).toEqual({ error: 'Request too large' })
+  })
+
+  it('refuses DNS traces when DNS is turned off', async () => {
+    const r = await app({ disabled: ['dns'] }).request(post('/api/dns/trace', { name: 'example.com', type: 'A' }))
+    expect(r.status).toBe(403)
+    expect(await r.json()).toEqual({ error: 'DNS lookups are turned off on this server' })
+  })
+
+  it('rate-limits per client and says when to retry', async () => {
+    const a = app({ rateLimitPerMinute: 1 })
+    const body = { ip: '8.8.8.8', providers: [] }
+    expect((await a.request(post('/api/ip', body, { 'X-Real-IP': '203.0.113.1' }))).status).toBe(200)
+    const limited = await a.request(post('/api/ip', body, { 'X-Real-IP': '203.0.113.1' }))
+    expect(limited.status).toBe(429)
+    expect(limited.headers.get('Retry-After')).toBe('60')
+    expect((await a.request(post('/api/ip', body, { 'X-Real-IP': '203.0.113.2' }))).status).toBe(200)
+  })
+
+  it('answers 404 for unknown paths and 405 for the wrong method', async () => {
+    const a = app()
+    const missing = await a.request('/api/nope')
+    expect(missing.status).toBe(404)
+    expect(await missing.json()).toEqual({ error: 'Not found' })
+    const get = await a.request('/api/ip')
+    expect(get.status).toBe(405)
+    expect(await get.json()).toEqual({ error: 'Use POST' })
+  })
+
+  it('hides internal errors and does not log the request', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const services = {
+      get status(): never {
+        throw new Error('disk on fire')
+      },
+    }
+    const r = await createApp(services as unknown as Services, { rateLimitPerMinute: 30 }).request('/api/status')
+    expect(r.status).toBe(500)
+    expect(await r.json()).toEqual({ error: 'Lookup failed on the server' })
+    expect(log).toHaveBeenCalledWith('request failed:', 'disk on fire')
+    log.mockRestore()
+  })
+})

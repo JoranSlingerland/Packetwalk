@@ -107,7 +107,7 @@ React and TypeScript on Vite, with shadcn/ui for components. Not overkill: with 
 | Diagrams | React Flow (later)                            | Topology and packet walk                                 |
 | Tests    | Vitest                                        | Shares Vite's config; runs the test corpus               |
 
-Not used: monorepo, Next.js, server-side rendering, database server. The only backend is the optional lookup server: plain Node, no framework, bundled to one file.
+Not used: monorepo, Next.js, server-side rendering, database server. The only backend is the optional lookup server: Node with Hono for routing and Zod for checking input and settings, bundled to one file.
 
 ## Repo layout
 

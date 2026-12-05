@@ -7,7 +7,7 @@ import { CallLog, OnlineGate, ProviderChecklist } from '@/components/online'
 import { ErrorText, FactList, Muted, Section } from '@/components/tool-page'
 import { CLOUD_NAMES, type CloudId, type RangeTag } from '@/core/cloud/feeds'
 import { IP_PROVIDERS, PROVIDERS, type CloudResult, type IpResponse, type ProviderId, type ProviderResult, type StatusResponse } from '@/core/online/api'
-import { apiPost } from '@/lib/online'
+import { api } from '@/lib/online'
 
 // Sites that look an address up themselves. Plain links: nothing is sent unless the user opens one.
 const ELSEWHERE: { name: string; url: (ip: string) => string }[] = [
@@ -241,7 +241,7 @@ function Lookup({ ip, status, run: runToken }: { ip: string; status: StatusRespo
     setBusy(true)
     setError(undefined)
     try {
-      setResult(await apiPost<IpResponse>('/api/ip', { ip, providers: selected }))
+      setResult(await api.ip({ ip, providers: selected }))
     } catch (e) {
       setResult(undefined)
       setError((e as Error).message)

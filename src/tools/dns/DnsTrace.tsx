@@ -11,7 +11,7 @@ import { CallLog, OnlineGate } from '@/components/online'
 import { ErrorText, Muted, Section, ToolPage } from '@/components/tool-page'
 import { DNS_TYPES, PROVIDERS, type DnsRecord, type DnsType, type TraceResponse, type TraceStep } from '@/core/online/api'
 import { tryParseIp, toReverseDns } from '@/core/ip'
-import { apiPost } from '@/lib/online'
+import { api } from '@/lib/online'
 import { useRunRequest, useUrlState } from '@/lib/use-url-state'
 
 const STATUS_TEXT: Record<TraceResponse['status'], string> = {
@@ -228,7 +228,7 @@ function TraceForm({ name, type, run: runToken }: { name: string; type: DnsType;
     setBusy(true)
     setError(undefined)
     try {
-      setResult(await apiPost<TraceResponse>('/api/dns/trace', { name: name.trim(), type }))
+      setResult(await api.trace({ name: name.trim(), type }))
     } catch (err) {
       setResult(undefined)
       setError((err as Error).message)
