@@ -9,7 +9,8 @@ import type { ApiError } from '../src/core/online/api'
 import { trace } from './dns/trace'
 import { ipLookup } from './ip/lookup'
 import { RateLimiter } from './rate-limit'
-import { ipRequest, tlsRequest, traceRequest } from './schemas'
+import { checkPorts } from './ports/check'
+import { ipRequest, portsRequest, tlsRequest, traceRequest } from './schemas'
 import { fetchCertificate } from './tls/certificate'
 import type { Services } from './services'
 
@@ -18,7 +19,13 @@ type Env = { Bindings: HttpBindings }
 export interface AppOptions {
   /** Lookups per client per minute. */
   rateLimitPerMinute: number
+  /** Port checks per client per minute, on top of the general limit. Default 5. */
+  portChecksPerMinute?: number
 }
+
+/** Port checks across all clients per minute, and per target address. */
+const PORT_CHECKS_SERVER_PER_MINUTE = 60
+const PORT_CHECKS_PER_TARGET_PER_MINUTE = 3
 
 /** The caller's address: nginx sets X-Real-IP; without it (local dev) the socket address. IPv4-mapped IPv6 becomes plain IPv4. */
 export function clientAddress(c: Context<Env>): string | undefined {
@@ -46,6 +53,10 @@ const json = <T extends ZodType>(schema: T) =>
  */
 export function createApp(services: Services, options: AppOptions) {
   const limiter = new RateLimiter(options.rateLimitPerMinute, 60_000)
+  // Port checks are what a scanner would abuse, so they are limited per client, per target and server-wide.
+  const portLimiter = new RateLimiter(options.portChecksPerMinute ?? 5, 60_000)
+  const portServerLimiter = new RateLimiter(PORT_CHECKS_SERVER_PER_MINUTE, 60_000)
+  const portTargetLimiter = new RateLimiter(PORT_CHECKS_PER_TARGET_PER_MINUTE, 60_000)
 
   const rateLimit: MiddlewareHandler<Env> = async (c, next) => {
     const client = clientAddress(c) ?? 'unknown'
@@ -57,9 +68,22 @@ export function createApp(services: Services, options: AppOptions) {
     await next()
   }
 
+  const portLimit: MiddlewareHandler<Env> = async (c, next) => {
+    const wait = portLimiter.take(clientAddress(c) ?? 'unknown') || portServerLimiter.take('all')
+    if (wait > 0) {
+      c.header('Retry-After', String(wait))
+      return error(c, 429, `Too many port checks; try again in ${wait} s`)
+    }
+    await next()
+  }
+
   const smallBody = bodyLimit({ maxSize: 4096, onError: (c) => error(c, 413, 'Request too large') })
 
-  const OFF_TEXT = { dns: 'DNS lookups are turned off on this server', tls: 'Certificate checks are turned off on this server' } as const
+  const OFF_TEXT = {
+    dns: 'DNS lookups are turned off on this server',
+    tls: 'Certificate checks are turned off on this server',
+    ports: 'Port checks are turned off on this server',
+  } as const
   const ifEnabled =
     (id: keyof typeof OFF_TEXT): MiddlewareHandler<Env> =>
     async (c, next) => {
@@ -94,11 +118,16 @@ export function createApp(services: Services, options: AppOptions) {
       const { host, port } = c.req.valid('json')
       return c.json(await fetchCertificate(host, port, services), 200)
     })
+    .post('/api/ports', rateLimit, portLimit, ifEnabled('ports'), smallBody, json(portsRequest), async (c) => {
+      const { host, ports } = c.req.valid('json')
+      return c.json(await checkPorts(host, ports, { ...services, allow: (address) => portTargetLimiter.take(address) === 0 }), 200)
+    })
 
   // Kept out of the chain above, so the typed client doesn't see them.
   app.all('/api/dns/trace', usePost)
   app.all('/api/ip', usePost)
   app.all('/api/tls', usePost)
+  app.all('/api/ports', usePost)
   app.notFound((c) => error(c, 404, 'Not found'))
   app.onError((e, c) => {
     if (e instanceof HTTPException) return error(c, e.status, e.message)

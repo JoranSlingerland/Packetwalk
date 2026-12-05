@@ -5,7 +5,7 @@
 import type { CloudMatch } from '../cloud/match'
 import type { CloudId, RangeFeed } from '../cloud/feeds'
 
-export type ProviderId = 'dns' | 'geo' | 'cloud' | 'rdap' | 'ptr' | 'dnsbl' | 'abuseipdb' | 'tls'
+export type ProviderId = 'dns' | 'geo' | 'cloud' | 'rdap' | 'ptr' | 'dnsbl' | 'abuseipdb' | 'tls' | 'ports'
 
 export interface ProviderInfo {
   id: ProviderId
@@ -68,6 +68,12 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     sends: 'A TLS handshake to the host and port you enter (with the host name as SNI), after a DNS lookup of the name; no HTTP request is made',
     to: 'That host, plus the name servers needed to find its address',
   },
+  ports: {
+    id: 'ports',
+    name: 'Port check',
+    sends: 'A TCP connection attempt to each port you list (closed again at once; no data is sent), after a DNS lookup of the name',
+    to: 'That host, plus the name servers needed to find its address',
+  },
 }
 
 /** The lookups the IP endpoint can run, in display order. */
@@ -99,7 +105,7 @@ export interface CallRecord {
   host: string
   /** Name of the host when known, e.g. a.root-servers.net. */
   hostName?: string
-  protocol: 'dns-udp' | 'dns-tcp' | 'https' | 'tls' | 'local'
+  protocol: 'dns-udp' | 'dns-tcp' | 'https' | 'tls' | 'tcp' | 'local'
   /** Exactly what was sent, e.g. "www.example.com A" or "8.8.8.8". */
   sent: string
   ok: boolean
@@ -260,6 +266,29 @@ export interface TlsResponse {
   trustError?: string
   /** The certificates, leaf first, as PEM. */
   chain: string[]
+  ms: number
+  calls: CallRecord[]
+}
+
+// --- Port check ---
+
+/** The most ports one check may try, so the lookup server can't be used as a port scanner. */
+export const MAX_PORTS_PER_CHECK = 10
+
+export interface PortResult {
+  port: number
+  /** open: a TCP connection was accepted; closed: refused; filtered: no answer in time; error: anything else. */
+  state: 'open' | 'closed' | 'filtered' | 'error'
+  ms: number
+  detail?: string
+}
+
+export interface PortCheckResponse {
+  host: string
+  address?: string
+  status: 'ok' | 'error'
+  error?: string
+  ports: PortResult[]
   ms: number
   calls: CallRecord[]
 }

@@ -108,3 +108,28 @@ export function findPorts(raw: string, limit = 5): PortEntry[] {
     return words.every((w) => text.includes(w))
   }).slice(0, limit)
 }
+
+/**
+ * Ports out of "22, 80 443; 8000-8003". Ranges are expanded; anything that
+ * isn't a port in 1–65535 is reported back as-is.
+ */
+export function parsePortList(raw: string): { ports: number[]; invalid: string[] } {
+  const ports = new Set<number>()
+  const invalid: string[] = []
+  for (const part of raw.split(/[\s,;]+/).filter(Boolean)) {
+    const m = /^(\d{1,5})(?:-(\d{1,5}))?$/.exec(part)
+    const a = m ? Number(m[1]) : NaN
+    const b = m?.[2] ? Number(m[2]) : a
+    if (!m || a < 1 || b > 65535 || b < a || b - a > 1000) {
+      invalid.push(part)
+      continue
+    }
+    for (let p = a; p <= b; p++) ports.add(p)
+  }
+  return { ports: [...ports].sort((x, y) => x - y), invalid }
+}
+
+/** The best-known service on a TCP port, for labelling results. */
+export function tcpServiceName(port: number): string | undefined {
+  return PORTS.find((p) => p.protocol !== 'UDP' && inRange(p.port, port))?.service
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findPorts, parsePortQuery } from '@/core/net/ports'
+import { findPorts, parsePortList, parsePortQuery, tcpServiceName } from '@/core/net/ports'
 
 describe('parsePortQuery', () => {
   it('reads a port number in the usual spellings', () => {
@@ -25,5 +25,19 @@ describe('findPorts', () => {
     expect(findPorts('ldap').map((p) => p.port)).toEqual(['389', '636', '3268-3269'])
     expect(findPorts('azure files').map((p) => p.port)).toEqual(['445'])
     expect(findPorts('r')).toEqual([])
+  })
+})
+
+describe('parsePortList', () => {
+  it('reads lists and ranges, sorted and deduplicated', () => {
+    expect(parsePortList('443, 22 80;22\n8000-8002')).toEqual({ ports: [22, 80, 443, 8000, 8001, 8002], invalid: [] })
+  })
+  it('reports what it cannot read', () => {
+    expect(parsePortList('22, ssh, 0, 70000, 90-80')).toEqual({ ports: [22], invalid: ['ssh', '0', '70000', '90-80'] })
+  })
+  it('names TCP services', () => {
+    expect(tcpServiceName(3389)).toBe('RDP')
+    expect(tcpServiceName(443)).toBe('HTTPS')
+    expect(tcpServiceName(123)).toBeUndefined() // NTP is UDP
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ipRequest, tlsRequest, traceRequest } from '../../server/schemas'
+import { ipRequest, portsRequest, tlsRequest, traceRequest } from '../../server/schemas'
 
 const error = (r: { success: boolean; error?: { issues: { message: string }[] } }) => r.error?.issues[0]?.message
 
@@ -44,5 +44,14 @@ describe('ipRequest', () => {
     expect(err({ host: 'bad_label-.com', port: 443 })).toMatch(/host name/)
     expect(err({ host: 'example.com', port: 0 })).toMatch(/1 to 65535/)
     expect(err({ host: 'example.com', port: 1.5 })).toMatch(/port/)
+  })
+
+  it('takes up to 10 distinct ports for a port check', () => {
+    expect(portsRequest.parse({ host: 'example.com', ports: [443, 22, 443, 80] })).toEqual({ host: 'example.com', ports: [22, 80, 443] })
+    const err = (body: unknown) => portsRequest.safeParse(body).error?.issues[0]?.message
+    expect(err({ host: 'example.com', ports: [] })).toMatch(/at least one/)
+    expect(err({ host: 'example.com', ports: Array.from({ length: 11 }, (_, i) => i + 1) })).toMatch(/At most 10/)
+    expect(err({ host: 'example.com', ports: [70000] })).toMatch(/1 to 65535/)
+    expect(err({ host: '127.0.0.1', ports: [22] })).toMatch(/public/)
   })
 })

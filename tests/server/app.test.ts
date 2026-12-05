@@ -122,4 +122,14 @@ describe('lookup server routes', () => {
     expect(await me('2001:db8::1')).toEqual({ ip: '2001:db8::1' })
     expect((await a.request('/api/whoami')).status).toBe(500) // no header and no socket in tests
   })
+
+  it('limits port checks much harder than other lookups', async () => {
+    const a = app({ rateLimitPerMinute: 100 })
+    const body = { host: '192.168.1.1', ports: [22] } // refused by validation, but still counted
+    const statuses: number[] = []
+    for (let i = 0; i < 6; i++) statuses.push((await a.request(post('/api/ports', body, { 'X-Real-IP': '203.0.113.50' }))).status)
+    expect(statuses).toEqual([400, 400, 400, 400, 400, 429])
+    // Another client still has its own allowance.
+    expect((await a.request(post('/api/ports', body, { 'X-Real-IP': '203.0.113.51' }))).status).toBe(400)
+  })
 })

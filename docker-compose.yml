@@ -24,4 +24,5 @@ services:
       # Optional, e.g. "rdap,dnsbl" to switch those lookups off.
       DISABLED_PROVIDERS: ${DISABLED_PROVIDERS:-}
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-30}
+      PORT_CHECKS_PER_MINUTE: ${PORT_CHECKS_PER_MINUTE:-5}
     restart: unless-stopped

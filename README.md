@@ -81,12 +81,13 @@ port: on Coolify, give the `web` service a domain and the proxy reaches port 80.
 Locally, `docker compose up` also reads `docker-compose.override.yml`, which
 serves it on http://localhost:8080.
 
-| Variable                | On  | Meaning                                                                          |
-| ----------------------- | --- | -------------------------------------------------------------------------------- |
-| `PACKETWALK_API_URL`    | web | Lookup server URL, e.g. `http://packetwalk-api:8787`. Empty: `/api` answers 503. |
-| `ABUSEIPDB_API_KEY`     | api | Turns on AbuseIPDB scores                                                        |
-| `DISABLED_PROVIDERS`    | api | Comma list of lookups to switch off: `dns,geo,ptr,rdap,dnsbl,abuseipdb`          |
-| `RATE_LIMIT_PER_MINUTE` | api | Lookups per client per minute (default 30)                                       |
+| Variable                 | On  | Meaning                                                                                                                                                |
+| ------------------------ | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PACKETWALK_API_URL`     | web | Lookup server URL, e.g. `http://packetwalk-api:8787`. Empty: `/api` answers 503.                                                                       |
+| `ABUSEIPDB_API_KEY`      | api | Turns on AbuseIPDB scores                                                                                                                              |
+| `DISABLED_PROVIDERS`     | api | Comma list of lookups to switch off: `dns,geo,cloud,ptr,rdap,dnsbl,abuseipdb,tls,ports`                                                                |
+| `RATE_LIMIT_PER_MINUTE`  | api | Lookups per client per minute (default 30)                                                                                                             |
+| `PORT_CHECKS_PER_MINUTE` | api | Port checks per client per minute, on top of the above (default 5). Also fixed: 3 per target address and 60 server-wide per minute, 10 ports per check |
 
 Don't publish the lookup server's port: it trusts nginx's `X-Real-IP`.
 
