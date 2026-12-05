@@ -132,13 +132,21 @@ export const tools: ToolDef[] = [
     description: 'Carve a hub and N spokes from one supernet.',
     component: lazy(() => import('./hub-spoke/HubSpoke')),
   },
-  { slug: 'sizing', title: 'Workload sizing', group: 'Azure planning', release: 2, description: 'Subnet size for AKS and other delegated subnets.' },
+  {
+    slug: 'sizing',
+    title: 'Workload sizing',
+    group: 'Azure planning',
+    release: 2,
+    description: 'Subnet size for AKS and other delegated subnets.',
+    component: lazy(() => import('./sizing/WorkloadSizing')),
+  },
   {
     slug: 'private-endpoints',
     title: 'Private endpoint helper',
     group: 'Azure planning',
     release: 2,
     description: 'Privatelink DNS zone and sub-resource per service.',
+    component: lazy(() => import('./private-endpoints/PrivateEndpoints')),
   },
 
   // v3 and v4: imports and analysis

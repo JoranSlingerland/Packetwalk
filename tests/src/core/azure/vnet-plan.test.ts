@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { analyzePlan, findPlace, newSubnet, planFromParams, planToParams, repack, toAzureCli, toBicep, type VnetPlan } from '@/core/azure/vnet-plan'
+import {
+  analyzePlan,
+  findPlace,
+  newSubnet,
+  placeUnplaced,
+  planFromParams,
+  planToParams,
+  repack,
+  toAzureCli,
+  toBicep,
+  type VnetPlan,
+} from '@/core/azure/vnet-plan'
 import { formatCidr } from '@/core/ip'
 
 const hub: VnetPlan = {
@@ -138,5 +149,20 @@ describe('sharing and exports', () => {
     expect(cli).toContain('az network vnet create --resource-group "$RG" --name vnet-hub --address-prefixes 10.0.0.0/22')
     expect(cli).toContain('--name snet-dns-inbound --address-prefixes 10.0.1.0/28 --delegations Microsoft.Network/dnsResolvers')
     expect(cli.match(/subnet create/g)).toHaveLength(4)
+  })
+})
+
+describe('placeUnplaced', () => {
+  it('places bare sizes once there is room, leaving placed subnets alone', () => {
+    const plan: VnetPlan = {
+      name: 'v',
+      spaces: ['10.5.0.0/22'],
+      subnets: [
+        { name: 'nodes', cidr: '/23', purpose: 'workload' },
+        { name: 'fixed', cidr: '10.5.0.0/24', purpose: 'workload' },
+        { name: 'huge', cidr: '/16', purpose: 'workload' },
+      ],
+    }
+    expect(placeUnplaced(plan).subnets.map((s) => s.cidr)).toEqual(['10.5.2.0/23', '10.5.0.0/24', '/16'])
   })
 })

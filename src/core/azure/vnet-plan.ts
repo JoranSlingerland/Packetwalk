@@ -230,6 +230,18 @@ function tryPrefix(text: string): number | undefined {
   }
 }
 
+/** Places subnets that are still a bare size (like /24) into free space, in list order; placed ones stay put. */
+export function placeUnplaced(plan: VnetPlan): VnetPlan {
+  const subnets = plan.subnets.map((s) => ({ ...s }))
+  subnets.forEach((s, i) => {
+    const prefix = sizeOnly(s.cidr)
+    if (prefix === undefined) return
+    const place = findPlace({ ...plan, subnets }, prefix, i)
+    if (place) s.cidr = formatCidr(place)
+  })
+  return { ...plan, subnets }
+}
+
 /** A subnet of this purpose, placed in the first fitting free block (or left as a bare size). */
 export function newSubnet(plan: VnetPlan, purposeId: SubnetPurposeId, prefix?: number): PlanSubnet {
   const purpose = purposeById(purposeId)

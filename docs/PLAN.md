@@ -65,8 +65,8 @@ Design help that needs no import. Azure's subnet rules (reserved IPs, minimum an
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | VNet planner            | Built: lay out address spaces, place and repack subnets, see gaps; checks special subnet names and sizes (rules in `subnet-rules.ts`); exports Bicep, Azure CLI or a share link |
 | Hub-and-spoke designer  | Built: carve a hub and spokes from one supernet around on-prem ranges; hub shared-service subnets; opens each VNet in the planner; Azure CLI with peerings                      |
-| Workload sizing         | Subnet size for AKS (nodes × pods per node, by networking mode) and other delegated subnets                                                                                     |
-| Private endpoint helper | Pick a service, get its privatelink DNS zone and sub-resource name                                                                                                              |
+| Workload sizing         | Built: AKS (Overlay, Azure CNI, dynamic pod IPs, kubenet), App Service, Container Apps, SQL MI and PostgreSQL subnet sizes from Microsoft’s rules; opens in the planner         |
+| Private endpoint helper | Built: 92 services from Microsoft’s private endpoint DNS table; pick services to get the zones, on-prem forwarders and CLI                                                      |
 | Service tag lookup      | Pull Microsoft's public service-tag JSON (or load it by hand); which tags contain an IP (done: What is this IP?, with AWS and Google too), which prefixes a tag holds           |
 
 ## Scope C: Azure analysis from imports
