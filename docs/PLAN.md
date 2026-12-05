@@ -43,7 +43,7 @@ What is this IP? also gets opt-in online lookups for public addresses: location 
 
 ## Extra tools track
 
-Everyday network tools beside the Azure releases, each its own PR. Packetwalk is not public for now, but the server-side ones are still built as if it were: opt-in, public targets only, every outside call shown, strict rate limits.
+Everyday network tools beside the Azure releases, each its own PR. All three are built. Packetwalk is not public for now, but the server-side ones are still built as if it were: opt-in, public targets only, every outside call shown, strict rate limits.
 
 | Tool              | Where it runs                                  | What it does                                                                                                                                                                                                                           |
 | ----------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

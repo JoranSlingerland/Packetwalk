@@ -3,7 +3,14 @@ import { loadConfig } from '../../server/config'
 
 describe('loadConfig', () => {
   it('uses defaults, and treats empty values as unset', () => {
-    expect(loadConfig({})).toEqual({ port: 8787, geoDbDir: 'server-data', abuseIpdbKey: undefined, rateLimitPerMinute: 30, disabled: new Set() })
+    expect(loadConfig({})).toEqual({
+      port: 8787,
+      geoDbDir: 'server-data',
+      abuseIpdbKey: undefined,
+      rateLimitPerMinute: 30,
+      portChecksPerMinute: 5,
+      disabled: new Set(),
+    })
     expect(loadConfig({ ABUSEIPDB_API_KEY: '', DISABLED_PROVIDERS: '', RATE_LIMIT_PER_MINUTE: '' }).rateLimitPerMinute).toBe(30)
   })
 

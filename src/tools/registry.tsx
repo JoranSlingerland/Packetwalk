@@ -106,6 +106,14 @@ export const tools: ToolDef[] = [
     description: 'Resolve a name from the root down: every referral and CNAME step.',
     component: lazy(() => import('./dns/DnsTrace')),
   },
+  {
+    slug: 'port-check',
+    title: 'Port checker',
+    group: 'Online lookups',
+    release: 1,
+    description: 'Is a TCP port reachable from the internet: open, closed or filtered.',
+    component: lazy(() => import('./ports/PortChecker')),
+  },
 
   // v2: Azure planning
   { slug: 'vnet-planner', title: 'VNet planner', group: 'Azure planning', release: 2, description: 'Lay out an address space, place subnets, see gaps.' },

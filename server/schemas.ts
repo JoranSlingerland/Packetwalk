@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { classifyIp, formatIp, toReverseDns, tryParseIp } from '../src/core/ip'
-import { DNS_TYPES, IP_PROVIDERS, type DnsType } from '../src/core/online/api'
+import { DNS_TYPES, IP_PROVIDERS, MAX_PORTS_PER_CHECK, type DnsType } from '../src/core/online/api'
 import { normalizeName } from './dns/resolver'
 
 const LABEL = /^(?!-)[a-z0-9_-]{1,63}(?<!-)$/
@@ -39,21 +39,40 @@ export const ipRequest = z.object({
   providers: z.array(z.string(), { error: 'Expected a list of providers' }).transform((list) => IP_PROVIDERS.filter((p) => list.includes(p))),
 })
 
+/** A host name, or a public address (brackets around IPv6 allowed). */
+const targetHost = z.string({ error: 'Expected a host name or address' }).transform((raw, ctx) => {
+  const addr = tryParseIp(raw.trim().replace(/^\[|\]$/g, ''))
+  if (addr) {
+    if (classifyIp(addr).category === 'public') return formatIp(addr)
+    ctx.issues.push({ code: 'custom', message: 'Only public addresses can be checked from the internet', input: raw })
+    return z.NEVER
+  }
+  const name = normalizeName(raw)
+  if (name.length === 0 || name.length > 253 || !name.includes('.') || name.split('.').some((l) => !LABEL.test(l))) {
+    ctx.issues.push({ code: 'custom', message: 'Expected a host name like www.example.com, or a public address', input: raw })
+    return z.NEVER
+  }
+  return name
+})
+
+const port = z
+  .number({ error: 'Expected a port number' })
+  .int('Expected a port number')
+  .min(1, 'Ports run from 1 to 65535')
+  .max(65535, 'Ports run from 1 to 65535')
+
 /** A host name or public address, and a TCP port. */
 export const tlsRequest = z.object({
-  host: z.string({ error: 'Expected a host name or address' }).transform((raw, ctx) => {
-    const addr = tryParseIp(raw.trim().replace(/^\[|\]$/g, ''))
-    if (addr) {
-      if (classifyIp(addr).category === 'public') return formatIp(addr)
-      ctx.issues.push({ code: 'custom', message: 'Only public addresses can be checked from the internet', input: raw })
-      return z.NEVER
-    }
-    const name = normalizeName(raw)
-    if (name.length === 0 || name.length > 253 || !name.includes('.') || name.split('.').some((l) => !LABEL.test(l))) {
-      ctx.issues.push({ code: 'custom', message: 'Expected a host name like www.example.com, or a public address', input: raw })
-      return z.NEVER
-    }
-    return name
-  }),
-  port: z.number({ error: 'Expected a port number' }).int('Expected a port number').min(1, 'Ports run from 1 to 65535').max(65535, 'Ports run from 1 to 65535'),
+  host: targetHost,
+  port,
+})
+
+/** A host and up to MAX_PORTS_PER_CHECK distinct TCP ports, sorted. */
+export const portsRequest = z.object({
+  host: targetHost,
+  ports: z
+    .array(port, { error: 'Expected a list of ports' })
+    .min(1, 'List at least one port')
+    .transform((list) => [...new Set(list)].sort((a, b) => a - b))
+    .refine((list) => list.length <= MAX_PORTS_PER_CHECK, `At most ${MAX_PORTS_PER_CHECK} ports per check`),
 })

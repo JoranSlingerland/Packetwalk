@@ -5,7 +5,7 @@ import { createServices } from './services'
 
 const config = loadConfig()
 const services = await createServices(config)
-const app = createApp(services, { rateLimitPerMinute: config.rateLimitPerMinute })
+const app = createApp(services, { rateLimitPerMinute: config.rateLimitPerMinute, portChecksPerMinute: config.portChecksPerMinute })
 
 const server = serve({ fetch: app.fetch, port: config.port, serverOptions: { requestTimeout: 45_000 } }, () => {
   const on = services

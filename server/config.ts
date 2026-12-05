@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { IP_PROVIDERS, type ProviderId } from '../src/core/online/api'
 
-const PROVIDER_IDS: ProviderId[] = ['dns', ...IP_PROVIDERS, 'tls']
+const PROVIDER_IDS: ProviderId[] = ['dns', ...IP_PROVIDERS, 'tls', 'ports']
 
 // Compose passes unset variables as empty strings; treat those as unset.
 const optional = <T extends z.ZodType>(schema: T) => z.preprocess((v) => (v === '' ? undefined : v), schema)
@@ -11,6 +11,8 @@ const envSchema = z.object({
   GEO_DB_DIR: optional(z.string().default('server-data')),
   ABUSEIPDB_API_KEY: optional(z.string().optional()),
   RATE_LIMIT_PER_MINUTE: optional(z.coerce.number().int().positive().default(30)),
+  // Port checks get their own, much tighter limit on top of the general one.
+  PORT_CHECKS_PER_MINUTE: optional(z.coerce.number().int().positive().default(5)),
   // Comma-separated provider ids to switch off, e.g. "rdap,dnsbl".
   DISABLED_PROVIDERS: optional(
     z
@@ -31,6 +33,7 @@ export interface Config {
   geoDbDir: string
   abuseIpdbKey?: string
   rateLimitPerMinute: number
+  portChecksPerMinute: number
   disabled: Set<ProviderId>
 }
 
@@ -47,6 +50,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     geoDbDir: e.GEO_DB_DIR,
     abuseIpdbKey: e.ABUSEIPDB_API_KEY,
     rateLimitPerMinute: e.RATE_LIMIT_PER_MINUTE,
+    portChecksPerMinute: e.PORT_CHECKS_PER_MINUTE,
     disabled: new Set(e.DISABLED_PROVIDERS),
   }
 }
