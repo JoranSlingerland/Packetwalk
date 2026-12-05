@@ -268,13 +268,15 @@ function encrypt(obj: forge.asn1.Asn1, password: string, profile: PfxProfile): {
 // forge writes BMPString values as UTF-16 itself.
 const bmp = (s: string) => asn1.create(U, T.BMPSTRING, false, s)
 
-/** A PFX with the certificates (leaf first) and the key, both encrypted with the password, and a MAC. */
+/**
+ * A PFX with the certificates (leaf first) and the key, both encrypted with the password, and a MAC.
+ * An empty password gives the "no password" PFX that `openssl pkcs12 -passout pass:` writes.
+ */
 export function buildPfx(
   certs: Uint8Array[],
   key: PrivateKeyInfo | undefined,
   opts: { password: string; profile: PfxProfile; friendlyName?: string },
 ): Uint8Array {
-  if (!opts.password) throw new ConvertError('A PFX needs a password')
   if (certs.length === 0 && !key) throw new ConvertError('Nothing to put in the PFX')
   const attrs: forge.asn1.Asn1[] = []
   if (key && certs[0]) {

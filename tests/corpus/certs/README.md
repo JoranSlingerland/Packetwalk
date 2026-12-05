@@ -17,3 +17,4 @@ test key for `*.example.test` (a reserved name) and protects nothing.
 | `leaf.encrypted.key` | The leaf key as encrypted PKCS#8 (AES-256-CBC, PBKDF2-SHA256); password `test` |
 | `intermediate.encrypted-legacy.key` | The RSA key as old-style encrypted PEM (`Proc-Type: 4,ENCRYPTED`); password `test` |
 | `chain.p7b` | Leaf, intermediate and root as a PKCS#7 bundle (PEM) |
+| `leaf-nopass.pfx` | Leaf and key with an empty password (`-passout pass:`) |

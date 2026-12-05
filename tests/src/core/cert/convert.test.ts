@@ -94,8 +94,28 @@ describe('writing', () => {
     })
   }
 
-  it('refuses a PFX without a password or contents', () => {
-    expect(() => buildPfx([LEAF], undefined, { password: '', profile: 'modern' })).toThrow(/needs a password/)
+  it('builds a PFX without a password, the way openssl -passout pass: does', () => {
+    for (const profile of ['modern', 'legacy'] as const) {
+      const back = readPfx(
+        buildPfx(
+          leaf.certs.map((c) => c.der),
+          leaf.key,
+          { password: '', profile },
+        ),
+        '',
+      )
+      expect(back.certs.map((c) => c.der)).toEqual(CHAIN)
+      expect(back.key!.pkcs8).toEqual(leaf.key!.pkcs8)
+    }
+  })
+
+  it('opens a passwordless PFX made by OpenSSL', () => {
+    const m = readPfx(bin('leaf-nopass.pfx'), '')
+    expect(m.certs).toHaveLength(1)
+    expect(m.key).toMatchObject({ algorithm: 'EC' })
+  })
+
+  it('refuses an empty PFX', () => {
     expect(() => buildPfx([], undefined, { password: 'x', profile: 'modern' })).toThrow(/Nothing/)
   })
 

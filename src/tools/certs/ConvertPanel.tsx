@@ -129,6 +129,7 @@ function PfxBuilder({ certs, m }: { certs: CertEntry[]; m: Material }) {
     withChain && certs.length > 1 && '-certfile chain.pem',
     name && `-name "${name.replace(/"/g, '')}"`,
     profile === 'legacy' && '-keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1',
+    !password && '-passout pass:',
     '-out certificate.pfx',
   ]
     .filter(Boolean)
@@ -138,7 +139,7 @@ function PfxBuilder({ certs, m }: { certs: CertEntry[]; m: Material }) {
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1">
           <Label htmlFor="pfx-password" className="text-xs text-muted-foreground">
-            New PFX password
+            New PFX password (optional)
           </Label>
           <Input
             id="pfx-password"
@@ -170,11 +171,12 @@ function PfxBuilder({ certs, m }: { certs: CertEntry[]; m: Material }) {
         <Muted>{PFX_PROFILES[profile].detail}</Muted>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" onClick={build} disabled={!password}>
+        <Button type="button" onClick={build}>
           <Download />
           Download certificate.pfx
         </Button>
         {!m.key && <span className="text-sm text-amber-700 dark:text-amber-400">No key loaded: the PFX will only hold certificates.</span>}
+        {m.key && !password && <span className="text-sm text-amber-700 dark:text-amber-400">No password: anyone who gets the file can use the key.</span>}
       </div>
       {error && <ErrorText>{error}</ErrorText>}
       <code className="block font-mono text-xs break-all text-muted-foreground">$ {cmd}</code>
