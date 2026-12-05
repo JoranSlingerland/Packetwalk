@@ -80,3 +80,31 @@ export const IP_PROTOCOLS: IpProtocolEntry[] = [
   { number: 112, name: 'VRRP' },
   { number: 132, name: 'SCTP' },
 ]
+
+const inRange = (range: string, n: number) => {
+  const [a, b] = range.split('-').map(Number)
+  return n >= a! && n <= (b ?? a!)
+}
+
+/**
+ * A port number out of "443", "port 443", "443/tcp" or "tcp/443"; undefined
+ * for anything else.
+ */
+export function parsePortQuery(raw: string): number | undefined {
+  const m = /^(?:port\s*)?(\d{1,5})(?:\/(?:tcp|udp))?$/i.exec(raw.trim()) ?? /^(?:tcp|udp)\/(\d{1,5})$/i.exec(raw.trim())
+  const n = m ? Number(m[1]) : NaN
+  return n >= 0 && n <= 65535 ? n : undefined
+}
+
+/** Ports for a number, or whose service or note contains the words; port-number matches first. */
+export function findPorts(raw: string, limit = 5): PortEntry[] {
+  const n = parsePortQuery(raw)
+  if (n !== undefined) return PORTS.filter((p) => inRange(p.port, n)).slice(0, limit)
+  const q = raw.trim().toLowerCase()
+  if (q.length < 2) return []
+  const words = q.split(/\s+/)
+  return PORTS.filter((p) => {
+    const text = `${p.service} ${p.note ?? ''}`.toLowerCase()
+    return words.every((w) => text.includes(w))
+  }).slice(0, limit)
+}

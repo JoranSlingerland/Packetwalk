@@ -10,7 +10,11 @@ export function ToolPage({ title, description, children }: { title: string; desc
   // Arriving from the command palette, keyboard first: put the cursor in the page's first field.
   const arrival = (location.state as { focus?: boolean } | null)?.focus ? location.key : undefined
   useEffect(() => {
-    if (arrival) page.current?.querySelector<HTMLElement>('input:not([type=checkbox],[type=radio]), textarea')?.focus()
+    // A field marked data-arrival-focus wins (e.g. the port filter when a port was asked for); else the first text field.
+    const field =
+      page.current?.querySelector<HTMLElement>('[data-arrival-focus]') ??
+      page.current?.querySelector<HTMLElement>('input:not([type=checkbox],[type=radio]), textarea')
+    if (arrival) field?.focus()
   }, [arrival])
   return (
     <div ref={page} className="max-w-[120rem] space-y-7" style={{ '--group': tool ? groupColor[tool.group] : 'var(--primary)' } as CSSProperties}>

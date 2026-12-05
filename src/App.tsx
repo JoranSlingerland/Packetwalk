@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router'
 import { Menu, Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { OnlineIndicator } from '@/components/online'
+import { ThemePicker } from '@/components/theme-picker'
 import { PinMark } from '@/components/brand'
 import { CommandPalette, Kbd } from '@/components/command-palette'
 import { openCommandPalette } from '@/lib/command-palette'
@@ -72,13 +73,24 @@ function Sidebar() {
     <div className="flex h-full flex-col gap-5 p-4">
       <div className="space-y-4 px-2 pt-1">
         <Wordmark />
-        <PaletteButton />
+        <div className="space-y-1.5">
+          <PaletteButton />
+          {/* Keyboard hint; hidden on touch-only devices, where there is no Alt key. */}
+          <p className="flex items-center gap-1 px-0.5 text-xs text-muted-foreground pointer-coarse:hidden">
+            <Kbd className="text-muted-foreground">Alt ↑</Kbd>
+            <Kbd className="text-muted-foreground">Alt ↓</Kbd>
+            <span className="ml-0.5">previous or next tool</span>
+          </p>
+        </div>
       </div>
       <div className="-mx-1 flex-1 overflow-y-auto px-1">
         <Nav />
       </div>
-      <div className="border-t pt-3">
-        <OnlineIndicator />
+      <div className="flex items-center gap-2 border-t pt-3">
+        <div className="min-w-0 flex-1">
+          <OnlineIndicator />
+        </div>
+        <ThemePicker />
       </div>
     </div>
   )
@@ -159,9 +171,8 @@ function MobileNav() {
 function Layout() {
   useToolArrowKeys()
   return (
-    <div className="min-h-svh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
-      {/* z-20: the sticky sidebar is its own stacking context, and the online-lookups panel must sit above the page. */}
-      <aside className="sticky top-0 z-20 hidden h-svh border-r bg-sidebar lg:block">
+    <div className="min-h-svh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+      <aside className="sticky top-0 hidden h-svh border-r bg-sidebar lg:block">
         <Sidebar />
       </aside>
       <MobileNav />
