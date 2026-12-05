@@ -39,10 +39,13 @@ export function Tip({
   const {
     refs: { setReference, setFloating },
     floatingStyles,
+    isPositioned,
   } = useFloating({
     open: container !== null,
     placement,
     strategy: 'fixed',
+    // Plain top/left: a transform would fight any CSS on the element, and nothing here animates.
+    transform: false,
     whileElementsMounted: autoUpdate,
     middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
   })
@@ -99,8 +102,9 @@ export function Tip({
             ref={setFloating}
             id={id}
             role="tooltip"
-            style={floatingStyles}
-            className={cn(tooltipSurface, 'max-w-xs animate-in px-2.5 py-1.5 leading-snug duration-100 fade-in-0', className)}
+            // Hidden until Floating UI has placed it, so it never shows at the corner first.
+            style={{ ...floatingStyles, visibility: isPositioned ? 'visible' : 'hidden' }}
+            className={cn(tooltipSurface, 'max-w-xs px-2.5 py-1.5 leading-snug', className)}
           >
             {content}
           </div>,
