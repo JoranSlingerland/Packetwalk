@@ -6,20 +6,21 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Segmented } from '@/components/segmented'
 import { ErrorText, FactList, Muted, Section, ToolPage } from '@/components/tool-page'
 import { computeMtu, ENCAPSULATIONS } from '@/core/net/mtu'
-import { IP_PROTOCOLS, PORTS } from '@/core/net/ports'
+import { IP_PROTOCOLS, parsePortQuery, PORTS } from '@/core/net/ports'
 import { AZURE_DEFAULT_MTU, AZURE_RULES_SOURCES, AZURE_VPN_MSS_CLAMP, AZURE_VPN_ONPREM_ADVICE } from '@/core/azure/subnet-rules'
 import { useUrlState } from '@/lib/use-url-state'
 
 function Ports() {
   const [filter, setFilter] = useUrlState('port', '')
   const f = filter.trim().toLowerCase()
+  const port = parsePortQuery(f)
   const matchesPort = (range: string, n: number) => {
     const [a, b] = range.split('-').map(Number)
     return n >= a! && n <= (b ?? a!)
   }
   const rows = PORTS.filter((p) => {
     if (!f) return true
-    if (/^\d+$/.test(f)) return matchesPort(p.port, Number(f))
+    if (port !== undefined) return matchesPort(p.port, port)
     return `${p.service} ${p.note ?? ''} ${p.protocol}`.toLowerCase().includes(f)
   })
   const protocols = IP_PROTOCOLS.filter((p) => !f || String(p.number) === f || p.name.toLowerCase().includes(f))
@@ -28,7 +29,13 @@ function Ports() {
     <Section title="Ports and protocols">
       <div className="max-w-xs space-y-2">
         <Label htmlFor="port-filter">Filter by port number or name</Label>
-        <Input id="port-filter" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="443, ldap, redis…" />
+        <Input
+          id="port-filter"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          placeholder="443, ldap, redis…"
+          data-arrival-focus={filter ? '' : undefined}
+        />
       </div>
       <div className="grid gap-8 lg:grid-cols-[1fr_18rem]">
         <Table>

@@ -9,6 +9,7 @@ import { CLOUD_NAMES, type CloudId, type RangeTag } from '@/core/cloud/feeds'
 import { IP_PROVIDERS, PROVIDERS, type CloudResult, type IpResponse, type ProviderId, type ProviderResult, type StatusResponse } from '@/core/online/api'
 import { api } from '@/lib/online'
 import { mapHref } from '@/lib/time'
+import { Tip } from '@/components/ui/tooltip'
 
 // Sites that look an address up themselves. Plain links: nothing is sent unless the user opens one.
 const ELSEWHERE: { name: string; url: (ip: string) => string }[] = [
@@ -117,15 +118,16 @@ function Results({ r }: { r: IpResponse }) {
                 [
                   'Coordinates',
                   g.location ? (
-                    <a
-                      className="underline decoration-muted-foreground/50 underline-offset-2 hover:decoration-foreground"
-                      href={mapHref(g.location.latitude, g.location.longitude)}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      title="Open on OpenStreetMap (that site receives these coordinates)"
-                    >
-                      {g.location.latitude}, {g.location.longitude}
-                    </a>
+                    <Tip content="Open on OpenStreetMap (that site receives these coordinates)">
+                      <a
+                        className="underline decoration-muted-foreground/50 underline-offset-2 hover:decoration-foreground"
+                        href={mapHref(g.location.latitude, g.location.longitude)}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                      >
+                        {g.location.latitude}, {g.location.longitude}
+                      </a>
+                    </Tip>
                   ) : (
                     '—'
                   ),
@@ -151,14 +153,11 @@ function Results({ r }: { r: IpResponse }) {
             <FactList
               rows={names.map((n, i) => [
                 i === 0 ? 'PTR' : '',
-                <Link
-                  key={n}
-                  className="underline decoration-muted-foreground/50 underline-offset-2 hover:decoration-foreground"
-                  to={dnsHref(n)}
-                  title={`Trace ${n} in DNS`}
-                >
-                  {n}
-                </Link>,
+                <Tip key={n} content={`Trace ${n} in DNS`}>
+                  <Link className="underline decoration-muted-foreground/50 underline-offset-2 hover:decoration-foreground" to={dnsHref(n)}>
+                    {n}
+                  </Link>
+                </Tip>,
               ])}
             />
           ) : (

@@ -1,4 +1,5 @@
 import { tryParseCidr, tryParseIp } from '@/core/ip'
+import { findPorts, parsePortQuery } from '@/core/net/ports'
 
 export interface QuickOpen {
   slug: string
@@ -21,6 +22,13 @@ export const HOST = /^(?=.{1,253}$)([a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9])?\.)+[a-z
 export function quickActions(raw: string): QuickOpen[] {
   const text = raw.trim()
   if (!text) return []
+  const port = parsePortQuery(text)
+  if (port !== undefined) {
+    const services = findPorts(text, 3)
+      .map((p) => p.service)
+      .join(', ')
+    return [{ slug: 'reference', params: { port: String(port) }, label: services ? `Port ${port}: ${services}` : `Port ${port} in the port list` }]
+  }
   if (/[\s,;]/.test(text)) return [{ slug: 'clean', state: { text }, label: 'Clean up this list' }]
   if (text.includes('/') && tryParseCidr(text)) {
     return [

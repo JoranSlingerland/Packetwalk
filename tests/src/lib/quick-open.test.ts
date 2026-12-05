@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { quickActions, quickOpen, quickOpenHref } from '@/lib/quick-open'
 
 describe('quickOpen', () => {
+  it('sends a port number to the port list, naming the services', () => {
+    expect(quickActions('443')).toEqual([{ slug: 'reference', params: { port: '443' }, label: 'Port 443: HTTPS, QUIC / HTTP/3' }])
+    expect(quickActions('port 12345')[0]).toMatchObject({ params: { port: '12345' }, label: 'Port 12345 in the port list' })
+  })
+
   it('sends a prefix to the subnet calculator', () => {
     expect(quickOpen(' 10.0.0.0/16 ')).toMatchObject({ slug: 'subnet', params: { cidr: '10.0.0.0/16' } })
     expect(quickOpen('2001:db8::/48')?.slug).toBe('subnet')

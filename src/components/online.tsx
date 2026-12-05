@@ -1,7 +1,8 @@
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Globe, GlobeLock } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Tip } from '@/components/ui/tooltip'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { PROVIDERS, type CallRecord, type ProviderId, type ProviderStatus, type StatusResponse } from '@/core/online/api'
 import { api, setOnlineLookups, useApiStatus, useOnlineLookups } from '@/lib/online'
@@ -202,15 +203,12 @@ function ServerState({ live }: { live: Live }) {
                 <ul className="space-y-0.5">
                   {p.sources.map((s) => (
                     <li key={s.name} className="flex justify-between gap-3">
-                      <span
-                        className="min-w-0 truncate"
-                        title={[s.name, s.version, s.published && `published ${s.published.slice(0, 10)}`].filter(Boolean).join(' · ')}
-                      >
+                      <span className="min-w-0 truncate">
                         {s.name}
                         {s.version && <span className="font-mono"> · {s.version}</span>}
                       </span>
-                      <span className={cn('shrink-0', s.error && 'text-destructive')} title={s.error ? `Last refresh failed: ${s.error}` : undefined}>
-                        {s.fetched ? timeAgo(s.fetched, live.at) : 'not loaded'}
+                      <span className={cn('shrink-0', s.error && 'text-destructive')}>
+                        {s.error ? 'refresh failed' : s.fetched ? timeAgo(s.fetched, live.at) : 'not loaded'}
                       </span>
                     </li>
                   ))}
@@ -240,7 +238,6 @@ function ServerState({ live }: { live: Live }) {
  */
 export function OnlineIndicator() {
   const on = useOnlineLookups()
-  const panelId = useId()
   const [live, setLive] = useState<Live>({ state: 'loading' })
   const asked = useRef(0)
 
@@ -255,25 +252,13 @@ export function OnlineIndicator() {
   }
 
   return (
-    <div className="group relative" onMouseEnter={refresh} onFocus={refresh}>
-      <button
-        type="button"
-        onClick={() => setOnlineLookups(!on)}
-        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent"
-        aria-pressed={on}
-        aria-describedby={panelId}
-      >
-        {on ? <Globe className="size-4 text-amber-500" aria-hidden /> : <GlobeLock className="size-4 text-muted-foreground" aria-hidden />}
-        <span>
-          Online lookups: <span className="font-medium">{on ? 'on' : 'off'}</span>
-        </span>
-      </button>
-      <div
-        id={panelId}
-        role="tooltip"
-        className="invisible absolute bottom-full left-0 z-50 mb-2 w-96 max-w-[85vw] space-y-2 rounded-lg border bg-popover p-3 text-xs text-popover-foreground opacity-0 shadow-lg transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
-      >
-        {on ? (
+    <Tip
+      side="top"
+      align="start"
+      onOpenChange={(open) => open && refresh()}
+      className="w-96 max-w-[85vw] space-y-2 p-3"
+      content={
+        on ? (
           <>
             <p>Lookup pages may call the lookup server when you press Look up. Click to turn off.</p>
             <div className="border-t pt-2">
@@ -282,8 +267,20 @@ export function OnlineIndicator() {
           </>
         ) : (
           <p>Nothing leaves this browser. Click to allow online lookups.</p>
-        )}
-      </div>
-    </div>
+        )
+      }
+    >
+      <button
+        type="button"
+        onClick={() => setOnlineLookups(!on)}
+        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs hover:bg-accent"
+        aria-pressed={on}
+      >
+        {on ? <Globe className="size-4 text-amber-500" aria-hidden /> : <GlobeLock className="size-4 text-muted-foreground" aria-hidden />}
+        <span>
+          Online lookups: <span className="font-medium">{on ? 'on' : 'off'}</span>
+        </span>
+      </button>
+    </Tip>
   )
 }

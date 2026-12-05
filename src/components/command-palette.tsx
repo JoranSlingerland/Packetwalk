@@ -2,9 +2,11 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEv
 import { useNavigate } from 'react-router'
 import { CornerDownLeft, Globe, Search } from 'lucide-react'
 import { quickActions, quickOpenHref } from '@/lib/quick-open'
+import { findPorts, parsePortQuery } from '@/core/net/ports'
 import { matchTools, OPEN_PALETTE_EVENT } from '@/lib/command-palette'
 import { useOnlineLookups } from '@/lib/online'
 import { cn } from '@/lib/utils'
+import { Tip } from '@/components/ui/tooltip'
 import { groupColor, tools } from '@/tools/registry'
 
 interface Item {
@@ -39,7 +41,18 @@ function itemsFor(query: string): Item[] {
     color: groupColor[t.group],
     planned: !t.component,
   }))
-  return [...actions, ...found]
+  // Service names ("ldap", "remote desktop") also find their ports, after the tools.
+  const ports: Item[] =
+    parsePortQuery(query) === undefined
+      ? findPorts(query).map((p) => ({
+          id: `port-${p.port}-${p.protocol}-${p.service}`,
+          label: `${p.service}: ${p.protocol} ${p.port}`,
+          hint: ['Quick reference', p.note].filter(Boolean).join(' · '),
+          to: quickOpenHref({ slug: 'reference', params: { port: p.port.split('-')[0]! } }),
+          color: groupColor.Basics,
+        }))
+      : []
+  return [...actions, ...found, ...ports]
 }
 
 const isTyping = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))
@@ -130,14 +143,14 @@ export function CommandPalette() {
           aria-controls={listId}
           aria-activedescendant={current ? `${listId}-${current.id}` : undefined}
           aria-autocomplete="list"
-          aria-label="Tool name, address, prefix, host name or list"
+          aria-label="Tool name, port, address, prefix, host name or list"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value)
             setActive(0)
           }}
           onKeyDown={onKeyDown}
-          placeholder="Tool name, or paste 10.0.0.0/16, 8.8.8.8, www.microsoft.com…"
+          placeholder="Tool name, port, or paste 10.0.0.0/16, 8.8.8.8, www.microsoft.com…"
           className="h-13 w-full bg-transparent font-mono text-base outline-none placeholder:font-sans placeholder:text-muted-foreground"
           spellCheck={false}
           autoCapitalize="off"
@@ -147,7 +160,7 @@ export function CommandPalette() {
       {/* A custom listbox: a <select> can't show two lines per option or follow a text field's arrow keys. */}
       {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role */}
       <div ref={list} id={listId} role="listbox" aria-label="Results" className="max-h-[min(26rem,60vh)] overflow-y-auto p-1.5">
-        {items.length === 0 && <p className="px-3 py-6 text-center text-sm text-muted-foreground">Not a tool name, address, prefix or host name.</p>}
+        {items.length === 0 && <p className="px-3 py-6 text-center text-sm text-muted-foreground">Not a tool, port, address, prefix or host name.</p>}
         {items.map((item) => {
           const selected = item === current
           return (
@@ -176,13 +189,12 @@ export function CommandPalette() {
                 {item.hint && <span className="block truncate text-xs text-muted-foreground">{item.hint}</span>}
               </span>
               {item.online && (
-                <span
-                  className={cn('flex shrink-0 items-center gap-1 text-xs', online ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground')}
-                  title={online ? 'Starts the lookup when the page opens' : 'Online lookups are off: the page opens, and asks before anything is sent'}
-                >
-                  <Globe className="size-3.5" aria-hidden />
-                  {online ? 'online' : 'online, off'}
-                </span>
+                <Tip content={online ? 'Starts the lookup when the page opens' : 'Online lookups are off: the page opens, and asks before anything is sent'}>
+                  <span className={cn('flex shrink-0 items-center gap-1 text-xs', online ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground')}>
+                    <Globe className="size-3.5" aria-hidden />
+                    {online ? 'online' : 'online, off'}
+                  </span>
+                </Tip>
               )}
               {selected && <CornerDownLeft className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
             </div>

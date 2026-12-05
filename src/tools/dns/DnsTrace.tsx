@@ -13,6 +13,7 @@ import { DNS_TYPES, PROVIDERS, type DnsRecord, type DnsType, type TraceResponse,
 import { tryParseIp, toReverseDns } from '@/core/ip'
 import { api } from '@/lib/online'
 import { useRunRequest, useUrlState } from '@/lib/use-url-state'
+import { Tip } from '@/components/ui/tooltip'
 
 const STATUS_TEXT: Record<TraceResponse['status'], string> = {
   ok: 'Resolved',
@@ -29,16 +30,20 @@ const traceHref = (name: string, type?: string) => `/dns?${new URLSearchParams({
 function RecordData({ r }: { r: DnsRecord }) {
   if (r.type === 'A' || r.type === 'AAAA') {
     return (
-      <Link className={linkClass} to={whatIsHref(r.data)} title={`Look up ${r.data} in What is this IP?`}>
-        {r.data}
-      </Link>
+      <Tip content={`Look up ${r.data} in What is this IP?`}>
+        <Link className={linkClass} to={whatIsHref(r.data)}>
+          {r.data}
+        </Link>
+      </Tip>
     )
   }
   if (r.type === 'CNAME' || r.type === 'NS' || r.type === 'PTR') {
     return (
-      <Link className={linkClass} to={traceHref(r.data)} title={`Trace ${r.data}`}>
-        {r.data}
-      </Link>
+      <Tip content={`Trace ${r.data}`}>
+        <Link className={linkClass} to={traceHref(r.data)}>
+          {r.data}
+        </Link>
+      </Tip>
     )
   }
   const mx = r.type === 'MX' ? /^(\d+) (\S+)$/.exec(r.data) : null
@@ -46,9 +51,11 @@ function RecordData({ r }: { r: DnsRecord }) {
     return (
       <>
         {mx[1]}{' '}
-        <Link className={linkClass} to={traceHref(mx[2]!)} title={`Trace ${mx[2]}`}>
-          {mx[2]}
-        </Link>
+        <Tip content={`Trace ${mx[2]}`}>
+          <Link className={linkClass} to={traceHref(mx[2]!)}>
+            {mx[2]}
+          </Link>
+        </Tip>
       </>
     )
   }
