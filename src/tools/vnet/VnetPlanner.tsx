@@ -7,6 +7,8 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { Badge } from '@/components/ui/badge'
 import { Tip } from '@/components/ui/tooltip'
 import { CopyButton } from '@/components/copy-button'
+import { AddressBar, type BarBlock } from '@/components/address-bar'
+import { PURPOSE_COLOR } from './colors'
 import { Segmented } from '@/components/segmented'
 import { Muted, Section, ToolPage } from '@/components/tool-page'
 import {
@@ -24,7 +26,7 @@ import {
   type VnetPlan,
 } from '@/core/azure/vnet-plan'
 import { purposeById, SUBNET_PURPOSES, type SubnetPurposeId } from '@/core/azure/subnet-rules'
-import { formatCidr, formatIp, lastAddress, firstAddress, sizeOf, type Cidr } from '@/core/ip'
+import { formatCidr, formatIp, lastAddress, firstAddress } from '@/core/ip'
 import { useUrlState } from '@/lib/use-url-state'
 import { cn } from '@/lib/utils'
 
@@ -39,19 +41,6 @@ const EXAMPLE = planToParams({
     { name: 'snet-dns-outbound', cidr: '10.10.1.16/28', purpose: 'dns-outbound' },
   ],
 })
-
-/** One colour per purpose, so the map and the table read together. */
-const PURPOSE_COLOR: Record<SubnetPurposeId, string> = {
-  workload: 'bg-pair-green/80',
-  gateway: 'bg-pair-blue/80',
-  firewall: 'bg-pair-orange/85',
-  'firewall-management': 'bg-pair-orange/55',
-  bastion: 'bg-pair-brown/80',
-  'route-server': 'bg-sky-500/80',
-  'app-gateway': 'bg-violet-500/75',
-  'dns-inbound': 'bg-teal-500/75',
-  'dns-outbound': 'bg-teal-500/50',
-}
 
 const PREFIXES = Array.from({ length: 29 - 8 + 1 }, (_, i) => 8 + i)
 
@@ -77,26 +66,25 @@ function IssueList({ issues }: { issues: Issue[] }) {
 }
 
 /** Overlapping subnets would draw on top of each other; the subnet list flags them, the bar skips repeats. */
-function withoutOverlaps<T extends { cidr: Cidr }>(blocks: T[], start: bigint): T[] {
-  const out: T[] = []
-  let cursor = start
-  for (const b of blocks) {
-    if (b.cidr.network < cursor) continue
-    out.push(b)
-    cursor = b.cidr.network + sizeOf(b.cidr)
-  }
-  return out
-}
-
 /** The address space as one bar: subnets and free blocks to scale, in address order. */
 function SpaceMap({ space, subnets }: { space: SpaceUse; subnets: AnalyzedSubnet[] }) {
   if (!space.parsed) return null
-  const start = space.parsed.network
-  type Block = { cidr: Cidr; subnet?: AnalyzedSubnet }
-  const blocks: Block[] = [...space.subnets.map((i) => ({ cidr: subnets[i]!.parsed!, subnet: subnets[i] })), ...space.free.map((cidr) => ({ cidr }))].sort(
-    (a, b) => (a.cidr.network < b.cidr.network ? -1 : a.cidr.network > b.cidr.network ? 1 : 0),
-  )
-  const shown = withoutOverlaps(blocks, start)
+  const blocks: BarBlock[] = space.subnets.map((i) => {
+    const s = subnets[i]!
+    return {
+      cidr: s.parsed!,
+      label: s.name,
+      tip: (
+        <>
+          <span className="font-medium">{s.name || '(no name)'}</span> · {formatCidr(s.parsed!)}
+          <br />
+          {purposeById(s.purpose).label}, {fmt(s.usable ?? 0n)} usable
+        </>
+      ),
+      className: cn(PURPOSE_COLOR[s.purpose], 'font-medium text-white'),
+      error: s.issues.some((x) => x.severity === 'error'),
+    }
+  })
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -105,45 +93,7 @@ function SpaceMap({ space, subnets }: { space: SpaceUse; subnets: AnalyzedSubnet
           {fmt(space.used)} of {fmt(space.size)} addresses used ({pct(space.used, space.size)}%)
         </span>
       </div>
-      <ol className="flex h-11 w-full overflow-hidden rounded-md border" aria-label={`Address map of ${space.text}`}>
-        {shown.map((b) => {
-          const share = pct(sizeOf(b.cidr), space.size)
-          const text = formatCidr(b.cidr)
-          return (
-            <Tip
-              key={text}
-              content={
-                b.subnet ? (
-                  <>
-                    <span className="font-medium">{b.subnet.name || '(no name)'}</span> · {text}
-                    <br />
-                    {purposeById(b.subnet.purpose).label}, {fmt(b.subnet.usable ?? 0n)} usable
-                  </>
-                ) : (
-                  <>Free: {text}</>
-                )
-              }
-            >
-              <li
-                aria-label={b.subnet ? `${b.subnet.name} ${text}` : `Free ${text}`}
-                className={cn(
-                  'flex min-w-1 items-center justify-center overflow-hidden border-r border-background px-1 text-[0.7rem] leading-tight whitespace-nowrap last:border-r-0',
-                  b.subnet
-                    ? cn(
-                        PURPOSE_COLOR[b.subnet.purpose],
-                        'font-medium text-white',
-                        b.subnet.issues.some((i) => i.severity === 'error') && 'ring-2 ring-destructive ring-inset',
-                      )
-                    : 'bg-[repeating-linear-gradient(135deg,transparent_0_6px,var(--color-muted)_6px_8px)] text-muted-foreground',
-                )}
-                style={{ flexGrow: share, flexBasis: 0 }}
-              >
-                {share >= 7 && (b.subnet ? b.subnet.name : `/${b.cidr.prefix}`)}
-              </li>
-            </Tip>
-          )
-        })}
-      </ol>
+      <AddressBar range={space.parsed} blocks={blocks} label={`Address map of ${space.text}`} />
     </div>
   )
 }
