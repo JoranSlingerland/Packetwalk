@@ -19,13 +19,13 @@
     "fetch:geo": "node scripts/fetch-geo.mjs server-data"
   },
   "dependencies": {
+    "@floating-ui/react-dom": "^2.1.9",
     "@fontsource-variable/atkinson-hyperlegible-mono": "^5.3.0",
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
     "@hono/node-server": "^2.1.11",
     "@hono/zod-validator": "^0.9.1",
     "@radix-ui/react-label": "^2.1.17",
     "@radix-ui/react-slot": "^1.5.0",
-    "@radix-ui/react-tooltip": "^1.4.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "dns-packet": "^5.6.1",
