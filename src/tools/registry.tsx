@@ -124,7 +124,14 @@ export const tools: ToolDef[] = [
     description: 'Lay out an address space, place subnets, see gaps.',
     component: lazy(() => import('./vnet/VnetPlanner')),
   },
-  { slug: 'hub-spoke', title: 'Hub-and-spoke designer', group: 'Azure planning', release: 2, description: 'Carve a hub and N spokes from one supernet.' },
+  {
+    slug: 'hub-spoke',
+    title: 'Hub-and-spoke designer',
+    group: 'Azure planning',
+    release: 2,
+    description: 'Carve a hub and N spokes from one supernet.',
+    component: lazy(() => import('./hub-spoke/HubSpoke')),
+  },
   { slug: 'sizing', title: 'Workload sizing', group: 'Azure planning', release: 2, description: 'Subnet size for AKS and other delegated subnets.' },
   {
     slug: 'private-endpoints',
