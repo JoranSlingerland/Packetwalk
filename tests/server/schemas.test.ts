@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ipRequest, traceRequest } from '../../server/schemas'
+import { ipRequest, tlsRequest, traceRequest } from '../../server/schemas'
 
 const error = (r: { success: boolean; error?: { issues: { message: string }[] } }) => r.error?.issues[0]?.message
 
@@ -33,5 +33,16 @@ describe('ipRequest', () => {
     expect(error(ipRequest.safeParse({ ip: 'nope', providers: [] }))).toBe('Expected an IPv4 or IPv6 address')
     expect(error(ipRequest.safeParse({ ip: 42, providers: [] }))).toBe('Expected an IPv4 or IPv6 address')
     expect(error(ipRequest.safeParse({ ip: '8.8.8.8', providers: 'geo' }))).toBe('Expected a list of providers')
+  })
+
+  it('accepts a host name or public address and a port for certificate checks', () => {
+    expect(tlsRequest.parse({ host: 'WWW.Example.com.', port: 443 })).toEqual({ host: 'www.example.com', port: 443 })
+    expect(tlsRequest.parse({ host: '[2606:4700::1111]', port: 8443 })).toEqual({ host: '2606:4700::1111', port: 8443 })
+    const err = (body: unknown) => tlsRequest.safeParse(body).error?.issues[0]?.message
+    expect(err({ host: '192.168.1.1', port: 443 })).toMatch(/public/)
+    expect(err({ host: 'localhost', port: 443 })).toMatch(/host name/)
+    expect(err({ host: 'bad_label-.com', port: 443 })).toMatch(/host name/)
+    expect(err({ host: 'example.com', port: 0 })).toMatch(/1 to 65535/)
+    expect(err({ host: 'example.com', port: 1.5 })).toMatch(/port/)
   })
 })

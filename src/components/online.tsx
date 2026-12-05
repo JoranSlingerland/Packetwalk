@@ -125,7 +125,7 @@ export function ProviderChecklist({
   )
 }
 
-const PROTOCOL_TEXT: Record<CallRecord['protocol'], string> = { 'dns-udp': 'DNS/UDP', 'dns-tcp': 'DNS/TCP', https: 'HTTPS', local: 'On server' }
+const PROTOCOL_TEXT: Record<CallRecord['protocol'], string> = { 'dns-udp': 'DNS/UDP', 'dns-tcp': 'DNS/TCP', https: 'HTTPS', tls: 'TLS', local: 'On server' }
 
 /** Every call the lookup server made for this result; folded away until opened. */
 export function CallLog({ calls }: { calls: CallRecord[] }) {

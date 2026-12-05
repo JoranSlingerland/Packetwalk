@@ -9,7 +9,8 @@ import type { ApiError } from '../src/core/online/api'
 import { trace } from './dns/trace'
 import { ipLookup } from './ip/lookup'
 import { RateLimiter } from './rate-limit'
-import { ipRequest, traceRequest } from './schemas'
+import { ipRequest, tlsRequest, traceRequest } from './schemas'
+import { fetchCertificate } from './tls/certificate'
 import type { Services } from './services'
 
 type Env = { Bindings: HttpBindings }
@@ -58,10 +59,11 @@ export function createApp(services: Services, options: AppOptions) {
 
   const smallBody = bodyLimit({ maxSize: 4096, onError: (c) => error(c, 413, 'Request too large') })
 
+  const OFF_TEXT = { dns: 'DNS lookups are turned off on this server', tls: 'Certificate checks are turned off on this server' } as const
   const ifEnabled =
-    (id: 'dns'): MiddlewareHandler<Env> =>
+    (id: keyof typeof OFF_TEXT): MiddlewareHandler<Env> =>
     async (c, next) => {
-      if (!services.enabled.has(id)) return error(c, 403, 'DNS lookups are turned off on this server')
+      if (!services.enabled.has(id)) return error(c, 403, OFF_TEXT[id])
       await next()
     }
 
@@ -88,10 +90,15 @@ export function createApp(services: Services, options: AppOptions) {
       const { ip, providers } = c.req.valid('json')
       return c.json(await ipLookup(ip, providers, services), 200)
     })
+    .post('/api/tls', rateLimit, ifEnabled('tls'), smallBody, json(tlsRequest), async (c) => {
+      const { host, port } = c.req.valid('json')
+      return c.json(await fetchCertificate(host, port, services), 200)
+    })
 
   // Kept out of the chain above, so the typed client doesn't see them.
   app.all('/api/dns/trace', usePost)
   app.all('/api/ip', usePost)
+  app.all('/api/tls', usePost)
   app.notFound((c) => error(c, 404, 'Not found'))
   app.onError((e, c) => {
     if (e instanceof HTTPException) return error(c, e.status, e.message)

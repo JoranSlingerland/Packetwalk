@@ -81,6 +81,14 @@ export const tools: ToolDef[] = [
     component: lazy(() => import('./route-lookup/RouteLookup')),
   },
   {
+    slug: 'certificates',
+    title: 'Certificates',
+    group: 'Basics',
+    release: 1,
+    description: 'Decode certificates, chains, requests and keys; read the certificate a site serves.',
+    component: lazy(() => import('./certs/Certificates')),
+  },
+  {
     slug: 'reference',
     title: 'Quick reference',
     group: 'Basics',

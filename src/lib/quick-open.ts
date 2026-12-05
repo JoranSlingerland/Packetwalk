@@ -33,6 +33,8 @@ export function quickActions(raw: string): QuickOpen[] {
       .join(', ')
     return [{ slug: 'reference', params: { port: String(port) }, label: services ? `Port ${port}: ${services}` : `Port ${port} in the port list` }]
   }
+  // Pasted PEM goes to the decoder as page state, never the URL: it may hold a private key.
+  if (/-----BEGIN [A-Z0-9 ]+-----/.test(text)) return [{ slug: 'certificates', state: { text }, label: 'Decode these certificates or keys (in this browser)' }]
   if (/[\s,;]/.test(text)) return [{ slug: 'clean', state: { text }, label: 'Clean up this list' }]
   if (text.includes('/') && tryParseCidr(text)) {
     return [
@@ -53,6 +55,7 @@ export function quickActions(raw: string): QuickOpen[] {
       { slug: 'dns', params: { name, run: '1' }, label: `Trace ${name} in DNS (A)`, online: true },
       { slug: 'dns', params: { name, type: 'AAAA', run: '1' }, label: `Trace ${name} in DNS (AAAA)`, online: true },
       { slug: 'dns', params: { name, type: 'MX', run: '1' }, label: `Mail servers for ${name} (MX)`, online: true },
+      { slug: 'certificates', params: { mode: 'site', host: name, run: '1' }, label: `Read the TLS certificate ${name} serves`, online: true },
     ]
   }
   return []
