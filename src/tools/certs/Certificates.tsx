@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useState, type FormEvent } from 'react'
 import { useLocation } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -32,7 +32,10 @@ import { api } from '@/lib/online'
 import { useRunRequest, useUrlState } from '@/lib/use-url-state'
 import { CertificateCard, KeyCard, RequestCard } from './cards'
 
-type Mode = 'paste' | 'site'
+type Mode = 'paste' | 'site' | 'convert'
+
+// The converter brings node-forge for PFX encryption; load it only when asked for.
+const ConvertPanel = lazy(() => import('./ConvertPanel'))
 
 /** Chain links, request self-signatures and key matches: all async WebCrypto work, redone when the input changes. */
 function useChecks(items: CertItem[]) {
@@ -133,7 +136,7 @@ function PastePanel() {
     setFileError(undefined)
     if (file.size > 1_000_000) return setFileError('That file is over 1 MB; certificates are a few KB.')
     const blocks = readFileBytes(new Uint8Array(await file.arrayBuffer()))
-    if (blocks.length === 0) return setFileError(`Nothing readable in ${file.name}. PFX/PKCS#12 files aren't supported yet: export to PEM first.`)
+    if (blocks.length === 0) return setFileError(`Nothing readable in ${file.name}. For a PFX/PKCS#12 file, use Convert and PFX.`)
     // Show it as PEM text, so a DER file can be edited and copied like a pasted one.
     setText(blocks.map((b) => toPem(b.label === 'DER' ? 'CERTIFICATE' : b.label, b.der)).join(''))
   }
@@ -359,7 +362,7 @@ export default function Certificates() {
   return (
     <ToolPage
       title="Certificates"
-      description="Decode certificates, chains, signing requests and private keys right here in the browser: names, validity, key, fingerprints, who signed what, and whether a key belongs to a certificate. Or read the certificate a public site serves, through the opt-in lookup server."
+      description="Decode certificates, chains, signing requests and private keys right here in the browser: names, validity, key, fingerprints, who signed what, and whether a key belongs to a certificate. Convert between PEM, DER, PKCS#7 and PFX, or read the certificate a public site serves, through the opt-in lookup server."
     >
       <Segmented<Mode>
         aria-label="Source"
@@ -368,9 +371,18 @@ export default function Certificates() {
         options={[
           { value: 'paste', label: 'Paste or drop' },
           { value: 'site', label: 'From a live site' },
+          { value: 'convert', label: 'Convert and PFX' },
         ]}
       />
-      {mode === 'site' ? <SitePanel /> : <PastePanel />}
+      {mode === 'site' ? (
+        <SitePanel />
+      ) : mode === 'convert' ? (
+        <Suspense fallback={<Muted>Loading the converter…</Muted>}>
+          <ConvertPanel />
+        </Suspense>
+      ) : (
+        <PastePanel />
+      )}
     </ToolPage>
   )
 }
