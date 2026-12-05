@@ -88,11 +88,11 @@ export class CloudRanges {
   }
 
   /** A cloud's index: the cached copy while fresh, else a new download (falling back to the old copy if that fails). */
-  async get(cloud: CloudId, calls: CallRecord[]): Promise<{ index: CloudRangeIndex; error?: string }> {
+  async get(cloud: CloudId, calls: CallRecord[]): Promise<{ index: CloudRangeIndex; error?: string; cached?: boolean }> {
     const slot = this.slots.get(cloud) ?? { loadedAt: 0 }
     this.slots.set(cloud, slot)
     const now = this.now()
-    const note = (detail: string, ok = true) =>
+    const note = (detail: string, ok = true, cached = ok) =>
       calls.push({
         provider: 'cloud',
         host: 'local',
@@ -102,24 +102,25 @@ export class CloudRanges {
         ok,
         ms: 0,
         detail,
+        cached,
       })
 
     if (slot.index && now - slot.loadedAt < this.ttlMs) {
       note(`Copy downloaded ${age(now - slot.loadedAt)} ago`)
-      return { index: slot.index }
+      return { index: slot.index, cached: true }
     }
     const recentlyFailed = slot.failedAt !== undefined && now - slot.failedAt < this.retryMs
     if (recentlyFailed && !slot.loading) {
       if (slot.index) {
         note(`Refresh failed ${age(now - slot.failedAt!)} ago; using the copy from ${age(now - slot.loadedAt)} ago`)
-        return { index: slot.index, error: `Couldn't refresh: ${slot.error}` }
+        return { index: slot.index, error: `Couldn't refresh: ${slot.error}`, cached: true }
       }
       note(`Download failed ${age(now - slot.failedAt!)} ago: ${slot.error}`, false)
       throw new Error(`Couldn't download the ${CLOUD_NAMES[cloud]} ranges: ${slot.error}`)
     }
 
     if (slot.loading) {
-      note('Waiting for a download another lookup started')
+      note('Waiting for a download another lookup started', true, false)
     } else {
       slot.loading = this.load(cloud, calls).then(
         (file) => {
@@ -150,6 +151,7 @@ export class CloudRanges {
         return {
           index: slot.index,
           error: `Couldn't refresh: ${(e as Error).message}`,
+          cached: true,
         }
       throw new Error(`Couldn't download the ${CLOUD_NAMES[cloud]} ranges: ${(e as Error).message}`, { cause: e })
     }
@@ -160,11 +162,13 @@ export class CloudRanges {
     const results = await Promise.all(
       CLOUD_IDS.map(async (cloud) => {
         try {
-          const { index, error } = await this.get(cloud, calls)
+          const { index, error, cached } = await this.get(cloud, calls)
           const source: CloudSource = {
             cloud,
             feeds: index.file.feeds,
             fetched: index.file.fetched,
+            cached,
+            ttlHours: this.ttlMs / 3_600_000,
             error,
           }
           return { source, matches: index.match(addr) }

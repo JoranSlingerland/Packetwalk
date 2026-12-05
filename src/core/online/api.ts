@@ -93,6 +93,8 @@ export interface CallRecord {
   ok: boolean
   ms: number
   detail?: string
+  /** Answered from the lookup server's cache rather than a new request. */
+  cached?: boolean
 }
 
 // --- DNS ---
@@ -195,6 +197,10 @@ export interface CloudSource {
   feeds: RangeFeed[]
   /** When the lookup server downloaded them, ISO 8601. */
   fetched?: string
+  /** Served from the server's cached copy rather than downloaded for this lookup. */
+  cached?: boolean
+  /** How long the server keeps a copy before downloading it again. */
+  ttlHours?: number
   /** Set when the list couldn't be loaded; the other clouds are still checked. */
   error?: string
 }

@@ -97,6 +97,8 @@ export const DEFAULT_LIMITS: ResolverLimits = { maxQueries: 75, timeMs: 20_000, 
  */
 export class Resolver {
   readonly steps: TraceStep[] = []
+  /** Zones whose name servers came from the shared cache, so the walk skipped the levels above. */
+  readonly cachedZones: string[] = []
   queries = 0
   private transport: DnsTransport
   private cache: DelegationCache
@@ -139,6 +141,7 @@ export class Resolver {
   /** Follow referrals from the closest known delegation down to an answer. */
   private async walk(qname: string, type: string, depth: number, purpose?: string): Promise<WalkResult> {
     let deleg = this.cache.closest(qname)
+    if (deleg.zone !== '' && !this.cachedZones.includes(deleg.zone)) this.cachedZones.push(deleg.zone)
     for (let i = 0; i < this.limits.maxReferrals; i++) {
       const servers = await this.serversFor(deleg, depth)
       if (servers.length === 0) return { kind: 'error', error: `No usable name server for ${displayName(deleg.zone)}` }

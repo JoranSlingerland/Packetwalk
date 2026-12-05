@@ -16,6 +16,22 @@ export function stepsToCalls(steps: TraceStep[], provider: ProviderId = 'dns'): 
   }))
 }
 
+/** The resolver's queries, preceded by a note for each level it skipped thanks to the shared cache. */
+export function resolverCalls(resolver: Resolver, provider: ProviderId): CallRecord[] {
+  const cached = resolver.cachedZones.map((zone): CallRecord => ({
+    provider,
+    host: 'local',
+    hostName: 'Lookup server memory',
+    protocol: 'local',
+    sent: `Name servers for ${displayName(zone)}`,
+    ok: true,
+    ms: 0,
+    cached: true,
+    detail: 'Known from an earlier lookup, so the root and upper levels were skipped',
+  }))
+  return [...cached, ...stepsToCalls(resolver.steps, provider)]
+}
+
 /** Resolve from the root every time, so the whole chain is shown. */
 export async function trace(transport: DnsTransport, name: string, type: DnsType): Promise<TraceResponse> {
   const started = performance.now()

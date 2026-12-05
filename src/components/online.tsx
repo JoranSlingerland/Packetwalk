@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Globe, GlobeLock } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { PROVIDERS, type CallRecord, type ProviderId, type ProviderStatus, type StatusResponse } from '@/core/online/api'
@@ -103,7 +104,11 @@ export function ProviderChecklist({
             <span className="space-y-0.5">
               <span className="block font-medium">
                 {PROVIDERS[id].name}
-                {s?.version && <span className="font-normal text-muted-foreground"> · {s.version}</span>}
+                {s?.version && (
+                  <Badge variant="secondary" className="ml-2 align-middle font-normal" title="Edition of the data on the lookup server">
+                    {s.version}
+                  </Badge>
+                )}
               </span>
               <span className="block">
                 <span className="text-muted-foreground">Sends: </span>
@@ -124,17 +129,19 @@ export function ProviderChecklist({
 
 const PROTOCOL_TEXT: Record<CallRecord['protocol'], string> = { 'dns-udp': 'DNS/UDP', 'dns-tcp': 'DNS/TCP', https: 'HTTPS', local: 'On server' }
 
-/** Every call the lookup server made for this result. */
-export function CallLog({ calls, open = false }: { calls: CallRecord[]; open?: boolean }) {
+/** Every call the lookup server made for this result; folded away until opened. */
+export function CallLog({ calls }: { calls: CallRecord[] }) {
   const hosts = new Set(calls.filter((c) => c.protocol !== 'local').map((c) => c.host))
   const failed = calls.filter((c) => !c.ok).length
+  const cached = calls.filter((c) => c.cached).length
   return (
-    <details className="text-sm" open={open}>
+    <details className="text-sm">
       <summary className="cursor-pointer">
         <span className="font-medium">Calls made: </span>
         <span className="text-muted-foreground">
           {calls.length} {calls.length === 1 ? 'call' : 'calls'} to {hosts.size} outside {hosts.size === 1 ? 'host' : 'hosts'}
-          {calls.some((c) => c.protocol === 'local') && ', plus the on-server database'}
+          {calls.some((c) => c.protocol === 'local' && !c.cached) && ', plus the on-server database'}
+          {cached > 0 && `, ${cached} answered from the server's cache`}
           {failed > 0 && `, ${failed} failed`}
         </span>
       </summary>
@@ -161,6 +168,11 @@ export function CallLog({ calls, open = false }: { calls: CallRecord[]; open?: b
               <TableCell className="font-mono text-xs">{c.sent}</TableCell>
               <TableCell className={c.ok ? undefined : 'text-destructive'}>
                 {c.ok ? 'OK' : 'Failed'}
+                {c.cached && (
+                  <Badge variant="secondary" className="ml-1.5 font-normal">
+                    Cached
+                  </Badge>
+                )}
                 {c.detail && <span className="block text-xs text-muted-foreground">{c.detail}</span>}
               </TableCell>
               <TableCell className="text-right font-mono">{c.ms}</TableCell>

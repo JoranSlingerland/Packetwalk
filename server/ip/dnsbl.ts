@@ -1,7 +1,7 @@
 import type { IpAddress } from '../../src/core/ip'
 import { toReverseDns } from '../../src/core/ip'
 import type { CallRecord, DnsblResult } from '../../src/core/online/api'
-import { stepsToCalls } from '../dns/trace'
+import { resolverCalls } from '../dns/trace'
 import type { DelegationCache } from '../dns/resolver'
 import { Resolver } from '../dns/resolver'
 import type { DnsTransport } from '../dns/transport'
@@ -50,7 +50,7 @@ export async function dnsblLookup(addr: IpAddress, transport: DnsTransport, cach
     BLOCKLISTS.filter((l) => addr.version === 4 || l.ipv6).map(async (list): Promise<DnsblResult> => {
       const resolver = new Resolver(transport, cache, { maxQueries: 25, timeMs: 10_000 })
       const r = await resolver.resolve(`${reversed}.${list.zone}`, 'A')
-      calls.push(...stepsToCalls(resolver.steps, 'dnsbl'))
+      calls.push(...resolverCalls(resolver, 'dnsbl'))
       const base = { list: list.name, zone: list.zone }
       if (r.status === 'nxdomain' || r.status === 'nodata') return { ...base, listed: false, codes: [] }
       if (r.status === 'error') return { ...base, listed: false, codes: [], error: r.error }

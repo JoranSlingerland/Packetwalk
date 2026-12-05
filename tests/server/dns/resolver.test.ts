@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type * as packet from 'dns-packet'
 import { DelegationCache, isQueryableServer, isUnder, Resolver } from '../../../server/dns/resolver'
-import { trace } from '../../../server/dns/trace'
+import { resolverCalls, trace } from '../../../server/dns/trace'
 import type { DnsQuestion, DnsReply, DnsTransport } from '../../../server/dns/transport'
 
 // A fake internet: replies keyed by "server ip|name|type".
@@ -89,6 +89,31 @@ describe('Resolver', () => {
     expect(r.steps[1]!.referral).toEqual({ zone: 'example.com.', nameservers: ['ns1.example.com.'], glue: [{ name: 'ns1.example.com.', ip: EXAMPLE }] })
     expect(r.calls).toHaveLength(6)
     expect(r.calls[0]).toMatchObject({ provider: 'dns', host: ROOT, hostName: 'a.root-servers.net.', sent: 'www.example.com. A', ok: true })
+  })
+
+  it('starts from a cached delegation, and says so in the calls', async () => {
+    const t = new FakeTransport({
+      [`${ROOT}|www.example.com|A`]: comReferral('www.example.com'),
+      [`${COM}|www.example.com|A`]: {
+        authorities: [{ name: 'example.com', type: 'NS', data: 'ns1.example.com' }],
+        additionals: [{ name: 'ns1.example.com', type: 'A', data: EXAMPLE }],
+      },
+      [`${EXAMPLE}|www.example.com|A`]: { aa: true, answers: [{ name: 'www.example.com', type: 'A', ttl: 60, data: '203.0.113.9' }] },
+    })
+    const cache = new DelegationCache()
+    const first = new Resolver(t, cache)
+    await first.resolve('www.example.com', 'A')
+    expect(first.cachedZones).toEqual([])
+    expect(resolverCalls(first, 'ptr').some((c) => c.cached)).toBe(false)
+
+    const second = new Resolver(t, cache)
+    const r = await second.resolve('www.example.com', 'A')
+    expect(r.status).toBe('ok')
+    expect(second.steps.map((s) => s.zone)).toEqual(['example.com.'])
+    expect(second.cachedZones).toEqual(['example.com'])
+    const calls = resolverCalls(second, 'ptr')
+    expect(calls[0]).toMatchObject({ provider: 'ptr', protocol: 'local', cached: true, sent: 'Name servers for example.com.' })
+    expect(calls).toHaveLength(2)
   })
 
   it('reports NXDOMAIN from the authority', async () => {
