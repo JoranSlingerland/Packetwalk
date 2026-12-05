@@ -19,7 +19,7 @@ export interface AppOptions {
   rateLimitPerMinute: number
 }
 
-const error = (c: Context, status: ContentfulStatusCode, message: string) => c.json({ error: message } satisfies ApiError, status)
+const error = <S extends ContentfulStatusCode>(c: Context, status: S, message: string) => c.json({ error: message } satisfies ApiError, status)
 
 /** Validates a JSON body; the first problem becomes the error message. */
 const json = <T extends ZodType>(schema: T) =>
@@ -63,18 +63,19 @@ export function createApp(services: Services, options: AppOptions) {
       c.header('Cache-Control', 'no-store')
     })
     .get('/api/health', (c) => c.json({ ok: true }))
-    .get('/api/status', (c) => c.json(services.status))
+    .get('/api/status', (c) => c.json(services.status, 200))
     .post('/api/dns/trace', rateLimit, ifEnabled('dns'), smallBody, json(traceRequest), async (c) => {
       const q = c.req.valid('json')
-      return c.json(await trace(services.transport, q.name, q.type))
+      return c.json(await trace(services.transport, q.name, q.type), 200)
     })
     .post('/api/ip', rateLimit, smallBody, json(ipRequest), async (c) => {
       const { ip, providers } = c.req.valid('json')
-      return c.json(await ipLookup(ip, providers, services))
+      return c.json(await ipLookup(ip, providers, services), 200)
     })
-    .all('/api/dns/trace', usePost)
-    .all('/api/ip', usePost)
 
+  // Kept out of the chain above, so the typed client doesn't see them.
+  app.all('/api/dns/trace', usePost)
+  app.all('/api/ip', usePost)
   app.notFound((c) => error(c, 404, 'Not found'))
   app.onError((e, c) => {
     if (e instanceof HTTPException) return error(c, e.status, e.message)
@@ -83,3 +84,5 @@ export function createApp(services: Services, options: AppOptions) {
   })
   return app
 }
+/** The routes and their request and reply types, for the web app's typed client (src/lib/online.ts). */
+export type AppType = ReturnType<typeof createApp>

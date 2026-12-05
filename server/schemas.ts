@@ -36,5 +36,5 @@ export const ipRequest = z.object({
     else return formatIp(addr)
     return z.NEVER
   }),
-  providers: z.array(z.unknown(), { error: 'Expected a list of providers' }).transform((list) => IP_PROVIDERS.filter((p) => list.includes(p))),
+  providers: z.array(z.string(), { error: 'Expected a list of providers' }).transform((list) => IP_PROVIDERS.filter((p) => list.includes(p))),
 })

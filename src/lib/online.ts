@@ -1,5 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import type { ApiError, StatusResponse } from '@/core/online/api'
+import { hc, type ClientResponse, type InferRequestType } from 'hono/client'
+import type { ApiError } from '@/core/online/api'
+// Types only: none of the server's code ends up in the web app.
+import type { AppType } from '../../server/app'
 
 // Online lookups are off until the user turns them on. Until then the app
 // makes no request at all to /api, not even a status check.
@@ -46,23 +49,39 @@ export class ApiCallError extends Error {
   }
 }
 
-async function call<T>(path: string, init?: RequestInit): Promise<T> {
+// Paths, request bodies and replies all come from the server's routes, so a
+// change on one side that the other doesn't match fails the typecheck.
+const client = hc<AppType>('/')
+
+/** The body of a route's 200 reply. */
+type Ok<R> = R extends ClientResponse<infer T, infer S> ? (S extends 200 ? T : never) : never
+
+async function call<R extends ClientResponse<unknown>>(send: () => Promise<R>): Promise<Ok<R>> {
   if (!read()) throw new ApiCallError('Online lookups are off', 0)
-  let res: Response
+  let res: R
   try {
-    res = await fetch(path, init)
+    res = await send()
   } catch {
     throw new ApiCallError('Could not reach the lookup server', 0)
   }
-  const body = (await res.json().catch(() => undefined)) as T | ApiError | undefined
-  if (res.ok && body) return body as T
+  const body: unknown = await res.json().catch(() => undefined)
+  if (res.ok && body) return body as Ok<R>
   const message = (body as ApiError | undefined)?.error
   if (res.status === 503 || res.status === 502 || res.status === 504) throw new ApiCallError(message ?? 'This deployment has no lookup server', res.status)
   throw new ApiCallError(message ?? `Lookup failed (HTTP ${res.status})`, res.status)
 }
 
-export const apiPost = <T>(path: string, body: unknown) =>
-  call<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+export type TraceRequest = InferRequestType<typeof client.api.dns.trace.$post>['json']
+export type IpRequest = InferRequestType<typeof client.api.ip.$post>['json']
+
+/** The lookup server's routes. Each call checks that online lookups are on first. */
+export const api = {
+  status: () => call(() => client.api.status.$get()),
+  trace: (json: TraceRequest) => call(() => client.api.dns.trace.$post({ json })),
+  ip: (json: IpRequest) => call(() => client.api.ip.$post({ json })),
+}
+
+type StatusResponse = Awaited<ReturnType<typeof api.status>>
 
 export type ApiStatus = { state: 'off' } | { state: 'loading' } | { state: 'unavailable'; error: string } | { state: 'ready'; status: StatusResponse }
 
@@ -75,7 +94,7 @@ export function useApiStatus(): ApiStatus {
   useEffect(() => {
     if (!on) return
     let live = true
-    statusRequest ??= call<StatusResponse>('/api/status')
+    statusRequest ??= api.status()
     statusRequest.then(
       (status) => live && setResult({ state: 'ready', status }),
       (e: Error) => {

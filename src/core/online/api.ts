@@ -129,11 +129,6 @@ export interface TraceStep {
   purpose?: string
 }
 
-export interface TraceRequest {
-  name: string
-  type: DnsType
-}
-
 export interface TraceResponse {
   question: { name: string; type: DnsType }
   status: 'ok' | 'nxdomain' | 'nodata' | 'error'
@@ -148,11 +143,6 @@ export interface TraceResponse {
 }
 
 // --- IP ---
-
-export interface IpRequest {
-  ip: string
-  providers: ProviderId[]
-}
 
 export interface GeoResult {
   country?: { code: string; name: string }
