@@ -150,9 +150,11 @@
     },
     {
       "label": "release",
-      "detail": "Tag the next version on origin/main and push the tag; CI publishes the image and a GitHub release",
+      "detail": "Show the next version and its commits, confirm, then tag origin/main and push the tag; CI publishes the images and a GitHub release",
       "type": "shell",
       "command": "node scripts/release.mjs ${input:bump}",
+      // Asks for confirmation in the terminal, so give it focus.
+      "presentation": { "focus": true, "panel": "dedicated", "clear": true },
       "problemMatcher": []
     }
   ],

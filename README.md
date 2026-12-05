@@ -107,8 +107,10 @@ database is refreshed monthly.
 | tag `v1.2.3`   | `1.2.3`, `1.2`, `latest`, `sha-<short>`, plus a GitHub release   |
 
 To release, run the VS Code task **release** (or
-`node scripts/release.mjs patch|minor|major`). It tags origin/main with the
-next version and pushes only the tag; the version in package.json is not used.
+`node scripts/release.mjs patch|minor|major`). It shows the next version, the
+commits since the last release and whether CI passed on origin/main, and asks
+for confirmation. Only then does it tag origin/main and push the tag; the
+version in package.json is not used. `--yes` skips the question.
 
 `main` is protected: changes land through pull requests only, squash merged,
 after both CI checks pass. No force pushes, no bypass.
