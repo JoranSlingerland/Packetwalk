@@ -5,7 +5,7 @@
 import type { CloudMatch } from '../cloud/match'
 import type { CloudId, RangeFeed } from '../cloud/feeds'
 
-export type ProviderId = 'dns' | 'geo' | 'cloud' | 'rdap' | 'ptr' | 'dnsbl' | 'abuseipdb'
+export type ProviderId = 'dns' | 'geo' | 'cloud' | 'rdap' | 'ptr' | 'dnsbl' | 'abuseipdb' | 'tls'
 
 export interface ProviderInfo {
   id: ProviderId
@@ -62,6 +62,12 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     sends: "The IP address, with this server's API key",
     to: 'api.abuseipdb.com',
   },
+  tls: {
+    id: 'tls',
+    name: 'Live certificate',
+    sends: 'A TLS handshake to the host and port you enter (with the host name as SNI), after a DNS lookup of the name; no HTTP request is made',
+    to: 'That host, plus the name servers needed to find its address',
+  },
 }
 
 /** The lookups the IP endpoint can run, in display order. */
@@ -93,7 +99,7 @@ export interface CallRecord {
   host: string
   /** Name of the host when known, e.g. a.root-servers.net. */
   hostName?: string
-  protocol: 'dns-udp' | 'dns-tcp' | 'https' | 'local'
+  protocol: 'dns-udp' | 'dns-tcp' | 'https' | 'tls' | 'local'
   /** Exactly what was sent, e.g. "www.example.com A" or "8.8.8.8". */
   sent: string
   ok: boolean
@@ -232,4 +238,28 @@ export interface IpResponse {
 
 export interface ApiError {
   error: string
+}
+
+// --- TLS ---
+
+export interface TlsResponse {
+  host: string
+  port: number
+  /** The address connected to. */
+  address?: string
+  status: 'ok' | 'error'
+  error?: string
+  /** E.g. TLSv1.3. */
+  protocol?: string
+  cipher?: string
+  /** The application protocol agreed, e.g. h2. */
+  alpn?: string
+  /** Whether the lookup server's own trust store (Node's Mozilla list) accepts the chain for this host. */
+  trusted?: boolean
+  /** Why not, e.g. CERT_HAS_EXPIRED or ERR_TLS_CERT_ALTNAME_INVALID. */
+  trustError?: string
+  /** The certificates, leaf first, as PEM. */
+  chain: string[]
+  ms: number
+  calls: CallRecord[]
 }

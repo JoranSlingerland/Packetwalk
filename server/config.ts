@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { IP_PROVIDERS, type ProviderId } from '../src/core/online/api'
 
-const PROVIDER_IDS: ProviderId[] = ['dns', ...IP_PROVIDERS]
+const PROVIDER_IDS: ProviderId[] = ['dns', ...IP_PROVIDERS, 'tls']
 
 // Compose passes unset variables as empty strings; treat those as unset.
 const optional = <T extends z.ZodType>(schema: T) => z.preprocess((v) => (v === '' ? undefined : v), schema)

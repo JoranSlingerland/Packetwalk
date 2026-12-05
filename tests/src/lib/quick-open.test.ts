@@ -45,6 +45,21 @@ describe('quickActions', () => {
   })
 
   it('offers DNS record types for a host name', () => {
-    expect(quickActions('example.com').map((x) => x.params?.type ?? 'A')).toEqual(['A', 'AAAA', 'MX'])
+    expect(
+      quickActions('example.com')
+        .filter((x) => x.slug === 'dns')
+        .map((x) => x.params?.type ?? 'A'),
+    ).toEqual(['A', 'AAAA', 'MX'])
+  })
+
+  it('sends pasted PEM to the certificate decoder without putting it in the URL', () => {
+    const pem = ['-----BEGIN CERTIFICATE-----', 'MIIB', '-----END CERTIFICATE-----'].join('\n')
+    expect(quickOpen(pem)).toMatchObject({ slug: 'certificates', state: { text: pem } })
+    expect(quickOpen(pem)?.params).toBeUndefined()
+    expect(quickActions('www.example.com').at(-1)).toMatchObject({
+      slug: 'certificates',
+      params: { mode: 'site', host: 'www.example.com', run: '1' },
+      online: true,
+    })
   })
 })

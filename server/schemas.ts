@@ -38,3 +38,22 @@ export const ipRequest = z.object({
   }),
   providers: z.array(z.string(), { error: 'Expected a list of providers' }).transform((list) => IP_PROVIDERS.filter((p) => list.includes(p))),
 })
+
+/** A host name or public address, and a TCP port. */
+export const tlsRequest = z.object({
+  host: z.string({ error: 'Expected a host name or address' }).transform((raw, ctx) => {
+    const addr = tryParseIp(raw.trim().replace(/^\[|\]$/g, ''))
+    if (addr) {
+      if (classifyIp(addr).category === 'public') return formatIp(addr)
+      ctx.issues.push({ code: 'custom', message: 'Only public addresses can be checked from the internet', input: raw })
+      return z.NEVER
+    }
+    const name = normalizeName(raw)
+    if (name.length === 0 || name.length > 253 || !name.includes('.') || name.split('.').some((l) => !LABEL.test(l))) {
+      ctx.issues.push({ code: 'custom', message: 'Expected a host name like www.example.com, or a public address', input: raw })
+      return z.NEVER
+    }
+    return name
+  }),
+  port: z.number({ error: 'Expected a port number' }).int('Expected a port number').min(1, 'Ports run from 1 to 65535').max(65535, 'Ports run from 1 to 65535'),
+})

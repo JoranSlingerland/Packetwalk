@@ -73,12 +73,14 @@ async function call<R extends ClientResponse<unknown>>(send: () => Promise<R>): 
 
 export type TraceRequest = InferRequestType<typeof client.api.dns.trace.$post>['json']
 export type IpRequest = InferRequestType<typeof client.api.ip.$post>['json']
+export type TlsRequest = InferRequestType<typeof client.api.tls.$post>['json']
 
 /** The lookup server's routes. Each call checks that online lookups are on first. */
 export const api = {
   status: () => call(() => client.api.status.$get()),
   trace: (json: TraceRequest) => call(() => client.api.dns.trace.$post({ json })),
   ip: (json: IpRequest) => call(() => client.api.ip.$post({ json })),
+  tls: (json: TlsRequest) => call(() => client.api.tls.$post({ json })),
 }
 
 type StatusResponse = Awaited<ReturnType<typeof api.status>>

@@ -30,7 +30,7 @@ const DNS_BACKED: ProviderId[] = ['dns', 'ptr', 'dnsbl']
 
 export function providerStatus(config: Pick<Config, 'disabled' | 'abuseIpdbKey'>, { geo, cloud, cache }: StatusSources): StatusResponse {
   const off = (id: ProviderId, reason: string): ProviderStatus => ({ id, enabled: false, reason })
-  const providers = (['dns', ...IP_PROVIDERS] as ProviderId[]).map((id) => {
+  const providers = (['dns', ...IP_PROVIDERS, 'tls'] as ProviderId[]).map((id) => {
     if (config.disabled.has(id)) return off(id, 'Turned off on this server')
     if (id === 'geo') return geo.status()
     if (id === 'abuseipdb' && !config.abuseIpdbKey) return off(id, 'No ABUSEIPDB_API_KEY set on the server')
