@@ -1,22 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { InputError } from '../../../server/dns/trace'
 import { RateLimiter } from '../../../server/rate-limit'
-import { parseIpRequest } from '../../../server/ip/lookup'
 import { parseRdap } from '../../../server/ip/rdap'
-
-describe('parseIpRequest', () => {
-  it('accepts public addresses and keeps only known providers, in display order', () => {
-    expect(parseIpRequest(' 8.8.8.8 ', ['rdap', 'geo', 'bogus'])).toEqual({ ip: '8.8.8.8', providers: ['geo', 'rdap'] })
-    expect(parseIpRequest('2001:4860:4860:0:0:0:0:8888', []).ip).toBe('2001:4860:4860::8888')
-  })
-
-  it('refuses private, special and malformed input', () => {
-    for (const ip of ['10.0.0.1', '192.168.1.1', '100.64.0.1', '127.0.0.1', '169.254.169.254', '168.63.129.16', '2001:db8::1', 'fe80::1', 'nope', 42]) {
-      expect(() => parseIpRequest(ip, ['geo'])).toThrow(InputError)
-    }
-    expect(() => parseIpRequest('8.8.8.8', 'geo')).toThrow(/list of providers/)
-  })
-})
 
 describe('parseRdap', () => {
   it('reads the network, registrant and nested abuse contact', () => {

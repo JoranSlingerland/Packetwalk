@@ -1,8 +1,8 @@
-import { classifyIp, formatIp, toReverseDns, tryParseIp } from '../../src/core/ip'
+import { toReverseDns, tryParseIp } from '../../src/core/ip'
 import { IP_PROVIDERS, type CallRecord, type IpResponse, type ProviderId, type ProviderResult } from '../../src/core/online/api'
 import type { DelegationCache } from '../dns/resolver'
 import { Resolver } from '../dns/resolver'
-import { InputError, stepsToCalls } from '../dns/trace'
+import { stepsToCalls } from '../dns/trace'
 import type { DnsTransport } from '../dns/transport'
 import { abuseIpdbLookup } from './abuseipdb'
 import type { CloudRanges } from './cloud'
@@ -27,15 +27,6 @@ async function settle<T>(fn: () => Promise<T> | T): Promise<ProviderResult<T>> {
   } catch (e) {
     return { ok: false, error: (e as Error).message }
   }
-}
-
-export function parseIpRequest(rawIp: unknown, rawProviders: unknown): { ip: string; providers: ProviderId[] } {
-  const addr = typeof rawIp === 'string' ? tryParseIp(rawIp.trim()) : undefined
-  if (!addr) throw new InputError('Expected an IPv4 or IPv6 address')
-  if (classifyIp(addr).category !== 'public') throw new InputError('Only public addresses can be looked up online')
-  if (!Array.isArray(rawProviders)) throw new InputError('Expected a list of providers')
-  const providers = IP_PROVIDERS.filter((p) => rawProviders.includes(p))
-  return { ip: formatIp(addr), providers }
 }
 
 /** Runs only the providers the user ticked and the server has enabled. */
