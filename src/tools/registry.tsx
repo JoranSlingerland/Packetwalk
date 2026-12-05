@@ -116,7 +116,14 @@ export const tools: ToolDef[] = [
   },
 
   // v2: Azure planning
-  { slug: 'vnet-planner', title: 'VNet planner', group: 'Azure planning', release: 2, description: 'Lay out an address space, place subnets, see gaps.' },
+  {
+    slug: 'vnet-planner',
+    title: 'VNet planner',
+    group: 'Azure planning',
+    release: 2,
+    description: 'Lay out an address space, place subnets, see gaps.',
+    component: lazy(() => import('./vnet/VnetPlanner')),
+  },
   { slug: 'hub-spoke', title: 'Hub-and-spoke designer', group: 'Azure planning', release: 2, description: 'Carve a hub and N spokes from one supernet.' },
   { slug: 'sizing', title: 'Workload sizing', group: 'Azure planning', release: 2, description: 'Subnet size for AKS and other delegated subnets.' },
   {
