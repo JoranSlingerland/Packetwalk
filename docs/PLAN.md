@@ -41,6 +41,22 @@ Everyday tools that need no import. They all share one IP engine (IPv4 and IPv6)
 
 What is this IP? also gets opt-in online lookups for public addresses: location and ASN (local DB-IP database), cloud provider ranges (which Azure service tag, AWS service and region, or Google Cloud region holds the address), reverse DNS, RDAP registration, DNSBL listings and AbuseIPDB. For cloud ranges the lookup server downloads the providers' public lists, caches them for a few hours and checks the address itself; the address never goes to the providers.
 
+## Extra tools track
+
+Everyday network tools beside the Azure releases, each its own PR. Packetwalk is not public for now, but the server-side ones are still built as if it were: opt-in, public targets only, every outside call shown, strict rate limits.
+
+| Tool              | Where it runs                                  | What it does                                                                                                                                                                                                                           |
+| ----------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What is my IP     | Lookup server (`GET /api/whoami`)              | A "My IP" button on What is this IP? (and "my ip" in the command palette) fills in the address the server sees, then runs the lookups on it. One address only: the browser connects over IPv4 or IPv6, not both                        |
+| Certificate tools | Browser, plus the lookup server for live sites | Decode a PEM or DER certificate, chain or CSR; fingerprints; check a private key matches (the key never leaves the page). Read the certificate chain a public site serves on any port, with expiry, name match, TLS version and cipher |
+| Port checker      | Lookup server                                  | TCP connect from the server to a public address: open, closed or filtered. Few ports per check and a strict rate limit, so it can't work as a scanner. TCP only: UDP gives no reliable answer                                          |
+
+Dropped for now, because they can't do what a user would expect:
+
+- **DNS propagation check:** one server can't see the answers resolvers give in other countries; anycast resolvers answer from the node nearest the server.
+- **Trace route:** it would show the path from the Packetwalk server, not from the user.
+- **Both IPv4 and IPv6 in What is my IP:** needs two extra host names with only an A or only an AAAA record. Maybe later.
+
 ## Scope B: Azure planning
 
 Design help that needs no import. Azure's subnet rules (reserved IPs, minimum and maximum sizes, special-subnet sizes) are checked against current Microsoft docs when building and kept in one rules file with a "last checked" date.

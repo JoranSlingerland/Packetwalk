@@ -77,6 +77,7 @@ export type IpRequest = InferRequestType<typeof client.api.ip.$post>['json']
 /** The lookup server's routes. Each call checks that online lookups are on first. */
 export const api = {
   status: () => call(() => client.api.status.$get()),
+  whoami: () => call(() => client.api.whoami.$get()),
   trace: (json: TraceRequest) => call(() => client.api.dns.trace.$post({ json })),
   ip: (json: IpRequest) => call(() => client.api.ip.$post({ json })),
 }

@@ -47,4 +47,10 @@ describe('quickActions', () => {
   it('offers DNS record types for a host name', () => {
     expect(quickActions('example.com').map((x) => x.params?.type ?? 'A')).toEqual(['A', 'AAAA', 'MX'])
   })
+
+  it('offers "what is my IP" as an online action', () => {
+    for (const q of ['my ip', "what's my ip", 'What is my IP?', 'myip', 'whoami'])
+      expect(quickOpen(q)).toMatchObject({ slug: 'what-is', params: { me: '1' }, online: true })
+    expect(quickOpen('my ipad')?.params?.me).toBeUndefined()
+  })
 })

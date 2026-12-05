@@ -19,6 +19,17 @@ export interface AppOptions {
   rateLimitPerMinute: number
 }
 
+/** The caller's address: nginx sets X-Real-IP; without it (local dev) the socket address. IPv4-mapped IPv6 becomes plain IPv4. */
+export function clientAddress(c: Context<Env>): string | undefined {
+  const raw = c.req.header('x-real-ip') ?? c.env?.incoming?.socket.remoteAddress
+  return (
+    raw
+      ?.trim()
+      .replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/i, '')
+      .replace(/%.*$/, '') || undefined
+  )
+}
+
 const error = <S extends ContentfulStatusCode>(c: Context, status: S, message: string) => c.json({ error: message } satisfies ApiError, status)
 
 /** Validates a JSON body; the first problem becomes the error message. */
@@ -36,8 +47,7 @@ export function createApp(services: Services, options: AppOptions) {
   const limiter = new RateLimiter(options.rateLimitPerMinute, 60_000)
 
   const rateLimit: MiddlewareHandler<Env> = async (c, next) => {
-    // nginx sets X-Real-IP; without it (local dev) use the socket address.
-    const client = c.req.header('x-real-ip') ?? c.env?.incoming?.socket.remoteAddress ?? 'unknown'
+    const client = clientAddress(c) ?? 'unknown'
     const wait = limiter.take(client)
     if (wait > 0) {
       c.header('Retry-After', String(wait))
@@ -64,6 +74,12 @@ export function createApp(services: Services, options: AppOptions) {
     })
     .get('/api/health', (c) => c.json({ ok: true }))
     .get('/api/status', (c) => c.json(services.status(), 200))
+    // The address this request came from. Nothing is contacted and nothing is logged, so it
+    // doesn't count against the lookup rate limit.
+    .get('/api/whoami', (c) => {
+      const ip = clientAddress(c)
+      return ip ? c.json({ ip }, 200) : error(c, 500, 'Could not tell your address')
+    })
     .post('/api/dns/trace', rateLimit, ifEnabled('dns'), smallBody, json(traceRequest), async (c) => {
       const q = c.req.valid('json')
       return c.json(await trace(services.transport, q.name, q.type), 200)

@@ -113,4 +113,13 @@ describe('lookup server routes', () => {
     expect(log).toHaveBeenCalledWith('request failed:', 'disk on fire')
     log.mockRestore()
   })
+
+  it('tells the caller their own address', async () => {
+    const a = app()
+    const me = async (realIp: string) => (await (await a.request('/api/whoami', { headers: { 'X-Real-IP': realIp } })).json()) as { ip: string }
+    expect(await me('203.0.113.7')).toEqual({ ip: '203.0.113.7' })
+    expect(await me('::ffff:198.51.100.2')).toEqual({ ip: '198.51.100.2' })
+    expect(await me('2001:db8::1')).toEqual({ ip: '2001:db8::1' })
+    expect((await a.request('/api/whoami')).status).toBe(500) // no header and no socket in tests
+  })
 })
