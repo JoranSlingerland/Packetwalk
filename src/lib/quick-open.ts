@@ -12,6 +12,8 @@ export interface QuickOpen {
   online?: boolean
 }
 
+const MY_IP = /^(what('?s| is)\s+)?my\s*ip\??$|^whoami$/i
+
 export const HOST = /^(?=.{1,253}$)([a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\.?$/i
 
 /**
@@ -22,6 +24,8 @@ export const HOST = /^(?=.{1,253}$)([a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9])?\.)+[a-z
 export function quickActions(raw: string): QuickOpen[] {
   const text = raw.trim()
   if (!text) return []
+  if (MY_IP.test(text))
+    return [{ slug: 'what-is', params: { me: '1' }, label: 'What is my IP? Ask the lookup server which address you come from', online: true }]
   const port = parsePortQuery(text)
   if (port !== undefined) {
     const services = findPorts(text, 3)

@@ -1,6 +1,8 @@
-import type { FormEvent } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { Tip } from '@/components/ui/tooltip'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -9,7 +11,7 @@ import { classifyIp, formatIp, parseIp, SPECIAL_RANGES, type IpCategory, type Sp
 import { AZURE_RULES_SOURCES } from '@/core/azure/subnet-rules'
 import { useRunRequest, useUrlState } from '@/lib/use-url-state'
 import { HOST } from '@/lib/quick-open'
-import { useOnlineLookups } from '@/lib/online'
+import { api, useOnlineLookups } from '@/lib/online'
 import { OnlineIpLookup } from './OnlineIpLookup'
 
 const CATEGORY_TEXT: Record<IpCategory, string> = {
@@ -67,6 +69,8 @@ export default function WhatIsThisIp() {
   const [input, setInput] = useUrlState('ip', '168.63.129.16')
   const [run, requestRun, clearRun] = useRunRequest('lookup')
   const online = useOnlineLookups()
+  const [meRequest] = useRunRequest('me')
+  const [me, setMe] = useState<{ busy?: boolean; ip?: string; error?: string }>({})
   let error: string | undefined
   let result: ReturnType<typeof classifyIp> | undefined
   let formatted = ''
@@ -80,6 +84,34 @@ export default function WhatIsThisIp() {
 
   const isPublic = result?.category === 'public'
   const host = !result && HOST.test(input.trim()) ? input.trim().replace(/\.$/, '') : undefined
+  // Asks the lookup server which address this browser comes from, then runs the lookups on it.
+  const findMe = async () => {
+    setMe({ busy: true })
+    try {
+      const { ip } = await api.whoami()
+      setMe({ ip })
+      setInput(ip)
+      if (classifyIp(parseIp(ip)).category === 'public') requestRun()
+      else clearRun()
+    } catch (e) {
+      setMe({ error: (e as Error).message })
+    }
+  }
+  // From the command palette (?me=1); with lookups off, the page says how to turn them on instead.
+  // Once per request, also when React runs the effect twice in development.
+  const handledMe = useRef<string>(undefined)
+  const onMeRequest = useEffectEvent(() => {
+    if (!online || handledMe.current === meRequest) return
+    handledMe.current = meRequest
+    void findMe()
+  })
+  useEffect(() => {
+    // Asking the lookup server is the outside effect; its state updates follow from it.
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (meRequest) onMeRequest()
+  }, [meRequest])
+  const meOff = !!meRequest && !online
+
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (isPublic && online) requestRun()
@@ -92,19 +124,44 @@ export default function WhatIsThisIp() {
     >
       <form onSubmit={submit} className="max-w-md space-y-2">
         <Label htmlFor="ip">IPv4 or IPv6 address</Label>
-        <Input
-          id="ip"
-          className="font-mono"
-          value={input}
-          onChange={(e) => {
-            setInput(e.target.value)
-            clearRun()
-          }}
-          aria-invalid={!!error && !host}
-          aria-describedby="ip-hint"
-          spellCheck={false}
-          autoCapitalize="off"
-        />
+        <div className="flex gap-2">
+          <Input
+            id="ip"
+            className="font-mono"
+            value={input}
+            onChange={(e) => {
+              setInput(e.target.value)
+              setMe({})
+              clearRun()
+            }}
+            aria-invalid={!!error && !host}
+            aria-describedby="ip-hint"
+            spellCheck={false}
+            autoCapitalize="off"
+          />
+          <Tip
+            content={
+              online
+                ? 'Asks the lookup server which address your request comes from: your public address, or your VPN or proxy. Nothing else is contacted.'
+                : 'Needs the lookup server: turn on online lookups (bottom left) first.'
+            }
+          >
+            {/* A span keeps the hint working while the button is disabled. */}
+            <span className="shrink-0">
+              <Button type="button" variant="outline" onClick={() => void findMe()} disabled={!online || me.busy}>
+                {me.busy ? 'Asking…' : 'My IP'}
+              </Button>
+            </span>
+          </Tip>
+        </div>
+        {me.error && <ErrorText>{me.error}</ErrorText>}
+        {meOff && <ErrorText>Turn on online lookups (bottom left), then press My IP: the lookup server tells you which address you come from.</ErrorText>}
+        {me.ip && me.ip === input && (
+          <p className="text-sm">
+            This is the address the lookup server sees you coming from
+            {result && !isPublic && ': not a public address, so you probably reach the server over a local network or VPN'}.
+          </p>
+        )}
         {host ? (
           <p className="text-sm">
             That's a host name.{' '}

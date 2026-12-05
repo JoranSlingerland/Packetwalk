@@ -21,15 +21,12 @@ export function useUrlState(key: string, fallback: string): [string, (value: str
   }
   const update = (next: string) => {
     setValue(next)
-    setParams(
-      (prev) => {
-        const p = new URLSearchParams(prev)
-        if (next === fallback) p.delete(key)
-        else p.set(key, next)
-        return p
-      },
-      { replace: true },
-    )
+    // From the address bar as it is now, not as it was when this render ran: an update that
+    // lands after an await would otherwise put back parameters removed in the meantime.
+    const p = new URLSearchParams(window.location.search)
+    if (next === fallback) p.delete(key)
+    else p.set(key, next)
+    setParams(p, { replace: true })
   }
   return [value, update]
 }
