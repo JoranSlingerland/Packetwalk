@@ -13,7 +13,7 @@ import {
 } from '../../src/core/cloud/feeds'
 import { CloudRangeIndex } from '../../src/core/cloud/match'
 import type { IpAddress } from '../../src/core/ip'
-import type { CallRecord, CloudResult, CloudSource } from '../../src/core/online/api'
+import type { CallRecord, CloudResult, CloudSource, ProviderStatus } from '../../src/core/online/api'
 import { recordedFetch } from '../calls'
 
 // The providers publish their ranges as public files: Azure weekly, AWS and
@@ -88,7 +88,7 @@ export class CloudRanges {
   }
 
   /** A cloud's index: the cached copy while fresh, else a new download (falling back to the old copy if that fails). */
-  async get(cloud: CloudId, calls: CallRecord[]): Promise<{ index: CloudRangeIndex; error?: string; cached?: boolean }> {
+  async get(cloud: CloudId, calls: CallRecord[]): Promise<{ index: CloudRangeIndex; error?: string }> {
     const slot = this.slots.get(cloud) ?? { loadedAt: 0 }
     this.slots.set(cloud, slot)
     const now = this.now()
@@ -107,13 +107,13 @@ export class CloudRanges {
 
     if (slot.index && now - slot.loadedAt < this.ttlMs) {
       note(`Copy downloaded ${age(now - slot.loadedAt)} ago`)
-      return { index: slot.index, cached: true }
+      return { index: slot.index }
     }
     const recentlyFailed = slot.failedAt !== undefined && now - slot.failedAt < this.retryMs
     if (recentlyFailed && !slot.loading) {
       if (slot.index) {
         note(`Refresh failed ${age(now - slot.failedAt!)} ago; using the copy from ${age(now - slot.loadedAt)} ago`)
-        return { index: slot.index, error: `Couldn't refresh: ${slot.error}`, cached: true }
+        return { index: slot.index, error: `Couldn't refresh: ${slot.error}` }
       }
       note(`Download failed ${age(now - slot.failedAt!)} ago: ${slot.error}`, false)
       throw new Error(`Couldn't download the ${CLOUD_NAMES[cloud]} ranges: ${slot.error}`)
@@ -151,10 +151,20 @@ export class CloudRanges {
         return {
           index: slot.index,
           error: `Couldn't refresh: ${(e as Error).message}`,
-          cached: true,
         }
       throw new Error(`Couldn't download the ${CLOUD_NAMES[cloud]} ranges: ${(e as Error).message}`, { cause: e })
     }
+  }
+
+  /** What the server holds right now, for the status endpoint. Downloads nothing. */
+  status(): Pick<ProviderStatus, 'sources' | 'ttlHours'> {
+    const sources = CLOUD_IDS.flatMap((cloud): NonNullable<ProviderStatus['sources']> => {
+      const slot = this.slots.get(cloud)
+      if (!slot?.index) return slot?.error ? [{ name: CLOUD_NAMES[cloud], error: slot.error }] : []
+      const file = slot.index.file
+      return file.feeds.map((f) => ({ name: f.title, version: f.version, published: f.published, fetched: file.fetched, error: slot.error }))
+    })
+    return { sources, ttlHours: this.ttlMs / 3_600_000 }
   }
 
   /** Checks the address against every cloud; one cloud failing doesn't stop the others. */
@@ -162,13 +172,11 @@ export class CloudRanges {
     const results = await Promise.all(
       CLOUD_IDS.map(async (cloud) => {
         try {
-          const { index, error, cached } = await this.get(cloud, calls)
+          const { index, error } = await this.get(cloud, calls)
           const source: CloudSource = {
             cloud,
             feeds: index.file.feeds,
             fetched: index.file.fetched,
-            cached,
-            ttlHours: this.ttlMs / 3_600_000,
             error,
           }
           return { source, matches: index.match(addr) }

@@ -67,7 +67,8 @@ describe('CloudRanges', () => {
     expect(r.sources.map((s) => s.cloud)).toEqual(['azure', 'aws', 'google'])
     expect(state.downloads).toBe(3)
     expect(first.every((c) => c.protocol === 'https' && !c.cached)).toBe(true)
-    expect(r.sources.every((s) => !s.cached && s.ttlHours === 1000 / 3_600_000)).toBe(true)
+    expect(ranges.status()).toMatchObject({ ttlHours: 1000 / 3_600_000 })
+    expect(ranges.status().sources?.length).toBeGreaterThanOrEqual(3)
 
     now = 500
     const second: CallRecord[] = []
@@ -75,7 +76,7 @@ describe('CloudRanges', () => {
     expect(state.downloads).toBe(3)
     expect(second.map((c) => c.protocol)).toEqual(['local', 'local', 'local'])
     expect(second.every((c) => c.cached)).toBe(true)
-    expect(again.sources.every((s) => s.cached)).toBe(true)
+    expect(again.sources).toEqual(r.sources)
 
     now = 1500
     await ranges.lookup(parseIp('3.1.2.3'), [])

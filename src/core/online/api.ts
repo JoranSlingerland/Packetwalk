@@ -74,6 +74,12 @@ export interface ProviderStatus {
   reason?: string
   /** For a local database: its edition, e.g. "2026-12". */
   version?: string
+  /** Data the server holds for this lookup, with its version and when it was downloaded. */
+  sources?: { name: string; version?: string; published?: string; fetched?: string; error?: string }[]
+  /** How long the server keeps downloaded data before fetching it again. */
+  ttlHours?: number
+  /** Zones whose name servers the server remembers, so lookups can skip the root. */
+  cachedZones?: number
 }
 
 export interface StatusResponse {
@@ -197,10 +203,6 @@ export interface CloudSource {
   feeds: RangeFeed[]
   /** When the lookup server downloaded them, ISO 8601. */
   fetched?: string
-  /** Served from the server's cached copy rather than downloaded for this lookup. */
-  cached?: boolean
-  /** How long the server keeps a copy before downloading it again. */
-  ttlHours?: number
   /** Set when the list couldn't be loaded; the other clouds are still checked. */
   error?: string
 }

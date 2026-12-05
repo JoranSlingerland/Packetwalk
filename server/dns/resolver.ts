@@ -35,6 +35,11 @@ export class DelegationCache {
     this.map.set('', { zone: '', nsNames: ROOT_SERVERS.map((s) => s.name), servers: ROOT_SERVERS, expires: Infinity })
   }
 
+  /** Zones learnt from referrals (the root hints not counted). */
+  get size(): number {
+    return this.map.size - 1
+  }
+
   /** The deepest known delegation that covers name; the root at worst. */
   closest(name: string): Delegation {
     const now = Date.now()

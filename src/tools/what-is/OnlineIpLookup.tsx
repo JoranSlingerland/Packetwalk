@@ -8,7 +8,7 @@ import { ErrorText, FactList, Muted, Section } from '@/components/tool-page'
 import { CLOUD_NAMES, type CloudId, type RangeTag } from '@/core/cloud/feeds'
 import { IP_PROVIDERS, PROVIDERS, type CloudResult, type IpResponse, type ProviderId, type ProviderResult, type StatusResponse } from '@/core/online/api'
 import { api } from '@/lib/online'
-import { mapHref, timeAgo } from '@/lib/time'
+import { mapHref } from '@/lib/time'
 
 // Sites that look an address up themselves. Plain links: nothing is sent unless the user opens one.
 const ELSEWHERE: { name: string; url: (ip: string) => string }[] = [
@@ -95,15 +95,6 @@ function CloudMatches({ c }: { c: CloudResult }) {
                 {ext(f.url, f.title)} ({f.version}, published {f.published.slice(0, 10)})
               </span>
             ))}
-            {s.fetched && (
-              <>
-                {' '}
-                <Badge variant={s.cached ? 'secondary' : 'outline'} className="font-normal" title={new Date(s.fetched).toLocaleString()}>
-                  {s.cached ? `Cached copy, downloaded ${timeAgo(s.fetched)}` : 'Downloaded for this lookup'}
-                </Badge>
-                {s.ttlHours !== undefined && ` · the server keeps a copy for ${s.ttlHours} h`}
-              </>
-            )}
             {s.error && <span className="text-destructive"> {s.error}</span>}
           </li>
         ))}
