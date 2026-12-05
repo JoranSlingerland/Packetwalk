@@ -17,6 +17,7 @@ import {
   newSubnet,
   planFromParams,
   planToParams,
+  placeUnplaced,
   repack,
   toAzureCli,
   toBicep,
@@ -309,7 +310,11 @@ export default function VnetPlanner() {
             id="vnet-spaces"
             className="w-full font-mono sm:w-96"
             value={spaces}
-            onChange={(e) => setSpaces(e.target.value)}
+            onChange={(e) => {
+              setSpaces(e.target.value)
+              const placed = placeUnplaced({ ...plan, spaces: planFromParams({ name, spaces: e.target.value, subnets: '' }).spaces })
+              if (placed.subnets.some((x, i) => x.cidr !== plan.subnets[i]!.cidr)) setSubnets(placed.subnets)
+            }}
             placeholder="10.0.0.0/16, 10.1.0.0/24"
             spellCheck={false}
           />

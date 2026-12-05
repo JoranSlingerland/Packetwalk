@@ -20,6 +20,15 @@ export const AZURE_RULES_SOURCES = {
   routeServerQuickstart: 'https://learn.microsoft.com/en-us/azure/route-server/quickstart-create-route-server-portal',
   appGatewayInfrastructure: 'https://learn.microsoft.com/en-us/azure/application-gateway/configuration-infrastructure',
   dnsPrivateResolver: 'https://learn.microsoft.com/en-us/azure/dns/dns-private-resolver-overview',
+  aksIpPlanning: 'https://learn.microsoft.com/en-us/azure/aks/concepts-network-ip-address-planning',
+  aksOverlay: 'https://learn.microsoft.com/en-us/azure/aks/azure-cni-overlay',
+  aksDynamicIp: 'https://learn.microsoft.com/en-us/azure/aks/configure-azure-cni-dynamic-ip-allocation',
+  aksKubenet: 'https://learn.microsoft.com/en-us/azure/aks/configure-kubenet',
+  appServiceVnet: 'https://learn.microsoft.com/en-us/azure/app-service/overview-vnet-integration',
+  containerAppsVnet: 'https://learn.microsoft.com/en-us/azure/container-apps/custom-virtual-networks',
+  sqlMiSubnet: 'https://learn.microsoft.com/en-us/azure/azure-sql/managed-instance/vnet-subnet-determine-size',
+  postgresFlexNetworking: 'https://learn.microsoft.com/en-us/azure/postgresql/network/concepts-networking-private',
+  privateEndpointDns: 'https://learn.microsoft.com/en-us/azure/private-link/private-endpoint-dns',
 } as const
 
 /** "Azure reserves the first four addresses and the last address ... within each subnet." */
