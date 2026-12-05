@@ -13,7 +13,7 @@ import {
 } from '../../src/core/cloud/feeds'
 import { CloudRangeIndex } from '../../src/core/cloud/match'
 import type { IpAddress } from '../../src/core/ip'
-import type { CallRecord, CloudResult, CloudSource } from '../../src/core/online/api'
+import type { CallRecord, CloudResult, CloudSource, ProviderStatus } from '../../src/core/online/api'
 import { recordedFetch } from '../calls'
 
 // The providers publish their ranges as public files: Azure weekly, AWS and
@@ -92,7 +92,7 @@ export class CloudRanges {
     const slot = this.slots.get(cloud) ?? { loadedAt: 0 }
     this.slots.set(cloud, slot)
     const now = this.now()
-    const note = (detail: string, ok = true) =>
+    const note = (detail: string, ok = true, cached = ok) =>
       calls.push({
         provider: 'cloud',
         host: 'local',
@@ -102,6 +102,7 @@ export class CloudRanges {
         ok,
         ms: 0,
         detail,
+        cached,
       })
 
     if (slot.index && now - slot.loadedAt < this.ttlMs) {
@@ -119,7 +120,7 @@ export class CloudRanges {
     }
 
     if (slot.loading) {
-      note('Waiting for a download another lookup started')
+      note('Waiting for a download another lookup started', true, false)
     } else {
       slot.loading = this.load(cloud, calls).then(
         (file) => {
@@ -153,6 +154,17 @@ export class CloudRanges {
         }
       throw new Error(`Couldn't download the ${CLOUD_NAMES[cloud]} ranges: ${(e as Error).message}`, { cause: e })
     }
+  }
+
+  /** What the server holds right now, for the status endpoint. Downloads nothing. */
+  status(): Pick<ProviderStatus, 'sources' | 'ttlHours'> {
+    const sources = CLOUD_IDS.flatMap((cloud): NonNullable<ProviderStatus['sources']> => {
+      const slot = this.slots.get(cloud)
+      if (!slot?.index) return slot?.error ? [{ name: CLOUD_NAMES[cloud], error: slot.error }] : []
+      const file = slot.index.file
+      return file.feeds.map((f) => ({ name: f.title, version: f.version, published: f.published, fetched: file.fetched, error: slot.error }))
+    })
+    return { sources, ttlHours: this.ttlMs / 3_600_000 }
   }
 
   /** Checks the address against every cloud; one cloud failing doesn't stop the others. */

@@ -6,9 +6,9 @@ import { providerStatus, type Services } from '../../server/services'
 const geoOff = { status: () => ({ id: 'geo' as const, enabled: false, reason: 'No database' }) }
 
 function app({ disabled = [] as ProviderId[], rateLimitPerMinute = 30 } = {}) {
-  const status = providerStatus({ disabled: new Set(disabled), abuseIpdbKey: undefined }, geoOff)
+  const status = providerStatus({ disabled: new Set(disabled), abuseIpdbKey: undefined }, { geo: geoOff })
   const services = {
-    status,
+    status: () => status,
     enabled: new Set(status.providers.filter((p) => p.enabled).map((p) => p.id)),
   } as unknown as Services
   return createApp(services, { rateLimitPerMinute })
@@ -33,6 +33,18 @@ describe('lookup server routes', () => {
     expect(status.providers.find((p) => p.id === 'dns')?.enabled).toBe(true)
     expect(status.providers.find((p) => p.id === 'geo')).toMatchObject({ enabled: false, reason: 'No database' })
     expect(status.providers.find((p) => p.id === 'abuseipdb')).toMatchObject({ enabled: false, reason: 'No ABUSEIPDB_API_KEY set on the server' })
+  })
+
+  it('reports the data and caches behind each lookup', () => {
+    const cloud = { status: () => ({ sources: [{ name: 'AWS IP address ranges', version: '1', fetched: '2026-12-05T10:00:00Z' }], ttlHours: 6 }) }
+    const { providers } = providerStatus({ disabled: new Set(['rdap']), abuseIpdbKey: 'k' }, { geo: geoOff, cloud, cache: { size: 12 } })
+    const byId = Object.fromEntries(providers.map((p) => [p.id, p]))
+    expect(byId.cloud).toMatchObject({ enabled: true, ttlHours: 6, sources: [{ name: 'AWS IP address ranges' }] })
+    expect(byId.ptr).toMatchObject({ enabled: true, cachedZones: 12 })
+    expect(byId.dnsbl).toMatchObject({ enabled: true, cachedZones: 12 })
+    expect(byId.dns).toEqual({ id: 'dns', enabled: true })
+    expect(byId.rdap).toMatchObject({ enabled: false, reason: 'Turned off on this server' })
+    expect(byId.abuseipdb).toEqual({ id: 'abuseipdb', enabled: true })
   })
 
   it('runs an IP lookup with no providers without touching the network', async () => {
@@ -91,7 +103,7 @@ describe('lookup server routes', () => {
   it('hides internal errors and does not log the request', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     const services = {
-      get status(): never {
+      status: (): never => {
         throw new Error('disk on fire')
       },
     }

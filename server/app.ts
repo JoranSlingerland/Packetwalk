@@ -63,7 +63,7 @@ export function createApp(services: Services, options: AppOptions) {
       c.header('Cache-Control', 'no-store')
     })
     .get('/api/health', (c) => c.json({ ok: true }))
-    .get('/api/status', (c) => c.json(services.status, 200))
+    .get('/api/status', (c) => c.json(services.status(), 200))
     .post('/api/dns/trace', rateLimit, ifEnabled('dns'), smallBody, json(traceRequest), async (c) => {
       const q = c.req.valid('json')
       return c.json(await trace(services.transport, q.name, q.type), 200)

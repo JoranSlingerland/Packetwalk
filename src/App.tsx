@@ -160,7 +160,8 @@ function Layout() {
   useToolArrowKeys()
   return (
     <div className="min-h-svh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-svh border-r bg-sidebar lg:block">
+      {/* z-20: the sticky sidebar is its own stacking context, and the online-lookups panel must sit above the page. */}
+      <aside className="sticky top-0 z-20 hidden h-svh border-r bg-sidebar lg:block">
         <Sidebar />
       </aside>
       <MobileNav />

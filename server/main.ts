@@ -8,7 +8,10 @@ const services = await createServices(config)
 const app = createApp(services, { rateLimitPerMinute: config.rateLimitPerMinute })
 
 const server = serve({ fetch: app.fetch, port: config.port, serverOptions: { requestTimeout: 45_000 } }, () => {
-  const on = services.status.providers.map((p) => `${p.id}${p.enabled ? '' : ' (off)'}`).join(', ')
+  const on = services
+    .status()
+    .providers.map((p) => `${p.id}${p.enabled ? '' : ' (off)'}`)
+    .join(', ')
   console.log(`Packetwalk lookup server on :${config.port}; providers: ${on}`)
 })
 

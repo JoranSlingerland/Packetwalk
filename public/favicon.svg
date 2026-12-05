@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30">
+  <!-- The eight pins of an RJ45 plug in T568B order, as in src/components/brand.tsx.
+       Colours as attributes, not a <style> block, so the site CSP (style-src self) cannot block them. -->
+  <rect x="0.5" y="3" width="2.6" height="24" rx="0.6" fill="#c96512" opacity="0.5"/>
+  <rect x="4.25" y="3" width="2.6" height="24" rx="0.6" fill="#c96512"/>
+  <rect x="8" y="3" width="2.6" height="24" rx="0.6" fill="#23875a" opacity="0.5"/>
+  <rect x="11.75" y="3" width="2.6" height="24" rx="0.6" fill="#2f6fca"/>
+  <rect x="15.5" y="3" width="2.6" height="24" rx="0.6" fill="#2f6fca" opacity="0.5"/>
+  <rect x="19.25" y="3" width="2.6" height="24" rx="0.6" fill="#23875a"/>
+  <rect x="23" y="3" width="2.6" height="24" rx="0.6" fill="#8f5a33" opacity="0.5"/>
+  <rect x="26.75" y="3" width="2.6" height="24" rx="0.6" fill="#8f5a33"/>
+</svg>

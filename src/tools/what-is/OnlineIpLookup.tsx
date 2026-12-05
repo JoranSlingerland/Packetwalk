@@ -8,6 +8,7 @@ import { ErrorText, FactList, Muted, Section } from '@/components/tool-page'
 import { CLOUD_NAMES, type CloudId, type RangeTag } from '@/core/cloud/feeds'
 import { IP_PROVIDERS, PROVIDERS, type CloudResult, type IpResponse, type ProviderId, type ProviderResult, type StatusResponse } from '@/core/online/api'
 import { api } from '@/lib/online'
+import { mapHref } from '@/lib/time'
 
 // Sites that look an address up themselves. Plain links: nothing is sent unless the user opens one.
 const ELSEWHERE: { name: string; url: (ip: string) => string }[] = [
@@ -94,7 +95,6 @@ function CloudMatches({ c }: { c: CloudResult }) {
                 {ext(f.url, f.title)} ({f.version}, published {f.published.slice(0, 10)})
               </span>
             ))}
-            {s.fetched && `; server copy from ${new Date(s.fetched).toLocaleString()}`}
             {s.error && <span className="text-destructive"> {s.error}</span>}
           </li>
         ))}
@@ -114,7 +114,22 @@ function Results({ r }: { r: IpResponse }) {
                 ['Country', g.country ? `${g.country.name} (${g.country.code})` : '—'],
                 ['Region', g.region ?? '—'],
                 ['City', g.city ?? '—'],
-                ['Coordinates', g.location ? `${g.location.latitude}, ${g.location.longitude}` : '—'],
+                [
+                  'Coordinates',
+                  g.location ? (
+                    <a
+                      className="underline decoration-muted-foreground/50 underline-offset-2 hover:decoration-foreground"
+                      href={mapHref(g.location.latitude, g.location.longitude)}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      title="Open on OpenStreetMap (that site receives these coordinates)"
+                    >
+                      {g.location.latitude}, {g.location.longitude}
+                    </a>
+                  ) : (
+                    '—'
+                  ),
+                ],
                 ['Network', g.asn ? `AS${g.asn.number} ${g.asn.organization}` : '—'],
               ]}
             />
@@ -223,7 +238,7 @@ function Results({ r }: { r: IpResponse }) {
         )}
       </Result>
 
-      <CallLog calls={r.calls} open />
+      <CallLog calls={r.calls} />
     </div>
   )
 }
