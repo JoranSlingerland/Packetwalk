@@ -55,7 +55,11 @@ function itemsFor(query: string): Item[] {
   return [...actions, ...found, ...ports]
 }
 
-const isTyping = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))
+// The innermost target: an editor inside a shadow root (the Network planner's) shows only its host as e.target.
+const isTyping = (e: Event) => {
+  const el = e.composedPath()[0]
+  return el instanceof HTMLElement && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))
+}
 
 /**
  * Press / (or Ctrl+K) anywhere: type a tool's name, or paste an address,
@@ -85,7 +89,7 @@ export function CommandPalette() {
       input.current?.focus()
     }
     const onKey = (e: globalThis.KeyboardEvent) => {
-      const slash = e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping(e.target)
+      const slash = e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping(e)
       const ctrlK = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'
       if (!slash && !ctrlK) return
       e.preventDefault()
