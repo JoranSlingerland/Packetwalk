@@ -37,7 +37,7 @@ function NameInput({ value, label, onCommit }: { value: string; label: string; o
   return (
     <Input
       aria-label={label}
-      className="h-8 w-44 font-mono sm:w-56"
+      className="h-8 w-full font-mono md:w-56"
       value={draft ?? value}
       onFocus={() => setDraft(value)}
       onBlur={() => setDraft(undefined)}
@@ -86,11 +86,16 @@ function SubnetRow({ s, net, i, index, ctx }: { s: PlacedSubnet; net: PlacedNetw
 
   return (
     <tr
-      className={cn('border-b align-top last:border-b-0', active && 'bg-accent/60')}
+      className={cn(
+        'border-b align-top last:border-b-0',
+        // Phones: name and size, then address, usable and remove, then purpose.
+        'max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)_auto_auto] max-md:items-start max-md:gap-x-2 max-md:gap-y-1 max-md:py-2 max-md:[&>td]:p-0',
+        active && 'bg-accent/60',
+      )}
       onMouseEnter={() => ctx.setHoverLine(s.line)}
       onMouseLeave={() => ctx.setHoverLine(undefined)}
     >
-      <td className="py-1.5 pr-2 pl-1">
+      <td className="py-1.5 pr-2 pl-1 max-md:row-start-1">
         <button
           type="button"
           onClick={() => ctx.goToLine(s.line)}
@@ -100,11 +105,11 @@ function SubnetRow({ s, net, i, index, ctx }: { s: PlacedSubnet; net: PlacedNetw
           <span className={cn('block size-2.5 rounded-full', color)} />
         </button>
       </td>
-      <td className="py-1.5 pr-2">
+      <td className="py-1.5 pr-2 max-md:col-span-2 max-md:row-start-1">
         <NameInput value={s.name} label={`Name of ${s.name}`} onCommit={(name) => ctx.apply(editSubnet(ctx.text, doc, s.line, { name }))} />
         <IssueList issues={s.issues} className="mt-1 max-w-md" />
       </td>
-      <td className="py-1.5 pr-2">
+      <td className="py-1.5 pr-2 max-md:col-start-4 max-md:row-start-1">
         <NativeSelect
           aria-label={`Size of ${s.name}`}
           className="h-8"
@@ -120,7 +125,7 @@ function SubnetRow({ s, net, i, index, ctx }: { s: PlacedSubnet; net: PlacedNetw
           ))}
         </NativeSelect>
       </td>
-      <td className="py-1.5 pr-2 font-mono text-sm whitespace-nowrap">
+      <td className="py-1.5 pr-2 font-mono text-sm whitespace-nowrap max-md:col-start-2 max-md:row-start-2">
         <div className="flex h-8 items-center gap-1">
           <span className={cn(!s.cidr && 'text-muted-foreground')}>{s.cidr ? formatCidr(s.cidr) : 'not placed'}</span>
           {(s.cidr || !s.auto) && (
@@ -139,17 +144,20 @@ function SubnetRow({ s, net, i, index, ctx }: { s: PlacedSubnet; net: PlacedNetw
           )}
         </div>
       </td>
-      <td className="py-1.5 pr-2 text-right font-mono text-sm whitespace-nowrap">
+      <td className="py-1.5 pr-2 text-right font-mono text-sm whitespace-nowrap max-md:col-start-3 max-md:row-start-2">
         <div className="flex h-8 flex-col justify-center leading-tight">
-          <span>{s.usable !== undefined ? fmt(s.usable) : '—'}</span>
+          <span>
+            {s.usable !== undefined ? fmt(s.usable) : '—'}
+            <span className="font-sans text-xs text-muted-foreground md:hidden"> usable</span>
+          </span>
           {s.hosts !== undefined && <span className="text-xs text-muted-foreground">needs {fmt(s.hosts)}</span>}
         </div>
       </td>
       {azure && (
-        <td className="py-1.5 pr-2">
+        <td className="py-1.5 pr-2 max-md:col-span-3 max-md:col-start-2 max-md:row-start-3">
           <NativeSelect
             aria-label={`Purpose of ${s.name}`}
-            className="h-8 w-48"
+            className="h-8 w-full md:w-48"
             value={s.purpose}
             onChange={(e) => {
               const next = purposeById(e.target.value)
@@ -167,7 +175,7 @@ function SubnetRow({ s, net, i, index, ctx }: { s: PlacedSubnet; net: PlacedNetw
           {purpose.requiredName && <span className="sr-only">Named {purpose.requiredName}</span>}
         </td>
       )}
-      <td className="py-1.5 text-right">
+      <td className="py-1.5 text-right max-md:col-start-4 max-md:row-start-2">
         <Tip content="Remove this subnet">
           <Button
             type="button"
@@ -202,7 +210,7 @@ function AddRow({ net, index, ctx }: { net: PlacedNetwork; index: number; ctx: P
   return (
     <div className="flex flex-wrap items-center gap-2">
       <form
-        className="flex items-center gap-2"
+        className="flex min-w-0 flex-wrap items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault()
           add({ name: name.trim().replace(/\s+/g, '-') || freeName(ctx.layout, index, azure ? 'snet' : 'subnet'), prefix })
@@ -211,7 +219,7 @@ function AddRow({ net, index, ctx }: { net: PlacedNetwork; index: number; ctx: P
       >
         <Input
           aria-label={`New subnet name in ${net.name}`}
-          className="h-8 w-40 font-mono"
+          className="h-8 w-32 font-mono sm:w-40"
           placeholder={freeName(ctx.layout, index, azure ? 'snet' : 'subnet')}
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -285,6 +293,7 @@ function SpaceBar({ space, net, ctx }: { space: Cidr; net: PlacedNetwork; ctx: P
                 error: s.issues.some((x) => x.severity === 'error'),
                 active: ctx.activeLine === s.line,
                 onHover: (on: boolean) => ctx.setHoverLine(on ? s.line : undefined),
+                onSelect: () => ctx.goToLine(s.line),
               },
             ]
           : [],
@@ -356,9 +365,9 @@ export function NetworkCard({ net, index, ctx }: { net: PlacedNetwork; index: nu
       )}
 
       {net.subnets.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-muted-foreground">
+        <div className="relative overflow-x-auto">
+          <table className="w-full text-sm max-md:block">
+            <thead className="text-left text-xs text-muted-foreground max-md:sr-only">
               <tr className="border-b">
                 <th className="w-5 py-1.5 font-normal">
                   <span className="sr-only">Line</span>
@@ -373,7 +382,7 @@ export function NetworkCard({ net, index, ctx }: { net: PlacedNetwork; index: nu
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-md:block">
               {net.subnets.map((s, i) => (
                 <SubnetRow key={s.line} s={s} net={net} i={i} index={index} ctx={ctx} />
               ))}

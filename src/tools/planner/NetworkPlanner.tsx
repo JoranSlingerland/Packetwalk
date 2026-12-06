@@ -72,6 +72,7 @@ function SupernetMap({ ctx }: { ctx: PlannerContext }) {
         error: n.issues.some((i) => i.severity === 'error'),
         active: ctx.activeLine === n.line,
         onHover: (on: boolean) => ctx.setHoverLine(on ? n.line : undefined),
+        onSelect: () => ctx.goToLine(n.line),
       })),
     ),
     ...layout.avoid
@@ -345,9 +346,9 @@ export default function NetworkPlanner() {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(20rem,28rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(24rem,32rem)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(20rem,28rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(24rem,32rem)_minmax(0,1fr)]">
         <div className="space-y-2 lg:sticky lg:top-6 lg:self-start">
-          <div className="h-[min(34rem,70svh)] lg:h-[calc(100svh-16rem)]">
+          <div className="h-[min(22rem,55svh)] lg:h-[calc(100svh-16rem)]">
             <PlanEditor ref={editor} value={text} onChange={setText} issues={layout.allIssues} onCursorLine={setCursorLine} linkedLine={hoverLine} />
           </div>
           <SyntaxHelp />
