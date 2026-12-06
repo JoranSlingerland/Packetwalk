@@ -36,14 +36,6 @@ export const tools: ToolDef[] = [
     component: lazy(() => import('./planner/NetworkPlanner')),
   },
   {
-    slug: 'network-planner',
-    title: 'Network planner',
-    group: 'Basics',
-    release: 2,
-    description: 'Plan networks and subnets as text or with controls: host counts, supernets, hub and spokes, Azure rules.',
-    component: lazy(() => import('./planner/NetworkPlanner')),
-  },
-  {
     slug: 'summarize',
     title: 'Summarize and set operations',
     group: 'Basics',
