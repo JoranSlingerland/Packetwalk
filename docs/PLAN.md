@@ -29,7 +29,7 @@ Everyday tools that need no import. They all share one IP engine (IPv4 and IPv6)
 | Tool                         | What it does                                                                                                  |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Subnet calculator            | Network, broadcast, usable range, mask, wildcard, host count; Azure-usable count (minus 5 reserved) beside it |
-| Subnetting and VLSM          | Split a prefix into N equal subnets, or by required host counts, largest first                                |
+| Subnetting and VLSM          | Split a prefix into N equal subnets, or by required host counts; merging into the Network planner (below)     |
 | Summarize and set operations | Merge a list into the fewest CIDRs, range to CIDRs, subtract to find free space                               |
 | Contains and overlap         | Is an IP in a range; which prefixes in a list overlap                                                         |
 | Converters                   | Mask, CIDR and wildcard; binary view; IPv6 expand and compress                                                |
@@ -68,6 +68,19 @@ Done: released and running on Coolify (v1.3.0). Design help that needs no import
 | Workload sizing         | Built: AKS (Overlay, Azure CNI, dynamic pod IPs, kubenet), App Service, Container Apps, SQL MI and PostgreSQL subnet sizes from Microsoft’s rules; opens in the planner         |
 | Private endpoint helper | Built: 92 services from Microsoft’s private endpoint DNS table; pick services to get the zones, on-prem forwarders and CLI                                                      |
 | Service tag lookup      | Pull Microsoft's public service-tag JSON (or load it by hand); which tags contain an IP (done: What is this IP?, with AWS and Google too), which prefixes a tag holds           |
+
+### Network planner (in progress)
+
+Subnetting and VLSM, the VNet planner and the hub-and-spoke designer do the same job at different depths: supernet, then networks, then subnets. They merge into one **Network planner** under Basics, with feature parity, and the three old tools go (their old links are not redirected).
+
+- **Plan text plus GUI.** A code editor on the left holds the plan as text; the address maps and editable rows sit on the right. Both edit the same text, so typing and clicking mix freely. The text is the share link (`?plan=`), readable and editable by hand.
+- **Plan text.** `supernet 10.20.0.0/16`, `avoid 10.0.0.0/16 …`, network lines (`hub|spoke|vnet name 10.0.0.0/16` or `/22` from the supernet, or a bare prefix), then subnet lines: `name 120` (hosts), `name /26` (size) or `name 10.0.1.0/26` (pinned), with an optional purpose (`dns-inbound`). `split into 4` or `split into /26` covers the equal split. `#` comments.
+- **Pin as you go.** Written addresses stay put; lines with only a size or host count are placed in line order, so adding a line never moves the ones above it. Subnets added from the GUI are written with their address. Pin all writes every address; Repack packs largest first.
+- **Generic | Azure.** Generic: classic network and broadcast, IPv4 and IPv6, list export. Azure: five reserved, special-subnet rules (the VNet planner's checks, unchanged), Bicep and CLI with hub-spoke peerings.
+- **Show features when the plan needs them**, not behind toggles: the supernet map and peerings appear with a supernet or more than one network; purposes and rule notes with Azure on.
+- **The zoom map.** Each VNet's slice of the supernet bar joins its own full-width bar below; the cursor's line in the editor lights up its block and row, and the other way round.
+
+PRs: (1) core in `src/core/plan`: parser, layout, edits, exports, parity tests against the three old tools; (2) the page for one network, with the code editor; (3) hub and spokes on the same page, old tools removed, Workload sizing and quick-open pointed at the planner; (4) polish.
 
 ## Scope C: Azure analysis from imports
 
