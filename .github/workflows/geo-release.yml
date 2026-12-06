@@ -1,0 +1,83 @@
+name: Geo data release
+
+# DB-IP publishes a new Lite edition at the start of each month. Once it is
+# out, re-release the latest version's code as a patch release, so the
+# lookup server image on :latest carries the new geo data. Only data changes:
+# the new tag points at the same commit as the latest release, so nothing
+# unreleased on main ships with it.
+#
+# Runs on the 3rd and again on the 10th in case the edition was late; a run
+# that finds the latest release already has this month's data does nothing.
+
+on:
+  schedule:
+    - cron: '0 6 3,10 * *'
+  workflow_dispatch:
+
+concurrency:
+  group: geo-release
+
+permissions:
+  contents: write # push the tag
+  actions: write # start CI on it
+
+jobs:
+  release:
+    name: Patch release with new geo data
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - id: plan
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          month=$(date -u +%Y-%m)
+
+          for kind in city asn; do
+            if ! curl -fsSI "https://download.db-ip.com/free/dbip-${kind}-lite-${month}.mmdb.gz" >/dev/null; then
+              echo "::notice::DB-IP Lite ${month} (${kind}) is not published yet; nothing to release."
+              exit 0
+            fi
+          done
+
+          latest=$(git tag --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1)
+          test -n "$latest" || { echo "::error::No release tag found"; exit 1; }
+
+          # The edition baked into the latest release's lookup server image.
+          image="ghcr.io/${REPO,,}-api:${latest#v}"
+          edition=$(docker run --rm --entrypoint cat "$image" /app/data/EDITION | tr -d '[:space:]')
+          echo "${latest} (${image}) has DB-IP Lite ${edition}; newest is ${month}"
+          if [ "$edition" = "$month" ]; then
+            echo "::notice::${latest} already has the ${month} geo data; nothing to release."
+            exit 0
+          fi
+
+          IFS=. read -r major minor patch <<<"${latest#v}"
+          next="v${major}.${minor}.$((patch + 1))"
+          {
+            echo "latest=${latest}"
+            echo "next=${next}"
+            echo "month=${month}"
+          } >> "$GITHUB_OUTPUT"
+
+      # A tag pushed with GITHUB_TOKEN starts no workflows, so CI is started
+      # on the tag by hand. It runs that commit's ci.yml, as a tag push would:
+      # tests, images (with GEO_MONTH = this month), smoke test, GitHub release.
+      - if: steps.plan.outputs.next
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ steps.plan.outputs.latest }}
+          NEXT: ${{ steps.plan.outputs.next }}
+          MONTH: ${{ steps.plan.outputs.month }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git tag -a "$NEXT" "${LATEST}^{commit}" -m "Release ${NEXT}: ${LATEST} with DB-IP Lite ${MONTH} geo data"
+          git push origin "$NEXT"
+          gh workflow run ci.yml --ref "$NEXT"
+          echo "::notice::Tagged ${NEXT} (${LATEST} with DB-IP Lite ${MONTH}) and started CI on it"
