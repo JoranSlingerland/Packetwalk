@@ -1,11 +1,10 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router'
-import { Menu, Search, X } from 'lucide-react'
+import { ArrowUpRight, Menu, Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { OnlineIndicator } from '@/components/online'
 import { ThemePicker } from '@/components/theme-picker'
 import { GitHubMark, PinMark } from '@/components/brand'
-import { Tip } from '@/components/ui/tooltip'
 import { CommandPalette, Kbd } from '@/components/command-palette'
 import { openCommandPalette } from '@/lib/command-palette'
 import { useToolArrowKeys } from '@/lib/tool-keys'
@@ -87,22 +86,23 @@ function Sidebar() {
       <div className="-mx-1 flex-1 overflow-y-auto px-1">
         <Nav />
       </div>
-      <div className="flex items-center gap-2 border-t pt-3">
-        <div className="min-w-0 flex-1">
-          <OnlineIndicator />
-        </div>
-        <Tip content="Source on GitHub">
+      {/* Two rows, so nothing is squeezed: the lookups switch on its own, then the source link and the theme. */}
+      <div className="space-y-1 border-t pt-3">
+        <OnlineIndicator />
+        <div className="flex items-center justify-between gap-2">
           <a
             href="https://github.com/JoranSlingerland/Packetwalk"
             target="_blank"
             rel="noreferrer"
-            aria-label="Source on GitHub (opens in a new tab)"
-            className="shrink-0 rounded-md p-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
+            className="flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-xs text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
           >
-            <GitHubMark className="size-4" />
+            <GitHubMark className="size-4 shrink-0" />
+            <span className="truncate">GitHub</span>
+            <ArrowUpRight className="size-3 shrink-0" aria-hidden />
+            <span className="sr-only">: Packetwalk source (opens in a new tab)</span>
           </a>
-        </Tip>
-        <ThemePicker />
+          <ThemePicker />
+        </div>
       </div>
     </div>
   )
