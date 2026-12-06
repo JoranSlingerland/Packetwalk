@@ -100,6 +100,15 @@ can never produce an image. The lookup server image (`--target api`) is
 `ghcr.io/joranslingerland/packetwalk-api`, tagged the same way; its geo
 database is refreshed monthly.
 
+`.github/workflows/geo-release.yml` makes that refresh a release. On the 3rd
+of each month (and the 10th, in case DB-IP is late) it checks whether the new
+DB-IP Lite edition is out and whether the latest release's lookup server
+image already has it. If not, it tags the latest release's commit as the next
+patch version and starts CI on that tag, which builds the images with the new
+data and publishes the GitHub release. Only the data changes: nothing
+unreleased on `main` ships with it. Redeploy on Coolify afterwards, as for any
+release. It can also be run by hand from the Actions tab.
+
 | Trigger        | Image tags on `ghcr.io/joranslingerland/packetwalk` (and `-api`) |
 | -------------- | ---------------------------------------------------------------- |
 | pull request   | built only, not pushed                                           |

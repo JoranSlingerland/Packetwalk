@@ -172,7 +172,7 @@ COPY --from=build /app/dist /usr/share/nginx/html
 - Security headers, including `Content-Security-Policy: default-src 'self'; connect-src 'self'` (plus what Tailwind needs). This is what enforces local only.
 - Long cache for hashed assets, no cache for `index.html`.
 
-Coolify: a Docker Compose resource runs `docker-compose.yml` from `main`: the web image and the optional `packetwalk-api` lookup server, both public images on GHCR (`ghcr.io/joranslingerland/packetwalk` and `-api`) that GitHub Actions builds and pushes. It pulls `:latest`, the newest release; after tagging a release, redeploy. The compose file publishes no host port (8080 is taken on the server); Coolify's proxy routes the domain to the web container. Access stays behind the VPS IP whitelist and Tailscale; no app-level auth.
+Coolify: a Docker Compose resource runs `docker-compose.yml` from `main`: the web image and the optional `packetwalk-api` lookup server, both public images on GHCR (`ghcr.io/joranslingerland/packetwalk` and `-api`) that GitHub Actions builds and pushes. It pulls `:latest`, the newest release; after tagging a release, redeploy. Each month, once DB-IP publishes its new Lite edition, a scheduled workflow re-releases the latest version as a patch release with the new geo data. The compose file publishes no host port (8080 is taken on the server); Coolify's proxy routes the domain to the web container. Access stays behind the VPS IP whitelist and Tailscale; no app-level auth.
 
 ## Milestones
 
