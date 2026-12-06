@@ -1,11 +1,11 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router'
-import { Menu, Search, X } from 'lucide-react'
+import { ArrowUpRight, Menu, Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { InstallPrompt } from '@/components/install-prompt'
 import { OnlineIndicator } from '@/components/online'
 import { ThemePicker } from '@/components/theme-picker'
-import { PinMark } from '@/components/brand'
+import { GitHubMark, PinMark } from '@/components/brand'
 import { CommandPalette, Kbd } from '@/components/command-palette'
 import { openCommandPalette } from '@/lib/command-palette'
 import { useToolArrowKeys } from '@/lib/tool-keys'
@@ -88,11 +88,23 @@ function Sidebar() {
         <Nav />
       </div>
       <InstallPrompt />
-      <div className="flex items-center gap-2 border-t pt-3">
-        <div className="min-w-0 flex-1">
-          <OnlineIndicator />
+      {/* Two rows, so nothing is squeezed: the lookups switch on its own, then the source link and the theme. */}
+      <div className="space-y-1 border-t pt-3">
+        <OnlineIndicator />
+        <div className="flex items-center justify-between gap-2">
+          <a
+            href="https://github.com/JoranSlingerland/Packetwalk"
+            target="_blank"
+            rel="noreferrer"
+            className="flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-xs text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
+          >
+            <GitHubMark className="size-4 shrink-0" />
+            <span className="truncate">GitHub</span>
+            <ArrowUpRight className="size-3 shrink-0" aria-hidden />
+            <span className="sr-only">: Packetwalk source (opens in a new tab)</span>
+          </a>
+          <ThemePicker />
         </div>
-        <ThemePicker />
       </div>
     </div>
   )

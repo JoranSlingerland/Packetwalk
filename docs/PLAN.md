@@ -172,7 +172,7 @@ COPY --from=build /app/dist /usr/share/nginx/html
 - Security headers, including `Content-Security-Policy: default-src 'self'; connect-src 'self'` (plus what Tailwind needs). This is what enforces local only.
 - Long cache for hashed assets, no cache for `index.html`.
 
-Coolify: a Docker Compose resource runs `docker-compose.yml` from `main`: the web image and the optional `packetwalk-api` lookup server, both public images on GHCR (`ghcr.io/joranslingerland/packetwalk` and `-api`) that GitHub Actions builds and pushes. It pulls `:latest`, the newest release; after tagging a release, redeploy. The compose file publishes no host port (8080 is taken on the server); Coolify's proxy routes the domain to the web container. Access stays behind the VPS IP whitelist and Tailscale; no app-level auth.
+Coolify: a Docker Compose resource runs `docker-compose.yml` from `main`: the web image and the optional `packetwalk-api` lookup server, both public images on GHCR (`ghcr.io/joranslingerland/packetwalk` and `-api`) that GitHub Actions builds and pushes. It pulls `:latest`, the newest release; after tagging a release, redeploy. Each month, once DB-IP publishes its new Lite edition, a scheduled workflow re-releases the latest version as a patch release with the new geo data. The compose file publishes no host port (8080 is taken on the server); Coolify's proxy routes the domain to the web container. Access stays behind the VPS IP whitelist and Tailscale; no app-level auth.
 
 ## Milestones
 
@@ -210,6 +210,14 @@ Sanitizing: keep the structure and columns, replace IPs and names with fake ones
 - **Later:** Palo Alto (offline policy and NAT match from a config export, then into the packet walk).
 - **Later:** Log Analytics query library for flow data I already collect (VNet flow logs, Azure Firewall logs), replayed against rules.
 - **Maybe:** a small CLI on the same core; shareable links with state in the URL.
+- **Maybe:** a public, browser-only mirror on GitHub Pages, next to the full version on Coolify. Everything that runs in the browser works there (and offline, with the PWA); the lookup server can't run on Pages, so online lookups are left out. What it needs:
+  - A build mode with no lookup server: lookups can't be turned on, the Online lookups tools and command-palette actions are hidden, and the My IP buttons go. Today a Pages build would get 404/405 pages back from `/api`, not the 503 the app understands.
+  - The CSP as a `<meta>` tag, since Pages can't set headers. `connect-src 'self'` still holds; `frame-ancestors`, `nosniff`, the referrer policy and the other headers are lost.
+  - Base path `/Packetwalk/` (Vite `base`, the router's basename, the PWA scope), or a custom domain to keep `/`.
+  - `404.html` as a copy of `index.html`, so tool URLs load on reload (with a 404 status).
+  - A deploy job in CI that publishes `dist/` on each release, and Pages switched on in the repo settings.
+  - Service tags would be fetched at build time, since there is no nginx pass-through.
+  - It makes Packetwalk public, where today it sits behind the IP whitelist and Tailscale. Safe for a browser-only build (no server to abuse), but a deliberate change.
 
 ## Next session checklist
 
