@@ -1,6 +1,6 @@
 # Packetwalk build plan
 
-2026-12-03 · Joran
+2026-12-03 · Joran · status updated 2026-12-06
 
 > Copied from the [Claude Docs version](https://claude.ai/artifact/9vhKwcJwWJcYGUrC7T8SUK) on 2026-12-04.
 
@@ -45,11 +45,11 @@ What is this IP? also gets opt-in online lookups for public addresses: location 
 
 Everyday network tools beside the Azure releases, each its own PR. All three are built. Packetwalk is not public for now, but the server-side ones are still built as if it were: opt-in, public targets only, every outside call shown, strict rate limits.
 
-| Tool              | Where it runs                                  | What it does                                                                                                                                                                                                                           |
-| ----------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| What is my IP     | Lookup server (`GET /api/whoami`)              | A "My IP" button on What is this IP? (and "my ip" in the command palette) fills in the address the server sees, then runs the lookups on it. One address only: the browser connects over IPv4 or IPv6, not both                        |
-| Certificate tools | Browser, plus the lookup server for live sites | Decode a PEM or DER certificate, chain or CSR; fingerprints; check a private key matches (the key never leaves the page). Read the certificate chain a public site serves on any port, with expiry, name match, TLS version and cipher |
-| Port checker      | Lookup server                                  | TCP connect from the server to a public address: open, closed or filtered. Few ports per check and a strict rate limit, so it can't work as a scanner. TCP only: UDP gives no reliable answer                                          |
+| Tool              | Where it runs                                  | What it does                                                                                                                                                                                                                                                                                                                               |
+| ----------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| What is my IP     | Lookup server (`GET /api/whoami`)              | A "My IP" button on What is this IP? (and "my ip" in the command palette) fills in the address the server sees, then runs the lookups on it. One address only: the browser connects over IPv4 or IPv6, not both                                                                                                                            |
+| Certificate tools | Browser, plus the lookup server for live sites | Decode a PEM or DER certificate, chain or CSR; fingerprints; check a private key matches (the key never leaves the page). Read the certificate chain a public site serves on any port, with expiry, name match, TLS version and cipher. Convert between PEM, DER, PKCS#7, PFX (with or without a password) and key formats, in the browser |
+| Port checker      | Lookup server                                  | TCP connect from the server to a public address: open, closed or filtered. Few ports per check and a strict rate limit, so it can't work as a scanner. TCP only: UDP gives no reliable answer                                                                                                                                              |
 
 Dropped for now, because they can't do what a user would expect:
 
@@ -59,7 +59,7 @@ Dropped for now, because they can't do what a user would expect:
 
 ## Scope B: Azure planning
 
-Design help that needs no import. Azure's subnet rules (reserved IPs, minimum and maximum sizes, special-subnet sizes) are checked against current Microsoft docs when building and kept in one rules file with a "last checked" date.
+Done: released and running on Coolify (v1.3.0). Design help that needs no import. Azure's subnet rules (reserved IPs, minimum and maximum sizes, special-subnet sizes) are checked against current Microsoft docs when building and kept in one rules file with a "last checked" date.
 
 | Tool                    | What it does                                                                                                                                                                    |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -178,14 +178,20 @@ Coolify: a Docker Compose resource runs `docker-compose.yml` from `main`: the we
 
 Four releases: basics first, packet walk last.
 
-| Release           | Contents                                                                         | Done when            |
-| ----------------- | -------------------------------------------------------------------------------- | -------------------- |
-| v1 Basics         | Subnet calc, VLSM; summarize, overlaps; converters, IP info; route lookup ported | Auto-deploy works ✓  |
-| v2 Azure planning | VNet planner; hub-spoke designer; workload sizing; private endpoint DNS          | A real VNet planned  |
-| v3 Imports        | KQL query library; drop-in importer; estate overlap check; service tag lookup    | Exports load cleanly |
-| v4 Analysis       | NSG evaluator; UDR linter; topology view; packet walk                            | Explains a real case |
+| Release           | Contents                                                                         | Done when             |
+| ----------------- | -------------------------------------------------------------------------------- | --------------------- |
+| v1 Basics         | Subnet calc, VLSM; summarize, overlaps; converters, IP info; route lookup ported | Auto-deploy works ✓   |
+| v2 Azure planning | VNet planner; hub-spoke designer; workload sizing; private endpoint DNS          | A real VNet planned ✓ |
+| v3 Imports        | KQL query library; drop-in importer; estate overlap check; service tag lookup    | Exports load cleanly  |
+| v4 Analysis       | NSG evaluator; UDR linter; topology view; packet walk                            | Explains a real case  |
 
-Each release deploys to Coolify on its own and is useful by itself. v1 shipped as v1.0.0 on 2026-12-04, with online lookups (DNS trace, IP location, owner and reputation) added along the way; v2 is the next one up. There are no dates, it runs at evening-project pace.
+Each release deploys to Coolify on its own and is useful by itself. The milestone names are not version numbers: the tags count up as features land.
+
+- **v1 Basics** shipped as v1.0.0 on 2026-12-04, with online lookups (DNS trace, IP location, owner and reputation) added along the way.
+- **v2 Azure planning** is done, together with the extra tools track. The current release is v1.3.0 (2026-12-05), running on Coolify.
+- **v3 Imports** is the next one up.
+
+There are no dates, it runs at evening-project pace.
 
 ## Testing
 
