@@ -26,6 +26,15 @@ server {
         try_files $uri =404;
     }
 
+    # PWA manifest, with its type set here since older nginx mime.types lack it.
+    # Never cached, like sw.js and index.html below, so a deploy reaches installed apps.
+    location = /manifest.webmanifest {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+        types { }
+        default_type application/manifest+json;
+    }
+
     # Optional lookup server. The browser only ever talks to this site
     # (CSP connect-src 'self'); the lookup server makes the outside calls.
     location /api/ {

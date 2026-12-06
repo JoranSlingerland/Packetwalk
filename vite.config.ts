@@ -4,6 +4,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { VitePWA } from 'vite-plugin-pwa'
 
 // `npm run preview` sends the same CSP as production nginx, read from its snippet,
 // so a CSP break shows up locally before it ships.
@@ -12,7 +13,39 @@ const csp = /Content-Security-Policy "([^"]+)"/.exec(nginxHeaders)?.[1]
 if (!csp) throw new Error('Content-Security-Policy not found in nginx/security-headers.conf')
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    // Installable, and works offline: a service worker precaches the built app.
+    // It never handles /api, so online lookups always go to the network.
+    VitePWA({
+      registerType: 'autoUpdate',
+      // A separate registerSW.js file, not an inline script, which the CSP (script-src 'self') would block.
+      injectRegister: 'script',
+      includeAssets: ['favicon.svg', 'apple-touch-icon-180x180.png'],
+      manifest: {
+        name: 'Packetwalk',
+        short_name: 'Packetwalk',
+        description: 'Local-first networking toolkit: subnetting, Azure network planning and offline analysis.',
+        start_url: '/',
+        scope: '/',
+        display: 'standalone',
+        background_color: '#14181e',
+        theme_color: '#14181e',
+        icons: [
+          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/api\//],
+        cleanupOutdatedCaches: true,
+      },
+    }),
+  ],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

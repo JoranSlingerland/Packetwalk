@@ -2,6 +2,7 @@ import { Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router'
 import { ArrowUpRight, Menu, Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { InstallPrompt } from '@/components/install-prompt'
 import { OnlineIndicator } from '@/components/online'
 import { ThemePicker } from '@/components/theme-picker'
 import { GitHubMark, PinMark } from '@/components/brand'
@@ -86,6 +87,7 @@ function Sidebar() {
       <div className="-mx-1 flex-1 overflow-y-auto px-1">
         <Nav />
       </div>
+      <InstallPrompt />
       {/* Two rows, so nothing is squeezed: the lookups switch on its own, then the source link and the theme. */}
       <div className="space-y-1 border-t pt-3">
         <OnlineIndicator />
