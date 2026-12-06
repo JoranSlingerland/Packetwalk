@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { hasUnpinned, insertAfter, layoutPlan, PLAN_EXAMPLES, pinAll, repack, replaceLine, toAzureCli, toBicep, toList } from '@/core/plan'
+import {
+  addSubnet,
+  editSubnet,
+  freeName,
+  parsePlan,
+  hasUnpinned,
+  insertAfter,
+  layoutPlan,
+  PLAN_EXAMPLES,
+  pinAll,
+  repack,
+  replaceLine,
+  toAzureCli,
+  toBicep,
+  toList,
+} from '@/core/plan'
 
 const hubSpoke = PLAN_EXAMPLES.find((e) => e.id === 'hub-spoke')!.text
 
@@ -29,6 +44,29 @@ describe('plan edits', () => {
     expect(replaceLine('a\nb\nc', 1, [])).toBe('a\nc')
     expect(insertAfter('a\nb', 0, ['n'])).toBe('a\nn\nb')
     expect(insertAfter('a', -1, ['top'])).toBe('top\na')
+  })
+})
+
+describe('GUI edits', () => {
+  it('changes a subnet line in place, keeping its comment', () => {
+    const text = 'vnet v 10.0.0.0/24\n  web 100 # front\n  dns /28 dns-inbound\n  10.0.0.240/28'
+    const doc = parsePlan(text)
+    expect(editSubnet(text, doc, 1, { name: 'frontend', size: '/25' })).toContain('  frontend /25 # front')
+    expect(editSubnet(text, doc, 1, { purpose: 'app-gateway' })).toContain('  web 100 app-gateway # front')
+    expect(editSubnet(text, doc, 2, { purpose: null })).toContain('  dns /28\n')
+    expect(editSubnet(text, doc, 2, { purpose: 'workload' })).toContain('  dns /28\n')
+    expect(editSubnet(text, doc, 3, { name: 'spare one' })).toContain('  spare-one 10.0.0.240/28')
+    expect(editSubnet(text, doc, 0, { name: 'x' })).toBe(text)
+  })
+
+  it('adds a subnet pinned where the planner places it, at the end of its network', () => {
+    const text = 'vnet a 10.0.0.0/24\n  web 10.0.0.0/25\n\nvnet b 10.1.0.0/24'
+    const layout = layoutPlan(text, 'azure')
+    const r = addSubnet(text, layout, 0, { name: 'GatewaySubnet', prefix: 27, purpose: 'gateway' }, (t) => layoutPlan(t, 'azure'))
+    expect(r).toEqual({ text: 'vnet a 10.0.0.0/24\n  web 10.0.0.0/25\n  GatewaySubnet 10.0.0.128/27 gateway\n\nvnet b 10.1.0.0/24', line: 2 })
+    const empty = addSubnet(text, layout, 1, { name: 'app', prefix: 26 }, (t) => layoutPlan(t, 'azure'))
+    expect(empty.text.endsWith('vnet b 10.1.0.0/24\n  app 10.1.0.0/26')).toBe(true)
+    expect(freeName(layout, 0, 'web')).toBe('web-2')
   })
 })
 

@@ -6,7 +6,8 @@
 import { compareCidr, formatCidr, type Cidr } from '../ip/cidr'
 import { subtract } from '../ip/range'
 import type { PlanLayout } from './layout'
-import type { PlanLine, Token } from './parse'
+import type { PlanDoc, PlanLine, Token } from './parse'
+import type { SubnetPurposeId } from '../azure/subnet-rules'
 
 const splitLines = (text: string) => text.split(/\r?\n/)
 
@@ -86,4 +87,83 @@ export function repack(text: string, layout: PlanLayout): string {
     }
   }
   return setLines(text, changes)
+}
+
+export interface SubnetPatch {
+  name?: string
+  /** New size text: hosts (120), a prefix (/26) or an address (10.0.1.0/26). */
+  size?: string
+  /** New purpose; workload or null removes it from the line. */
+  purpose?: SubnetPurposeId | null
+}
+
+/** Changes the name, size or purpose of a subnet line in place, keeping everything else on it. */
+export function editSubnet(text: string, doc: PlanDoc, lineNo: number, patch: SubnetPatch): string {
+  const line = doc.lines[lineNo]
+  if (!line || line.kind !== 'subnet') return text
+  const size = sizeToken(line)
+  const name = line.tokens.find((t) => t.kind === 'name')
+  const purpose = line.tokens.find((t) => t.kind === 'purpose')
+  const edits: { from: number; to: number; value: string }[] = []
+  if (patch.name !== undefined) {
+    const value = patch.name.trim().replace(/\s+/g, '-')
+    if (name) edits.push({ from: name.from, to: name.to, value })
+    else if (size && value) edits.push({ from: size.from, to: size.from, value: `${value} ` })
+  }
+  if (patch.size !== undefined && size) edits.push({ from: size.from, to: size.to, value: patch.size.trim() })
+  if (patch.purpose !== undefined) {
+    const value = patch.purpose === 'workload' ? null : patch.purpose
+    if (purpose && value) edits.push({ from: purpose.from, to: purpose.to, value })
+    else if (purpose) {
+      // Take the space before it too.
+      let from = purpose.from
+      while (from > 0 && /\s/.test(line.text[from - 1]!)) from--
+      edits.push({ from, to: purpose.to, value: '' })
+    } else if (value && size) edits.push({ from: size.to, to: size.to, value: ` ${value}` })
+  }
+  let out = line.text
+  for (const e of edits.sort((a, b) => b.from - a.from)) out = out.slice(0, e.from) + e.value + out.slice(e.to)
+  return setLines(text, new Map([[lineNo, out]]))
+}
+
+/** The last line that belongs to a network: its own line, a subnet or a split. */
+function lastLineOf(doc: PlanDoc, network: number): number {
+  const spec = doc.networks[network]!
+  const next = doc.networks[network + 1]?.line ?? doc.lines.length
+  let last = spec.line
+  for (const l of doc.lines) if (l.line > spec.line && l.line < next && (l.kind === 'subnet' || l.kind === 'split')) last = l.line
+  return last
+}
+
+/** A name not used yet in the network: base, then base-2, base-3 ... */
+export function freeName(layout: PlanLayout, network: number, base: string): string {
+  const taken = new Set(layout.networks[network]?.subnets.map((s) => s.name.toLowerCase()) ?? [])
+  let name = base
+  for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${base}-${n}`
+  return name
+}
+
+/**
+ * Adds a subnet to a network, pinned at the place the planner picks for it,
+ * as the VNet planner did. Returns the new text and the new line.
+ */
+export function addSubnet(
+  text: string,
+  layout: PlanLayout,
+  network: number,
+  subnet: { name: string; prefix: number; purpose?: SubnetPurposeId },
+  relayout: (text: string) => PlanLayout,
+): { text: string; line: number } {
+  const doc = layout.doc
+  const after = lastLineOf(doc, network)
+  const sample = doc.lines.find((l) => l.line > doc.networks[network]!.line && l.line <= after && l.kind === 'subnet')
+  const indent = sample ? /^\s*/.exec(sample.text)![0] : '  '
+  const purpose = subnet.purpose && subnet.purpose !== 'workload' ? ` ${subnet.purpose}` : ''
+  const draft = insertAfter(text, after, [`${indent}${subnet.name} /${subnet.prefix}${purpose}`])
+  const line = after + 1
+  const placed = relayout(draft)
+    .networks.flatMap((n) => n.subnets)
+    .find((s) => s.line === line)
+  const final = placed?.cidr ? replaceLine(draft, line, [`${indent}${subnet.name} ${formatCidr(placed.cidr)}${purpose}`]) : draft
+  return { text: final, line }
 }

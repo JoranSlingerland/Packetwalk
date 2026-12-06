@@ -12,6 +12,10 @@ export interface BarBlock {
   /** Background and text colour classes. */
   className: string
   error?: boolean
+  /** Marked, e.g. because its line is selected elsewhere. */
+  active?: boolean
+  /** Pointer enters (true) or leaves (false) the block. */
+  onHover?: (on: boolean) => void
 }
 
 const share = (part: bigint, whole: bigint) => (whole === 0n ? 0 : Number((part * 10000n) / whole) / 100)
@@ -46,13 +50,18 @@ export function AddressBar({ range, blocks, label }: { range: Cidr; blocks: BarB
         const text = formatCidr(b.cidr)
         return (
           <Tip key={text} content={b.tip}>
+            {/* Hover only adds a highlight; keyboard users get the same from the plan text's cursor. */}
+            {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
             <li
               aria-label={`${b.label} ${text}`}
               className={cn(
                 'flex min-w-1 items-center justify-center overflow-hidden border-r border-background px-1 text-[0.7rem] leading-tight whitespace-nowrap last:border-r-0',
                 b.className,
                 b.error && 'ring-2 ring-destructive ring-inset',
+                b.active && 'shadow-[inset_0_0_0_2px_var(--foreground)]',
               )}
+              onMouseEnter={b.onHover && (() => b.onHover!(true))}
+              onMouseLeave={b.onHover && (() => b.onHover!(false))}
               style={{ flexGrow: pct, flexBasis: 0 }}
             >
               {pct >= 7 && b.label}
