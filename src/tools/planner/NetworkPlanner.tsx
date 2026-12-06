@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { Pin, Wand2 } from 'lucide-react'
+import { Pin, Plus, Wand2 } from 'lucide-react'
 import { AddressBar, type BarBlock } from '@/components/address-bar'
 import { CopyButton } from '@/components/copy-button'
 import { Segmented } from '@/components/segmented'
@@ -11,7 +11,9 @@ import { Tip } from '@/components/ui/tooltip'
 import { purposeById } from '@/core/azure/subnet-rules'
 import { formatCidr, sizeOf } from '@/core/ip'
 import {
+  addNetwork,
   DEFAULT_EXAMPLE,
+  freeNetworkName,
   hasUnpinned,
   layoutPlan,
   PLAN_EXAMPLES,
@@ -21,6 +23,7 @@ import {
   toBicep,
   toList,
   type PlanLayout,
+  type NetworkRole,
   type PlanRules,
 } from '@/core/plan'
 import { useUrlState } from '@/lib/use-url-state'
@@ -93,6 +96,58 @@ function SupernetMap({ ctx }: { ctx: PlannerContext }) {
         </p>
       )}
     </div>
+  )
+}
+
+/** Adds a network at the end of the plan, pinned where it lands (in the supernet, or in 10.0.0.0/8). */
+function AddNetwork({ ctx }: { ctx: PlannerContext }) {
+  const { layout } = ctx
+  const azure = layout.rules === 'azure'
+  const sup = layout.supernet
+  const hasHub = layout.networks.some((n) => n.role === 'hub')
+  const roles: NetworkRole[] =
+    !azure && !sup ? ['network'] : sup ? ['spoke', ...(hasHub ? [] : ['hub' as const]), 'vnet'] : ['vnet', ...(hasHub ? [] : ['hub' as const]), 'spoke']
+  // Follow the plan (spoke once there is a supernet) until the user picks a kind.
+  const [chosen, setRole] = useState<NetworkRole>()
+  const role = chosen && roles.includes(chosen) ? chosen : roles[0]!
+  const from = sup && sup.version === 4 ? sup.prefix : 8
+  const choices = Array.from({ length: (azure ? 29 : 30) - from + 1 }, (_, i) => from + i)
+  const [chosenPrefix, setPrefix] = useState(azure ? 22 : 24)
+  const prefix = choices.includes(chosenPrefix) ? chosenPrefix : choices.at(-1)!
+  const label = { hub: 'Hub', spoke: 'Spoke', vnet: 'VNet', network: 'Network' }
+  return (
+    <form
+      className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed p-3"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const name = role === 'hub' ? freeNetworkName(layout, 'vnet-hub', false) : freeNetworkName(layout, role === 'spoke' ? 'vnet-spoke' : 'vnet')
+        ctx.apply(addNetwork(ctx.text, layout, { role, name, prefix }).text)
+      }}
+    >
+      {roles.length > 1 && (
+        <NativeSelect aria-label="Kind of network" className="h-8" value={role} onChange={(e) => setRole(e.target.value as NetworkRole)}>
+          {roles.map((r) => (
+            <option key={r} value={r}>
+              {label[r]}
+            </option>
+          ))}
+        </NativeSelect>
+      )}
+      <NativeSelect aria-label="New network size" className="h-8" value={prefix} onChange={(e) => setPrefix(Number(e.target.value))}>
+        {choices.map((p) => (
+          <option key={p} value={p}>
+            /{p}
+          </option>
+        ))}
+      </NativeSelect>
+      <Button type="submit" variant="outline" size="sm">
+        <Plus />
+        Add {label[role].toLowerCase()}
+      </Button>
+      <span className="text-sm text-muted-foreground">
+        {sup ? `Taken from the supernet ${formatCidr(sup)}` : 'In the first free block of 10.0.0.0/8'}, and pinned there.
+      </span>
+    </form>
   )
 }
 
@@ -304,6 +359,7 @@ export default function NetworkPlanner() {
             <NetworkCard key={n.line} net={n} index={i} ctx={ctx} />
           ))}
           {layout.networks.length === 0 && <Muted>Start with a network on the first line, e.g. 10.0.0.0/24, or pick an example above.</Muted>}
+          <AddNetwork ctx={ctx} />
         </div>
       </div>
 

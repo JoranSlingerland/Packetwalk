@@ -11,7 +11,7 @@ export function matchTools(query: string, list: ToolDef[] = tools): ToolDef[] {
   const scored = list
     .map((t) => {
       const title = t.title.toLowerCase()
-      const hay = `${title} ${t.slug} ${t.group} ${t.description}`.toLowerCase()
+      const hay = `${title} ${t.slug} ${t.group} ${t.description} ${t.keywords ?? ''}`.toLowerCase()
       if (!words.every((w) => hay.includes(w))) return undefined
       const score = (words.every((w) => title.includes(w)) ? 0 : 2) + (title.startsWith(words[0] ?? '') ? 0 : 1) + (t.component ? 0 : 4)
       return { t, score }

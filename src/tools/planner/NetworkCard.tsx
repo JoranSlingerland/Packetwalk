@@ -7,11 +7,11 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { Tip } from '@/components/ui/tooltip'
 import { purposeById, SUBNET_PURPOSES, type SubnetPurposeId } from '@/core/azure/subnet-rules'
 import type { Issue } from '@/core/azure/vnet-plan'
-import { bitsOf, formatCidr, sizeOf, type Cidr } from '@/core/ip'
-import { addSubnet, editSubnet, freeName, replaceLine, type PlacedNetwork, type PlacedSubnet } from '@/core/plan'
+import { bitsOf, containsCidr, formatCidr, sizeOf, type Cidr } from '@/core/ip'
+import { addSubnet, editSubnet, freeName, removeNetwork, replaceLine, type PlacedNetwork, type PlacedSubnet } from '@/core/plan'
 import { cn } from '@/lib/utils'
-import { fmt, GENERIC_COLORS, pct, ROLE_COLOR, ROLE_LABEL, type PlannerContext } from './shared'
-import { PURPOSE_COLOR } from '../vnet/colors'
+import { fmt, GENERIC_COLORS, pct, PURPOSE_COLOR, ROLE_COLOR, ROLE_LABEL, ROLE_VAR, type PlannerContext } from './shared'
+import { ZoomLink } from './ZoomLink'
 
 export function IssueList({ issues, className }: { issues: Issue[]; className?: string }) {
   if (!issues.length) return null
@@ -314,16 +314,36 @@ export function NetworkCard({ net, index, ctx }: { net: PlacedNetwork; index: nu
           </button>
           <span className="font-mono text-sm text-muted-foreground">{net.spaces.map(formatCidr).join(', ')}</span>
         </div>
-        {net.size > 0n && (
-          <span className="text-sm text-muted-foreground">
-            {fmt(net.used)} of {fmt(net.size)} addresses used ({pct(net.used, net.size)}%)
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {net.size > 0n && (
+            <span className="text-sm text-muted-foreground">
+              {fmt(net.used)} of {fmt(net.size)} addresses used ({pct(net.used, net.size)}%)
+            </span>
+          )}
+          <Tip content="Remove this network and its subnets">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-7 text-muted-foreground"
+              onClick={() => ctx.apply(removeNetwork(ctx.text, ctx.layout.doc, index))}
+              aria-label={`Remove ${net.name} and its subnets`}
+            >
+              <Trash2 className="size-3.5" />
+            </Button>
+          </Tip>
+        </div>
       </header>
       <IssueList issues={net.issues} />
-      {net.spaces.map((sp) => (
-        <SpaceBar key={formatCidr(sp)} space={sp} net={net} ctx={ctx} />
-      ))}
+      {net.spaces.map((sp) => {
+        const sup = ctx.layout.supernet
+        return (
+          <div key={formatCidr(sp)}>
+            {sup && sup.version === sp.version && containsCidr(sup, sp) && <ZoomLink supernet={sup} space={sp} color={ROLE_VAR[net.role]} />}
+            <SpaceBar space={sp} net={net} ctx={ctx} />
+          </div>
+        )
+      })}
 
       {net.split && (
         <div className="space-y-1.5 text-sm">

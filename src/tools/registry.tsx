@@ -10,6 +10,8 @@ export interface ToolDef {
   group: ToolGroup
   /** Release the tool lands in, from the build plan. */
   release: 1 | 2 | 3 | 4
+  /** Other words the command palette finds it by, such as the names of tools it replaced. */
+  keywords?: string
   /** Absent until the tool is built; the page then shows a placeholder. */
   component?: LazyExoticComponent<ComponentType>
 }
@@ -25,19 +27,12 @@ export const tools: ToolDef[] = [
     component: lazy(() => import('./subnet/SubnetCalculator')),
   },
   {
-    slug: 'vlsm',
-    title: 'Subnetting and VLSM',
-    group: 'Basics',
-    release: 1,
-    description: 'Split a prefix into equal subnets or by required host counts.',
-    component: lazy(() => import('./vlsm/Vlsm')),
-  },
-  {
     slug: 'network-planner',
     title: 'Network planner',
     group: 'Basics',
     release: 2,
     description: 'Plan networks and subnets as text or with controls: host counts, supernets, hub and spokes, Azure rules.',
+    keywords: 'vlsm subnetting split equal vnet planner hub spoke designer supernet bicep cli',
     component: lazy(() => import('./planner/NetworkPlanner')),
   },
   {
@@ -124,22 +119,6 @@ export const tools: ToolDef[] = [
   },
 
   // v2: Azure planning
-  {
-    slug: 'vnet-planner',
-    title: 'VNet planner',
-    group: 'Azure planning',
-    release: 2,
-    description: 'Lay out an address space, place subnets, see gaps.',
-    component: lazy(() => import('./vnet/VnetPlanner')),
-  },
-  {
-    slug: 'hub-spoke',
-    title: 'Hub-and-spoke designer',
-    group: 'Azure planning',
-    release: 2,
-    description: 'Carve a hub and N spokes from one supernet.',
-    component: lazy(() => import('./hub-spoke/HubSpoke')),
-  },
   {
     slug: 'sizing',
     title: 'Workload sizing',
