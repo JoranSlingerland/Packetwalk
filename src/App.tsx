@@ -4,7 +4,8 @@ import { Menu, Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { OnlineIndicator } from '@/components/online'
 import { ThemePicker } from '@/components/theme-picker'
-import { PinMark } from '@/components/brand'
+import { GitHubMark, PinMark } from '@/components/brand'
+import { Tip } from '@/components/ui/tooltip'
 import { CommandPalette, Kbd } from '@/components/command-palette'
 import { openCommandPalette } from '@/lib/command-palette'
 import { useToolArrowKeys } from '@/lib/tool-keys'
@@ -90,6 +91,17 @@ function Sidebar() {
         <div className="min-w-0 flex-1">
           <OnlineIndicator />
         </div>
+        <Tip content="Source on GitHub">
+          <a
+            href="https://github.com/JoranSlingerland/Packetwalk"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Source on GitHub (opens in a new tab)"
+            className="shrink-0 rounded-md p-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
+          >
+            <GitHubMark className="size-4" />
+          </a>
+        </Tip>
         <ThemePicker />
       </div>
     </div>
