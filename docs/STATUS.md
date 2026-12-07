@@ -10,7 +10,7 @@ Where v3 (Scope C in `docs/PLAN.md`) stands. Delete this file when v3 is release
 | #42  | Importer: the Imports page, reading JSON and CSV, recognizing the query, IndexedDB storage                   | Merged |
 | #43  | Estate checks: addressing and peering; the plan turned from packet walk to Azure-only checks                 | Merged |
 | #44  | Routing checks; load balancer query; NVA pair behind an internal load balancer in the estate                 | Merged |
-| #45  | NSG checks                                                                                                   | Open   |
+| #45  | NSG checks                                                                                                   | Merged |
 | #46  | Private endpoint and DNS checks                                                                              | Open   |
 | next | NSG checks                                                                                                   | Open   |
 
