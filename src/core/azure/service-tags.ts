@@ -110,3 +110,45 @@ export function prefixList(tag: ServiceTag, version?: 4 | 6): string {
     .map(formatCidr)
     .join('\n')
 }
+
+export interface TagChange {
+  name: string
+  /** Prefixes the newer edition lists and the older doesn't, and the other way round. */
+  added: Cidr[]
+  removed: Cidr[]
+}
+
+export interface EditionComparison {
+  /** Tags only in the newer edition, and only in the older one. */
+  newTags: ServiceTag[]
+  goneTags: ServiceTag[]
+  /** Tags in both whose prefixes changed, most changes first. */
+  changed: TagChange[]
+  /** How many tags are in both and unchanged. */
+  unchanged: number
+}
+
+/** What changed between two editions of the service tags list, tag by tag, by prefix as written. */
+export function compareEditions(older: ServiceTagData, newer: ServiceTagData): EditionComparison {
+  const key = (t: ServiceTag) => t.name.toLowerCase()
+  const before = new Map(older.tags.map((t) => [key(t), t]))
+  const after = new Map(newer.tags.map((t) => [key(t), t]))
+  const changed: TagChange[] = []
+  let unchanged = 0
+  for (const [k, now] of after) {
+    const was = before.get(k)
+    if (!was) continue
+    const had = new Set(was.prefixes.map(formatCidr))
+    const has = new Set(now.prefixes.map(formatCidr))
+    const added = now.prefixes.filter((p) => !had.has(formatCidr(p)))
+    const removed = was.prefixes.filter((p) => !has.has(formatCidr(p)))
+    if (added.length || removed.length) changed.push({ name: now.name, added, removed })
+    else unchanged++
+  }
+  return {
+    newTags: newer.tags.filter((t) => !before.has(key(t))),
+    goneTags: older.tags.filter((t) => !after.has(key(t))),
+    changed: changed.sort((a, b) => b.added.length + b.removed.length - (a.added.length + a.removed.length) || a.name.localeCompare(b.name)),
+    unchanged,
+  }
+}

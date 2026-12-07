@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import {
+  compareEditions,
   findTag,
   prefixList,
   queryTags,
@@ -264,6 +265,138 @@ function TagDetail({ tag, onClose }: { tag: ServiceTag; onClose: () => void }) {
   )
 }
 
+const editionOf = (d: ServiceTagData) => d.file.feeds[0]
+const editionName = (d: ServiceTagData) => {
+  const f = editionOf(d)
+  return f ? `${f.published ?? '?'} (${f.version ?? 'no change number'})` : 'unknown edition'
+}
+
+/** Compares the loaded list with another edition loaded from a file, which is not kept. */
+function Editions({ data }: { data: ServiceTagData }) {
+  const [other, setOther] = useState<ServiceTagData>()
+  const [error, setError] = useState<string>()
+  const [filter, setFilter] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+
+  const load = async (file: File | undefined) => {
+    if (!file) return
+    setError(undefined)
+    try {
+      setOther(serviceTagData(readServiceTagsFile(file.name, await file.text())))
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  // The edition with the earlier publish date is the older one; the same date counts the loaded list as newer.
+  const swap = other && (editionOf(other)?.published ?? '') > (editionOf(data)?.published ?? '')
+  const [older, newer] = other ? (swap ? [data, other] : [other, data]) : [undefined, undefined]
+  const c = useMemo(() => (older && newer ? compareEditions(older, newer) : undefined), [older, newer])
+  const f = filter.trim().toLowerCase()
+  const changed = c?.changed.filter((t) => !f || t.name.toLowerCase().includes(f)) ?? []
+
+  return (
+    <Section
+      title="Compare with another edition"
+      actions={
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={() => input.current?.click()}>
+            {other ? 'Load a different file' : 'Load a file'}
+          </Button>
+          {other && (
+            <Button size="sm" variant="ghost" onClick={() => setOther(undefined)}>
+              Close
+            </Button>
+          )}
+          <input
+            ref={input}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            aria-label="Service tags file to compare with"
+            onChange={(e: ChangeEvent<HTMLInputElement>) => {
+              void load(e.target.files?.[0])
+              e.target.value = ''
+            }}
+          />
+        </div>
+      }
+    >
+      {!other && (
+        <Muted>
+          Load an older or newer ServiceTags_Public file to see which tags and prefixes changed between the two, for example since the last time an NSG or
+          firewall allow list was built. That file is only compared, not kept.
+        </Muted>
+      )}
+      {error && <ErrorText>{error}</ErrorText>}
+      {c && older && newer && (
+        <>
+          <p className="text-sm">
+            From {editionName(older)} to {editionName(newer)}: {count(c.changed.length, 'tag')} changed, {count(c.newTags.length, 'new tag')},{' '}
+            {count(c.goneTags.length, 'tag')} gone, {count(c.unchanged, 'tag')} unchanged.
+          </p>
+          {(c.newTags.length > 0 || c.goneTags.length > 0) && (
+            <FactList
+              rows={[
+                ...(c.newTags.length ? ([['New tags', c.newTags.map((t) => t.name).join(', ')]] as [string, string][]) : []),
+                ...(c.goneTags.length ? ([['Gone tags', c.goneTags.map((t) => t.name).join(', ')]] as [string, string][]) : []),
+              ]}
+            />
+          )}
+          {c.changed.length > 0 && (
+            <>
+              <Input
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                placeholder="Filter changed tags, e.g. westeurope"
+                aria-label="Filter changed tags"
+                className="h-8 max-w-sm"
+              />
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Tag</TableHead>
+                    <TableHead className="text-right">Added</TableHead>
+                    <TableHead className="text-right">Removed</TableHead>
+                    <TableHead>Prefixes</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {changed.slice(0, MAX_ROWS).map((t) => {
+                    const text = [...t.added.map((p) => `+ ${formatCidr(p)}`), ...t.removed.map((p) => `- ${formatCidr(p)}`)].join('\n')
+                    return (
+                      <TableRow key={t.name} className="align-top">
+                        <TableCell className="font-mono">{t.name}</TableCell>
+                        <TableCell className="text-right text-emerald-700 tabular-nums dark:text-emerald-400">{t.added.length || ''}</TableCell>
+                        <TableCell className="text-right text-red-700 tabular-nums dark:text-red-400">{t.removed.length || ''}</TableCell>
+                        <TableCell>
+                          <details>
+                            <summary className="cursor-pointer text-xs text-muted-foreground">Show</summary>
+                            <div className="mt-1 flex items-start gap-2">
+                              <pre className="max-h-60 overflow-auto font-mono text-xs">{text}</pre>
+                              <CopyButton text={text} />
+                            </div>
+                          </details>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+              {changed.length > MAX_ROWS && (
+                <Muted>
+                  Showing the first {MAX_ROWS} of {changed.length}; filter to narrow it down.
+                </Muted>
+              )}
+              {!changed.length && <Muted>No changed tag matches.</Muted>}
+            </>
+          )}
+        </>
+      )}
+    </Section>
+  )
+}
+
 export default function ServiceTags() {
   const { stored, loading, error } = useStoredServiceTags()
   const [query, setQuery] = useUrlState('q', '')
@@ -304,6 +437,7 @@ export default function ServiceTags() {
               />
               {tag ? <TagDetail tag={tag} onClose={() => setTagName('')} /> : tagName ? <Muted>No tag named {tagName} in this list.</Muted> : null}
               <Results data={data} query={query} onOpen={setTagName} />
+              <Editions data={data} />
             </>
           )}
           {!data && (
