@@ -3,7 +3,7 @@
 // lookup and the calls the server makes come from one list.
 
 import type { CloudMatch } from '../cloud/match'
-import type { CloudId, RangeFeed } from '../cloud/feeds'
+import type { CloudId, CloudRangeFile, RangeFeed } from '../cloud/feeds'
 
 export type ProviderId = 'dns' | 'geo' | 'cloud' | 'rdap' | 'ptr' | 'dnsbl' | 'abuseipdb' | 'tls' | 'ports'
 
@@ -240,6 +240,14 @@ export interface IpResponse {
   dnsbl?: ProviderResult<DnsblResult[]>
   abuseipdb?: ProviderResult<AbuseIpdbResult>
   calls: CallRecord[]
+}
+
+/** Microsoft's Azure service tags as the lookup server holds them, for the Service tag lookup page. */
+export interface ServiceTagsResponse {
+  file: CloudRangeFile
+  calls: CallRecord[]
+  /** Set when a refresh failed and the server sent its older copy. */
+  error?: string
 }
 
 export interface ApiError {
