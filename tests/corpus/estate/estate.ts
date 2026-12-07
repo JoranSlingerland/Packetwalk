@@ -24,7 +24,10 @@
  * - spoke2 learns the on-prem ranges over BGP (propagation on), so its replies to
  *   192.168.20.0/24 and 172.16.0.0/16 skip the firewall that the gateway subnet sends
  *   inbound traffic through (as its effective routes in the older corpus case show);
- * - rt-unused is attached to nothing.
+ * - rt-unused is attached to nothing;
+ * - nsg-spoke1-app has deny-https-from-jump, which allow-https-from-hub above it already covers;
+ * - nsg-spoke2-web allows SSH (22) from anywhere;
+ * - nsg-spoke2-old is attached to nothing.
  *
  * A Virtual WAN in North Europe sits beside it: hub vhub-neu with a VPN and
  * an ExpressRoute gateway, a firewall in the hub (a secured hub) using the
@@ -290,6 +293,8 @@ const nsgs = [
     'nsg-spoke1-app',
     [
       { name: 'allow-https-from-hub', priority: 100, direction: 'Inbound', access: 'Allow', protocol: 'Tcp', source: '10.100.4.0/24', destination: '*', ports: '443' },
+      // Never applies: allow-https-from-hub already allows all of it.
+      { name: 'deny-https-from-jump', priority: 105, direction: 'Inbound', access: 'Deny', protocol: 'Tcp', source: '10.100.4.4', destination: '*', ports: '443' },
       { name: 'allow-app-from-web', priority: 110, direction: 'Inbound', access: 'Allow', protocol: 'Tcp', source: ['10.102.1.0/24', '2001:db8:102:1::/64'], destination: '10.101.1.0/24', ports: ['8080-8081', '9443'] },
       { name: 'deny-all-inbound', priority: 4096, direction: 'Inbound', access: 'Deny', protocol: '*', source: '*', destination: '*', ports: '*' },
     ],
@@ -313,9 +318,11 @@ const nsgs = [
     [
       { name: 'allow-https-internet', priority: 100, direction: 'Inbound', access: 'Allow', protocol: 'Tcp', source: 'Internet', destination: '*', ports: '443' },
       { name: 'allow-icmp-vnet', priority: 200, direction: 'Inbound', access: 'Allow', protocol: 'Icmp', source: 'VirtualNetwork', destination: '*', ports: '*' },
+      { name: 'allow-ssh-temp', priority: 300, direction: 'Inbound', access: 'Allow', protocol: 'Tcp', source: '*', destination: '*', ports: ['22', '8080'] },
     ],
     { subnets: [id.subnet(id.vnetSpoke2, 'snet-web')] },
   ),
+  nsg(SUB_SPOKES, RG_SPOKE2, 'nsg-spoke2-old', [], {}),
 ]
 
 // --- Route tables (the routes of arg-route-tables/hub-spoke-estate) --------

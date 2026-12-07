@@ -196,12 +196,12 @@ Coolify: a Docker Compose resource runs `docker-compose.yml` from `main`: the we
 
 Four releases: basics first, estate checks last.
 
-| Release           | Contents                                                                                              | Done when             |
-| ----------------- | ----------------------------------------------------------------------------------------------------- | --------------------- |
-| v1 Basics         | Subnet calc, VLSM; summarize, overlaps; converters, IP info; route lookup ported                      | Auto-deploy works ✓   |
-| v2 Azure planning | VNet planner; hub-spoke designer; workload sizing; private endpoint DNS                               | A real VNet planned ✓ |
-| v3 Imports        | KQL query library; drop-in importer; estate checks (addressing, peering, routing); service tag lookup | Exports load cleanly  |
-| v4 Analysis       | Estate checks (NSGs, DNS); NSG evaluator; topology view                                               | Explains a real case  |
+| Release           | Contents                                                                                                    | Done when             |
+| ----------------- | ----------------------------------------------------------------------------------------------------------- | --------------------- |
+| v1 Basics         | Subnet calc, VLSM; summarize, overlaps; converters, IP info; route lookup ported                            | Auto-deploy works ✓   |
+| v2 Azure planning | VNet planner; hub-spoke designer; workload sizing; private endpoint DNS                                     | A real VNet planned ✓ |
+| v3 Imports        | KQL query library; drop-in importer; estate checks (addressing, peering, routing, NSGs); service tag lookup | Exports load cleanly  |
+| v4 Analysis       | Estate checks (private endpoints, DNS); NSG evaluator; topology view                                        | Explains a real case  |
 
 Each release deploys to Coolify on its own and is useful by itself. The milestone names are not version numbers: the tags count up as features land.
 

@@ -4,12 +4,14 @@ Where v3 (Scope C in `docs/PLAN.md`) stands. Delete this file when v3 is release
 
 ## Done
 
-| PR  | What                                                                                                         | State  |
-| --- | ------------------------------------------------------------------------------------------------------------ | ------ |
-| #41 | Query library: 14 queries in `queries/`, the "Resource Graph queries" page; synthetic estate and its exports | Merged |
-| #42 | Importer: the Imports page, reading JSON and CSV, recognizing the query, IndexedDB storage                   | Merged |
-| #43 | Estate checks: addressing and peering; the plan turned from packet walk to Azure-only checks                 | Merged |
-| #44 | Routing checks; load balancer query; NVA pair behind an internal load balancer in the estate                 | Open   |
+| PR   | What                                                                                                         | State  |
+| ---- | ------------------------------------------------------------------------------------------------------------ | ------ |
+| #41  | Query library: 14 queries in `queries/`, the "Resource Graph queries" page; synthetic estate and its exports | Merged |
+| #42  | Importer: the Imports page, reading JSON and CSV, recognizing the query, IndexedDB storage                   | Merged |
+| #43  | Estate checks: addressing and peering; the plan turned from packet walk to Azure-only checks                 | Merged |
+| #44  | Routing checks; load balancer query; NVA pair behind an internal load balancer in the estate                 | Merged |
+| #45  | NSG checks                                                                                                   | Open   |
+| next | NSG checks                                                                                                   | Open   |
 
 - **Queries** (`queries/*.kql`): VNets and subnets, peerings, NSGs, route tables, NICs, private endpoints, private DNS zones and links, private DNS A records (`dnsresources`), gateways and connections, Azure Firewalls, firewall rule collections (`networkresources`). Virtual WAN: hubs with their WAN (`vwan-hubs`), hub VPN, ExpressRoute and point-to-site gateways with their connections nested (`vwan-gateways`), VPN sites per link (`vwan-sites`); `firewalls` also covers secured-hub firewalls (`hubId`, IP from `hubIPAddresses`).
 - **Not in Resource Graph:** hub VNet connections, hub route tables and routing intent. Connected spokes show in `peerings` as a peering to the hub's managed VNet (`HV_<hub>_<guid>`, in a Microsoft subscription). `route-tables.kql` keeps its columns, so route lookup still reads it.
@@ -22,10 +24,11 @@ Where v3 (Scope C in `docs/PLAN.md`) stands. Delete this file when v3 is release
 - **Estate checks** (`src/core/checks/`, `src/tools/checks/`): `buildEstate` turns the imports into VNets with subnets, peerings, NIC addresses, sites, vWAN hubs, gateways and firewalls (one copy of each resource, however often imported); `runChecks` runs each check whose needed imports are there and lists the optional ones that weren't. Addressing: overlaps, subnets nearly full, DNS servers nothing holds. Peering: not connected or one-sided, out of sync, remote gateways not offered or missing or used twice, forwarded traffic refused from a VNet with an NVA or firewall. On the sample estate: dc2 against spoke2 (error), legacy against spoke1 (warning), spoke2-to-hub out of sync (warning), nothing else.
 - **Imports**: importing a file with the same name for the same query replaces the earlier copy.
 - **Routing checks** (`src/core/checks/routing.ts`): next hops that nothing holds (or a NIC with IP forwarding off, a load balancer frontend without rules, HA ports or forwarding backends); one-way routes through an appliance (the replying subnet's routes worked out from its route table, peerings, Azure's default routes and BGP from the gateway, as Azure picks them); subnets left out of routing; GatewaySubnet route tables with propagation off or a default route; route tables without a default route (a note); route tables attached to nothing (a note). New `load-balancers` query (one row per frontend, pools and rules nested). The estate gains `lb-hub-nva` (HA ports) in front of `nic-hub-nva01`/`02`, `rt-hub-shared` with a stale next hop, and spoke2 now uses the hub gateway, as the older effective-routes case shows. On the sample estate the routing checks find the stale next hop, three one-way routes (spoke2 and on-prem to spoke1's snet-pe, on-prem to spoke2 over BGP), snet-pe left out and rt-unused.
+- **NSG checks** (`src/core/checks/nsg.ts`): management and database ports (or every port) allowed from any source or Internet, unless a deny above covers it; rules that a higher-priority rule in the same NSG and direction already matches in full (a warning when the actions differ, a note when they agree; rules with application security groups are not compared); subnets without an NSG where not every NIC has one (gateway, firewall, Route Server and Bastion subnets left out); NSGs attached to nothing (a note). The estate gains a shadowed deny in nsg-spoke1-app, SSH from anywhere in nsg-spoke2-web and an unattached nsg-spoke2-old.
 
 ## Next
 
-1. **NSG checks**, then **private endpoint and DNS checks** (see the plan; v4 in the milestones).
+1. **Private endpoint and DNS checks** (see the plan; v4 in the milestones). Possibly an NSG check for load balancer health probes blocked in front of NVAs.
 2. **Service tag lookup** (registered, not built).
 3. Release v3; run the queries once against a real subscription (portal CSV and CLI JSON) and import them.
 
