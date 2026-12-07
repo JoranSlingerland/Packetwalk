@@ -96,7 +96,7 @@ export const tools: ToolDef[] = [
     title: 'Quick reference',
     group: 'Basics',
     release: 1,
-    description: 'Common ports and protocols; MTU and MSS for tunnel overhead.',
+    description: 'Ports and protocols; MTU and MSS; subnet sizes; Azure subnet rules; special ranges; ICMP types.',
     component: lazy(() => import('./reference/QuickReference')),
   },
 
