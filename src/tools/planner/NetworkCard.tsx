@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pin, PinOff, Plus, Trash2 } from 'lucide-react'
+import { Pin, PinOff, Plus, Rows3, Trash2, X } from 'lucide-react'
 import { AddressBar, type BarBlock } from '@/components/address-bar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,10 +8,10 @@ import { Tip } from '@/components/ui/tooltip'
 import { purposeById, SUBNET_PURPOSES, type SubnetPurposeId } from '@/core/azure/subnet-rules'
 import type { Issue } from '@/core/azure/vnet-plan'
 import { bitsOf, containsCidr, formatCidr, sizeOf, type Cidr } from '@/core/ip'
-import { addSubnet, editSubnet, freeName, removeNetwork, replaceLine, type PlacedNetwork, type PlacedSubnet } from '@/core/plan'
+import { addSubnet, editSubnet, freeName, removeNetwork, replaceLine, setSplit, type PlacedNetwork, type PlacedSubnet } from '@/core/plan'
 import { cn } from '@/lib/utils'
-import { fmt, GENERIC_COLORS, pct, PURPOSE_COLOR, ROLE_COLOR, ROLE_LABEL, ROLE_VAR, type PlannerContext } from './shared'
-import { ZoomLink } from './ZoomLink'
+import { fmt, GENERIC_COLORS, pct, PURPOSE_COLOR, ROLE_COLOR, ROLE_LABEL, type PlannerContext } from './shared'
+import { SupernetLocator } from './SupernetLocator'
 
 export function IssueList({ issues, className }: { issues: Issue[]; className?: string }) {
   if (!issues.length) return null
@@ -37,7 +37,7 @@ function NameInput({ value, label, onCommit }: { value: string; label: string; o
   return (
     <Input
       aria-label={label}
-      className="h-8 w-44 font-mono sm:w-56"
+      className="h-8 w-full font-mono md:w-56"
       value={draft ?? value}
       onFocus={() => setDraft(value)}
       onBlur={() => setDraft(undefined)}
@@ -86,11 +86,16 @@ function SubnetRow({ s, net, i, index, ctx }: { s: PlacedSubnet; net: PlacedNetw
 
   return (
     <tr
-      className={cn('border-b align-top last:border-b-0', active && 'bg-accent/60')}
+      className={cn(
+        'border-b align-top last:border-b-0',
+        // Phones: name and size, then address, usable and remove, then purpose.
+        'max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)_auto_auto] max-md:items-start max-md:gap-x-2 max-md:gap-y-1 max-md:py-2 max-md:[&>td]:p-0',
+        active && 'bg-accent/60',
+      )}
       onMouseEnter={() => ctx.setHoverLine(s.line)}
       onMouseLeave={() => ctx.setHoverLine(undefined)}
     >
-      <td className="py-1.5 pr-2 pl-1">
+      <td className="py-1.5 pr-2 pl-1 max-md:row-start-1">
         <button
           type="button"
           onClick={() => ctx.goToLine(s.line)}
@@ -100,11 +105,11 @@ function SubnetRow({ s, net, i, index, ctx }: { s: PlacedSubnet; net: PlacedNetw
           <span className={cn('block size-2.5 rounded-full', color)} />
         </button>
       </td>
-      <td className="py-1.5 pr-2">
+      <td className="py-1.5 pr-2 max-md:col-span-2 max-md:row-start-1">
         <NameInput value={s.name} label={`Name of ${s.name}`} onCommit={(name) => ctx.apply(editSubnet(ctx.text, doc, s.line, { name }))} />
         <IssueList issues={s.issues} className="mt-1 max-w-md" />
       </td>
-      <td className="py-1.5 pr-2">
+      <td className="py-1.5 pr-2 max-md:col-start-4 max-md:row-start-1">
         <NativeSelect
           aria-label={`Size of ${s.name}`}
           className="h-8"
@@ -120,7 +125,7 @@ function SubnetRow({ s, net, i, index, ctx }: { s: PlacedSubnet; net: PlacedNetw
           ))}
         </NativeSelect>
       </td>
-      <td className="py-1.5 pr-2 font-mono text-sm whitespace-nowrap">
+      <td className="py-1.5 pr-2 font-mono text-sm whitespace-nowrap max-md:col-start-2 max-md:row-start-2">
         <div className="flex h-8 items-center gap-1">
           <span className={cn(!s.cidr && 'text-muted-foreground')}>{s.cidr ? formatCidr(s.cidr) : 'not placed'}</span>
           {(s.cidr || !s.auto) && (
@@ -139,17 +144,20 @@ function SubnetRow({ s, net, i, index, ctx }: { s: PlacedSubnet; net: PlacedNetw
           )}
         </div>
       </td>
-      <td className="py-1.5 pr-2 text-right font-mono text-sm whitespace-nowrap">
+      <td className="py-1.5 pr-2 text-right font-mono text-sm whitespace-nowrap max-md:col-start-3 max-md:row-start-2">
         <div className="flex h-8 flex-col justify-center leading-tight">
-          <span>{s.usable !== undefined ? fmt(s.usable) : '—'}</span>
+          <span>
+            {s.usable !== undefined ? fmt(s.usable) : '—'}
+            <span className="font-sans text-xs text-muted-foreground md:hidden"> usable</span>
+          </span>
           {s.hosts !== undefined && <span className="text-xs text-muted-foreground">needs {fmt(s.hosts)}</span>}
         </div>
       </td>
       {azure && (
-        <td className="py-1.5 pr-2">
+        <td className="py-1.5 pr-2 max-md:col-span-3 max-md:col-start-2 max-md:row-start-3">
           <NativeSelect
             aria-label={`Purpose of ${s.name}`}
-            className="h-8 w-48"
+            className="h-8 w-full md:w-48"
             value={s.purpose}
             onChange={(e) => {
               const next = purposeById(e.target.value)
@@ -167,7 +175,7 @@ function SubnetRow({ s, net, i, index, ctx }: { s: PlacedSubnet; net: PlacedNetw
           {purpose.requiredName && <span className="sr-only">Named {purpose.requiredName}</span>}
         </td>
       )}
-      <td className="py-1.5 text-right">
+      <td className="py-1.5 text-right max-md:col-start-4 max-md:row-start-2">
         <Tip content="Remove this subnet">
           <Button
             type="button"
@@ -202,7 +210,7 @@ function AddRow({ net, index, ctx }: { net: PlacedNetwork; index: number; ctx: P
   return (
     <div className="flex flex-wrap items-center gap-2">
       <form
-        className="flex items-center gap-2"
+        className="flex min-w-0 flex-wrap items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault()
           add({ name: name.trim().replace(/\s+/g, '-') || freeName(ctx.layout, index, azure ? 'snet' : 'subnet'), prefix })
@@ -211,7 +219,7 @@ function AddRow({ net, index, ctx }: { net: PlacedNetwork; index: number; ctx: P
       >
         <Input
           aria-label={`New subnet name in ${net.name}`}
-          className="h-8 w-40 font-mono"
+          className="h-8 w-32 font-mono sm:w-40"
           placeholder={freeName(ctx.layout, index, azure ? 'snet' : 'subnet')}
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -251,6 +259,62 @@ function AddRow({ net, index, ctx }: { net: PlacedNetwork; index: number; ctx: P
   )
 }
 
+/**
+ * The equal split from the GUI: offered on a network with one address space
+ * and no subnets; once split, it changes the size or takes the split away.
+ * Writes "split into /P", the same line you would type.
+ */
+function SplitRow({ net, index, ctx }: { net: PlacedNetwork; index: number; ctx: PlannerContext }) {
+  const azure = ctx.layout.rules === 'azure'
+  const space = net.spaces[0]!
+  const choices = prefixChoices(net, azure).filter((p) => p > space.prefix)
+  // A split typed by hand may be finer than the list offers; keep it selectable.
+  if (net.split && !choices.includes(net.split.prefix)) choices.push(net.split.prefix)
+  const fallback = Math.min(space.prefix + 2, choices.at(-1) ?? space.prefix + 2)
+  const [prefix, setPrefix] = useState(fallback)
+  const apply = (p: number | null) => ctx.apply(setSplit(ctx.text, ctx.layout.doc, index, p === null ? null : { kind: 'prefix', prefix: p }))
+  const count = (p: number) => fmt(2n ** BigInt(p - space.prefix))
+  if (!choices.length) return null
+  const select = (value: number, onChange: (p: number) => void) => (
+    <NativeSelect aria-label={`Equal split size for ${net.name}`} className="h-8" value={value} onChange={(e) => onChange(Number(e.target.value))}>
+      {choices.map((p) => (
+        <option key={p} value={p}>
+          /{p} · {count(p)} subnets
+        </option>
+      ))}
+    </NativeSelect>
+  )
+
+  if (net.split) {
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-muted-foreground">Split into</span>
+        {select(net.split.prefix, (p) => apply(p))}
+        <Button type="button" variant="ghost" size="sm" onClick={() => apply(null)}>
+          <X />
+          Remove split
+        </Button>
+      </div>
+    )
+  }
+  return (
+    <form
+      className="flex flex-wrap items-center gap-2 text-sm"
+      onSubmit={(e) => {
+        e.preventDefault()
+        apply(prefix)
+      }}
+    >
+      <span className="text-muted-foreground">Or split it equally:</span>
+      {select(prefix, setPrefix)}
+      <Button type="submit" variant="outline" size="sm">
+        <Rows3 />
+        Split
+      </Button>
+    </form>
+  )
+}
+
 function SpaceBar({ space, net, ctx }: { space: Cidr; net: PlacedNetwork; ctx: PlannerContext }) {
   const azure = ctx.layout.rules === 'azure'
   const blocks: BarBlock[] = net.split
@@ -285,6 +349,7 @@ function SpaceBar({ space, net, ctx }: { space: Cidr; net: PlacedNetwork; ctx: P
                 error: s.issues.some((x) => x.severity === 'error'),
                 active: ctx.activeLine === s.line,
                 onHover: (on: boolean) => ctx.setHoverLine(on ? s.line : undefined),
+                onSelect: () => ctx.goToLine(s.line),
               },
             ]
           : [],
@@ -339,7 +404,9 @@ export function NetworkCard({ net, index, ctx }: { net: PlacedNetwork; index: nu
         const sup = ctx.layout.supernet
         return (
           <div key={formatCidr(sp)}>
-            {sup && sup.version === sp.version && containsCidr(sup, sp) && <ZoomLink supernet={sup} space={sp} color={ROLE_VAR[net.role]} />}
+            {sup && sup.version === sp.version && containsCidr(sup, sp) && (
+              <SupernetLocator supernet={sup} space={sp} net={net} networks={ctx.layout.networks} />
+            )}
             <SpaceBar space={sp} net={net} ctx={ctx} />
           </div>
         )
@@ -347,6 +414,7 @@ export function NetworkCard({ net, index, ctx }: { net: PlacedNetwork; index: nu
 
       {net.split && (
         <div className="space-y-1.5 text-sm">
+          {net.spaces.length === 1 && <SplitRow net={net} index={index} ctx={ctx} />}
           <p>
             {fmt(net.split.total)} subnets of /{net.split.prefix}, {fmt(net.split.usable)} usable each
             {net.split.total > BigInt(net.split.subnets.length) && <span className="text-muted-foreground"> (first {net.split.subnets.length} listed)</span>}
@@ -356,9 +424,9 @@ export function NetworkCard({ net, index, ctx }: { net: PlacedNetwork; index: nu
       )}
 
       {net.subnets.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs text-muted-foreground">
+        <div className="relative overflow-x-auto">
+          <table className="w-full text-sm max-md:block">
+            <thead className="text-left text-xs text-muted-foreground max-md:sr-only">
               <tr className="border-b">
                 <th className="w-5 py-1.5 font-normal">
                   <span className="sr-only">Line</span>
@@ -373,7 +441,7 @@ export function NetworkCard({ net, index, ctx }: { net: PlacedNetwork; index: nu
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-md:block">
               {net.subnets.map((s, i) => (
                 <SubnetRow key={s.line} s={s} net={net} i={i} index={index} ctx={ctx} />
               ))}
@@ -383,6 +451,7 @@ export function NetworkCard({ net, index, ctx }: { net: PlacedNetwork; index: nu
       )}
 
       {!net.split && net.spaces.length > 0 && <AddRow net={net} index={index} ctx={ctx} />}
+      {!net.split && !net.subnets.length && net.spaces.length === 1 && <SplitRow net={net} index={index} ctx={ctx} />}
 
       {net.free.length > 0 && !net.split && (
         <p className="text-xs text-muted-foreground">

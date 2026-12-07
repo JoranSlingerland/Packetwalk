@@ -213,3 +213,25 @@ export function removeNetwork(text: string, doc: PlanDoc, network: number): stri
   if (from > 0 && from < lines.length && !lines[from - 1]!.trim() && !lines[from]!.trim()) lines.splice(from, 1)
   return lines.join(eol)
 }
+
+/** How a split divides a network: a count ("4") or a prefix ("/26"). */
+export type SplitBy = { kind: 'count'; count: number } | { kind: 'prefix'; prefix: number }
+
+/**
+ * Splits a network into equal subnets, changes how it is split, or (with
+ * null) takes the split away. The split line goes right after the network
+ * line, indented like a subnet; an existing one is rewritten in place.
+ */
+export function setSplit(text: string, doc: PlanDoc, network: number, by: SplitBy | null): string {
+  const spec = doc.networks[network]
+  if (!spec) return text
+  const line = by && `split into ${by.kind === 'count' ? by.count : `/${by.prefix}`}`
+  if (spec.split) {
+    if (!line) return replaceLine(text, spec.split.line, [])
+    const old = doc.lines[spec.split.line]!.text
+    const indent = /^\s*/.exec(old)![0]
+    const comment = /\s+#.*$/.exec(old)?.[0] ?? ''
+    return replaceLine(text, spec.split.line, [`${indent}${line}${comment}`])
+  }
+  return line ? insertAfter(text, spec.line, [`  ${line}`]) : text
+}

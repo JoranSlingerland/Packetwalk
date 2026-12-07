@@ -4,6 +4,7 @@ import {
   addSubnet,
   freeNetworkName,
   removeNetwork,
+  setSplit,
   editSubnet,
   freeName,
   parsePlan,
@@ -128,5 +129,31 @@ describe('network edits', () => {
     const text = 'vnet a 10.0.0.0/24\n  web 10\n\nvnet b 10.1.0.0/24\n  app 10\n  # note\n  db 10\n\nvnet c 10.2.0.0/24'
     expect(removeNetwork(text, parsePlan(text), 1)).toBe('vnet a 10.0.0.0/24\n  web 10\n\nvnet c 10.2.0.0/24')
     expect(removeNetwork(text, parsePlan(text), 2)).toBe('vnet a 10.0.0.0/24\n  web 10\n\nvnet b 10.1.0.0/24\n  app 10\n  # note\n  db 10\n')
+  })
+})
+
+describe('split edits', () => {
+  it('adds a split line under the network', () => {
+    const text = '10.0.0.0/24\n'
+    const out = setSplit(text, parsePlan(text), 0, { kind: 'count', count: 4 })
+    expect(out).toBe('10.0.0.0/24\n  split into 4\n')
+    expect(layoutPlan(out, 'generic').networks[0]!.split!.prefix).toBe(26)
+  })
+
+  it('rewrites an existing split in place, keeping its indent and comment', () => {
+    const text = 'vnet lab 10.0.0.0/24\n    split into 4  # quarters\n\nvnet other 10.1.0.0/24\n'
+    const out = setSplit(text, parsePlan(text), 0, { kind: 'prefix', prefix: 27 })
+    expect(out).toBe('vnet lab 10.0.0.0/24\n    split into /27  # quarters\n\nvnet other 10.1.0.0/24\n')
+  })
+
+  it('removes the split', () => {
+    const text = '10.0.0.0/24\n  split into /26\n'
+    expect(setSplit(text, parsePlan(text), 0, null)).toBe('10.0.0.0/24\n')
+  })
+
+  it('leaves text alone for a missing network or nothing to remove', () => {
+    const text = '10.0.0.0/24\n'
+    expect(setSplit(text, parsePlan(text), 3, { kind: 'count', count: 2 })).toBe(text)
+    expect(setSplit(text, parsePlan(text), 0, null)).toBe(text)
   })
 })
