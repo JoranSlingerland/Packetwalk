@@ -10,7 +10,8 @@ Where v3 (Scope C in `docs/PLAN.md`) stands. Delete this file when v3 is release
 | #42  | Importer: the Imports page, reading JSON and CSV, recognizing the query, IndexedDB storage                   | Merged |
 | #43  | Estate checks: addressing and peering; the plan turned from packet walk to Azure-only checks                 | Merged |
 | #44  | Routing checks; load balancer query; NVA pair behind an internal load balancer in the estate                 | Merged |
-| #45  | NSG checks                                                                                                   | Open   |
+| #45  | NSG checks                                                                                                   | Merged |
+| #46  | Private endpoint and DNS checks                                                                              | Open   |
 | next | NSG checks                                                                                                   | Open   |
 
 - **Queries** (`queries/*.kql`): VNets and subnets, peerings, NSGs, route tables, NICs, private endpoints, private DNS zones and links, private DNS A records (`dnsresources`), gateways and connections, Azure Firewalls, firewall rule collections (`networkresources`). Virtual WAN: hubs with their WAN (`vwan-hubs`), hub VPN, ExpressRoute and point-to-site gateways with their connections nested (`vwan-gateways`), VPN sites per link (`vwan-sites`); `firewalls` also covers secured-hub firewalls (`hubId`, IP from `hubIPAddresses`).
@@ -25,12 +26,12 @@ Where v3 (Scope C in `docs/PLAN.md`) stands. Delete this file when v3 is release
 - **Imports**: importing a file with the same name for the same query replaces the earlier copy.
 - **Routing checks** (`src/core/checks/routing.ts`): next hops that nothing holds (or a NIC with IP forwarding off, a load balancer frontend without rules, HA ports or forwarding backends); one-way routes through an appliance (the replying subnet's routes worked out from its route table, peerings, Azure's default routes and BGP from the gateway, as Azure picks them); subnets left out of routing; GatewaySubnet route tables with propagation off or a default route; route tables without a default route (a note); route tables attached to nothing (a note). New `load-balancers` query (one row per frontend, pools and rules nested). The estate gains `lb-hub-nva` (HA ports) in front of `nic-hub-nva01`/`02`, `rt-hub-shared` with a stale next hop, and spoke2 now uses the hub gateway, as the older effective-routes case shows. On the sample estate the routing checks find the stale next hop, three one-way routes (spoke2 and on-prem to spoke1's snet-pe, on-prem to spoke2 over BGP), snet-pe left out and rt-unused.
 - **NSG checks** (`src/core/checks/nsg.ts`): management and database ports (or every port) allowed from any source or Internet, unless a deny above covers it; rules that a higher-priority rule in the same NSG and direction already matches in full (a warning when the actions differ, a note when they agree; rules with application security groups are not compared); subnets without an NSG where not every NIC has one (gateway, firewall, Route Server and Bastion subnets left out); NSGs attached to nothing (a note). The estate gains a shadowed deny in nsg-spoke1-app, SSH from anywhere in nsg-spoke2-web and an unattached nsg-spoke2-old.
+- **Private endpoint and DNS checks** (`src/core/checks/dns.ts`): A records whose address inside an imported VNet nothing holds; private endpoints whose address is in no privatelink zone; endpoint connections not Approved (Pending a warning, Rejected or Disconnected an error); VNets that can't resolve the privatelink zones that hold records (with Azure-provided DNS the VNet itself must be linked, with a custom DNS server in Azure the server's VNet; only VNets with a peering); zones linked to no VNet (a note when empty). The estate already had these problems; spoke3 (vWAN) is also found on Azure-provided DNS without the zones.
 
 ## Next
 
-1. **Private endpoint and DNS checks** (see the plan; v4 in the milestones). Possibly an NSG check for load balancer health probes blocked in front of NVAs.
-2. **Service tag lookup** (registered, not built).
-3. Release v3; run the queries once against a real subscription (portal CSV and CLI JSON) and import them.
+1. **Service tag lookup** (registered, not built).
+2. Release v3; run the queries once against a real subscription (portal CSV and CLI JSON) and import them.
 
 ## Not verified against Azure yet
 
