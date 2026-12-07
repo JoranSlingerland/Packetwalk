@@ -6,6 +6,8 @@
  */
 import { tryParseCidr, type Cidr } from '../ip'
 import type { ImportedFile, Row } from '../imports'
+import type { Route } from '../model/route'
+import { parseArgRouteTables } from '../parsers/arg-route-tables'
 
 export interface Subnet {
   id: string
@@ -33,6 +35,8 @@ export interface Peering {
   vnet: string
   name: string
   remoteVnetId: string
+  /** The remote address space as this side knows it (stale while out of sync). */
+  remoteSpaces: Cidr[]
   state: string
   syncLevel: string
   allowForwardedTraffic: boolean
@@ -43,6 +47,8 @@ export interface Peering {
 export interface NicAddress {
   nicId: string
   nic: string
+  /** The IP configuration's ID, as load balancer backend pools list it. */
+  ipConfigId: string
   ip: string
   subnetId: string
   ipForwarding: boolean
@@ -68,6 +74,32 @@ export interface VnetGateway {
   vnetId: string
 }
 
+export interface RouteTable {
+  id: string
+  name: string
+  disableBgp: boolean
+  routes: Route[]
+}
+
+/** A load balancer frontend with a private IP: what a UDR can point at. */
+export interface LbFrontend {
+  lbId: string
+  lb: string
+  frontendId: string
+  ip: string
+  /** Load-balancing rules on this frontend. */
+  rules: number
+  /** An HA ports rule (all protocols, port 0) forwards everything, as an NVA needs. */
+  haPorts: boolean
+  /** IP configuration IDs in the backend pools its rules send to. */
+  backends: string[]
+}
+
+export interface Connection {
+  gatewayId: string
+  localGatewayId: string
+}
+
 export interface FirewallAddress {
   id: string
   name: string
@@ -85,6 +117,9 @@ export interface Estate {
   hubs: Hub[]
   gateways: VnetGateway[]
   firewalls: FirewallAddress[]
+  routeTables: RouteTable[]
+  frontends: LbFrontend[]
+  connections: Connection[]
   /** Values that could not be read, such as a prefix that is no CIDR. */
   problems: string[]
 }
@@ -150,6 +185,7 @@ export function buildEstate(files: ImportedFile[]): Estate {
     vnet: text(r.vnet),
     name: text(r.peering),
     remoteVnetId: text(r.remoteVnetId),
+    remoteSpaces: cidrs(list(r.remoteAddressSpace), `Peering ${text(r.peering)} on ${text(r.vnet)}`),
     state: text(r.state),
     syncLevel: text(r.syncLevel),
     allowForwardedTraffic: r.allowForwardedTraffic === true,
@@ -159,7 +195,14 @@ export function buildEstate(files: ImportedFile[]): Estate {
 
   const nics: NicAddress[] = unique(rows('nics'), (r) => `${text(r.nicId)}/${text(r.ipConfig)}`)
     .filter((r) => text(r.privateIp))
-    .map((r) => ({ nicId: text(r.nicId), nic: text(r.nic), ip: text(r.privateIp), subnetId: text(r.subnetId), ipForwarding: r.ipForwarding === true }))
+    .map((r) => ({
+      nicId: text(r.nicId),
+      nic: text(r.nic),
+      ipConfigId: `${text(r.nicId)}/ipconfigurations/${text(r.ipConfig).toLowerCase()}`,
+      ip: text(r.privateIp),
+      subnetId: text(r.subnetId),
+      ipForwarding: r.ipForwarding === true,
+    }))
 
   const hybrid = unique(rows('hybrid'), (r) => text(r.id))
   const sites: Site[] = hybrid
@@ -196,6 +239,42 @@ export function buildEstate(files: ImportedFile[]): Estate {
     .filter((r) => text(r.privateIp))
     .map((r) => ({ id: text(r.firewallId), name: text(r.firewall), ip: text(r.privateIp), subnetId: text(r.subnetId) }))
 
+  const parsed = parseArgRouteTables(
+    unique(rows('route-tables'), (r) => `${text(r.subscriptionId)}/${text(r.resourceGroup)}/${text(r.routeTable)}/${text(r.routeName)}`),
+  )
+  problems.push(...parsed.warnings.map((w) => `Route tables${w.row ? `, row ${w.row}` : ''}: ${w.message}`))
+  const routeTables: RouteTable[] = parsed.items.map((t) => ({
+    id: `/subscriptions/${t.subscriptionId}/resourcegroups/${t.resourceGroup}/providers/microsoft.network/routetables/${t.name}`.toLowerCase(),
+    name: t.name,
+    disableBgp: t.disableBgpRoutePropagation,
+    routes: t.routes,
+  }))
+
+  const idOf = (v: unknown) => text((v as { id?: unknown } | null)?.id).toLowerCase()
+  const frontends: LbFrontend[] = unique(rows('load-balancers'), (r) => text(r.frontendId))
+    .filter((r) => text(r.privateIp))
+    .map((r) => {
+      const rules = list(r.rules).map((x) => (x as { properties?: Record<string, unknown> })?.properties ?? {})
+      const mine = rules.filter((p) => idOf(p.frontendIPConfiguration) === text(r.frontendId))
+      const pools = new Set(mine.map((p) => idOf(p.backendAddressPool)))
+      const backends = list(r.backendPools)
+        .filter((p) => pools.has(idOf(p)))
+        .flatMap((p) => list((p as { properties?: { backendIPConfigurations?: unknown } })?.properties?.backendIPConfigurations).map(idOf))
+      return {
+        lbId: text(r.loadBalancerId),
+        lb: text(r.loadBalancer),
+        frontendId: text(r.frontendId),
+        ip: text(r.privateIp),
+        rules: mine.length,
+        haPorts: mine.some((p) => text(p.protocol).toLowerCase() === 'all' && Number(p.frontendPort) === 0),
+        backends,
+      }
+    })
+
+  const connections: Connection[] = hybrid
+    .filter((r) => text(r.kind) === 'connections' && text(r.gatewayId))
+    .map((r) => ({ gatewayId: text(r.gatewayId), localGatewayId: text(r.localGatewayId) }))
+
   return {
     imported: new Set(files.map((f) => f.queryId)),
     vnets: [...vnets.values()],
@@ -205,6 +284,9 @@ export function buildEstate(files: ImportedFile[]): Estate {
     hubs,
     gateways,
     firewalls,
+    routeTables,
+    frontends,
+    connections,
     problems,
   }
 }

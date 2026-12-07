@@ -59,7 +59,7 @@ describe('estate consistency', () => {
       .map((m) => lower(m.slice(6, -1)))
     // Only whole resources and subnets; child items (rules, ipConfigurations ...) carry their own ids.
     const network = refs.filter((r) =>
-      /microsoft\.network\/(virtualnetworks|networksecuritygroups|routetables|networkinterfaces|privateendpoints|virtualnetworkgateways|localnetworkgateways|firewallpolicies|azurefirewalls|virtualwans|virtualhubs|vpngateways|expressroutegateways|vpnsites)\/[^/]+(\/subnets\/[^/]+)?$/.test(
+      /microsoft\.network\/(virtualnetworks|networksecuritygroups|routetables|networkinterfaces|privateendpoints|virtualnetworkgateways|localnetworkgateways|firewallpolicies|azurefirewalls|virtualwans|virtualhubs|vpngateways|expressroutegateways|vpnsites|loadbalancers)\/[^/]+(\/subnets\/[^/]+)?$/.test(
         r,
       ),
     )
@@ -105,13 +105,13 @@ describe('estate consistency', () => {
       expect(peerings.some((back) => back.vnetId === p.remoteVnetId && back.remoteVnetId === p.vnetId)).toBe(true)
   })
 
-  it('has the routes of the older route table corpus case', () => {
+  it('has every route of the older route table corpus case', () => {
     const corpus = JSON.parse(readFileSync(join(import.meta.dirname, 'corpus/arg-route-tables/hub-spoke-estate/input.json'), 'utf8')) as {
       data: Record<string, unknown>[]
     }
     // That case was written by hand with null for some missing next hops; Resource Graph's tostring gives "".
     const norm = (rows: Record<string, unknown>[]) => rows.map((r) => JSON.stringify({ ...r, nextHopIp: r.nextHopIp ?? '' })).sort()
-    expect(norm(PROJECTIONS['route-tables']!())).toEqual(norm(corpus.data))
+    expect(norm(PROJECTIONS['route-tables']!())).toEqual(expect.arrayContaining(norm(corpus.data)))
   })
 
   it('reads cleanly with the route table parser', () => {
@@ -122,6 +122,7 @@ describe('estate consistency', () => {
       ['rt-spoke2', 5],
       ['rt-hub-gateway', 3],
       ['rt-hub-azfw', 2],
+      ['rt-hub-shared', 2],
       ['rt-unused', 0],
     ])
   })

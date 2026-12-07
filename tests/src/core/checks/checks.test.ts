@@ -51,8 +51,23 @@ describe('estate checks on the sample estate', () => {
     ])
   })
 
+  it('finds the routing problems built into it', () => {
+    expect(messages(results, 'route-next-hop')).toEqual([
+      'error: rt-hub-shared / old-nva (10.99.0.0/16) goes to 10.100.5.20, in vnet-hub, but no NIC, load balancer or firewall holds it.',
+    ])
+    expect(messages(results, 'route-symmetry')).toEqual([
+      'warning: rt-spoke2 sends 10.101.0.0/16 from snet-web, snet-aks in vnet-spoke2 through 10.100.1.4, but snet-pe in vnet-spoke1 answers 10.102.1.0/24, 10.102.16.0/20 to the gateway (learned over BGP), skipping the appliance.',
+      'warning: rt-hub-gateway sends 10.101.0.0/16 from GatewaySubnet in vnet-hub through 10.100.1.4, but snet-pe in vnet-spoke1 answers 192.168.10.0/24, 192.168.20.0/24, 172.16.0.0/16 to the gateway (learned over BGP), skipping the appliance.',
+      'warning: rt-hub-gateway sends 10.102.0.0/16 from GatewaySubnet in vnet-hub through 10.100.1.4, but snet-web, snet-aks in vnet-spoke2 answer 192.168.20.0/24, 172.16.0.0/16 to the gateway (learned over BGP), skipping the appliance.',
+    ])
+    expect(messages(results, 'route-siblings')).toEqual(['warning: snet-pe in vnet-spoke1 has no route table, while snet-app, snet-data have one.'])
+    expect(messages(results, 'route-table-unused')).toEqual(['info: rt-unused is attached to no subnet.'])
+  })
+
   it('finds nothing else', () => {
-    const others = results.filter((r) => !['overlaps', 'peering-sync'].includes(r.check.id))
+    const others = results.filter(
+      (r) => !['overlaps', 'peering-sync', 'route-next-hop', 'route-symmetry', 'route-siblings', 'route-table-unused'].includes(r.check.id),
+    )
     expect(others.flatMap((r) => r.findings)).toEqual([])
   })
 })
@@ -125,6 +140,7 @@ describe('peering', () => {
     const noGateway = runChecks(estate(ALL, { hybrid: (rows) => rows.filter((r) => r.kind !== 'virtualnetworkgateways') }))
     expect(messages(noGateway, 'peering-gateways')).toEqual([
       'error: vnet-spoke1 uses remote gateways over spoke1-to-hub, but vnet-hub has no VPN or ExpressRoute gateway.',
+      'error: vnet-spoke2 uses remote gateways over spoke2-to-hub, but vnet-hub has no VPN or ExpressRoute gateway.',
     ])
   })
 
@@ -140,8 +156,79 @@ describe('peering', () => {
   it('flags forwarded traffic refused from a VNet with an NVA or firewall', () => {
     const results = runChecks(estate(ALL, { peerings: peering('spoke1-to-hub', { allowForwardedTraffic: false }) }))
     expect(messages(results, 'peering-forwarding')).toEqual([
-      "warning: spoke1-to-hub on vnet-spoke1 doesn't allow forwarded traffic, but vnet-hub forwards through nic-hub-nva01 (10.100.5.4), nic-hub-nva01 (2001:db8:100:1::4), afw-hub (10.100.1.4).",
+      "warning: spoke1-to-hub on vnet-spoke1 doesn't allow forwarded traffic, but vnet-hub forwards through nic-hub-nva01 (10.100.5.4), nic-hub-nva01 (2001:db8:100:1::4), nic-hub-nva02 (10.100.5.5), afw-hub (10.100.1.4).",
     ])
+  })
+})
+
+describe('routing', () => {
+  const routeTable = (name: string, change: (r: Row) => Row) => (rows: Row[]) => rows.map((r) => (r.routeTable === name ? change(r) : r))
+
+  it('flags a load balancer next hop that forwards badly', () => {
+    const offNic = runChecks(estate(ALL, { nics: (rows) => rows.map((r) => (r.nic === 'nic-hub-nva02' ? { ...r, ipForwarding: false } : r)) }))
+    expect(messages(offNic, 'route-next-hop')).toContainEqual(
+      'error: rt-hub-shared / dc2-via-nva (172.16.0.0/16) goes to 10.100.5.10 on lb-hub-nva, but its backend nic-hub-nva02 has IP forwarding off, so forwarded traffic is dropped.',
+    )
+    const ha = (rules: unknown) =>
+      (rules as { properties: Record<string, unknown> }[]).map((x) => ({
+        ...x,
+        properties: { ...x.properties, protocol: 'Tcp', frontendPort: 443, backendPort: 443 },
+      }))
+    const noHa = runChecks(estate(ALL, { 'load-balancers': (rows) => rows.map((r) => ({ ...r, rules: ha(r.rules) })) }))
+    expect(messages(noHa, 'route-next-hop')).toContainEqual(
+      'warning: rt-hub-shared / dc2-via-nva (172.16.0.0/16) goes to 10.100.5.10, frontend of lb-hub-nva, which has no HA ports rule: only the ports of its rules are forwarded, the rest is dropped.',
+    )
+    const noRule = runChecks(estate(ALL, { 'load-balancers': (rows) => rows.map((r) => ({ ...r, rules: [] })) }))
+    expect(messages(noRule, 'route-next-hop')).toContainEqual(
+      'error: rt-hub-shared / dc2-via-nva (172.16.0.0/16) goes to 10.100.5.10, frontend of lb-hub-nva, which has no load-balancing rule: nothing is forwarded.',
+    )
+  })
+
+  it('flags a NIC next hop with IP forwarding off', () => {
+    const results = runChecks(estate(ALL, { nics: (rows) => rows.map((r) => (r.nic === 'nic-hub-nva01' ? { ...r, ipForwarding: false } : r)) }))
+    expect(messages(results, 'route-next-hop')).toContainEqual(
+      'error: rt-spoke2 / default-v6-to-fw (::/0) goes to 2001:db8:100:1::4 on nic-hub-nva01, which has IP forwarding off, so forwarded traffic is dropped.',
+    )
+  })
+
+  it('flags propagation off and a default route on the GatewaySubnet', () => {
+    const results = runChecks(
+      estate(ALL, {
+        'route-tables': (rows) => [
+          ...routeTable('rt-hub-gateway', (r) => ({ ...r, disableBgp: true }))(rows),
+          { ...rows.find((r) => r.routeTable === 'rt-hub-gateway')!, disableBgp: true, routeName: 'default-to-fw', prefix: '0.0.0.0/0' },
+        ],
+      }),
+    )
+    expect(messages(results, 'route-gateway-subnet')).toEqual([
+      'error: rt-hub-gateway on the GatewaySubnet of vnet-hub turns gateway route propagation off.',
+      'error: rt-hub-gateway on the GatewaySubnet of vnet-hub has a default route (default-to-fw), which Azure does not support there.',
+    ])
+  })
+
+  it('notes a spoke route table without a default route', () => {
+    const results = runChecks(estate(ALL, { 'route-tables': (rows) => rows.filter((r) => !(r.routeTable === 'rt-spoke2' && r.routeName === 'default-to-fw')) }))
+    expect(messages(results, 'route-default')).toEqual([
+      'info: rt-spoke2 (in vnet-spoke2) has no 0.0.0.0/0 route: internet traffic leaves without the firewall.',
+    ])
+  })
+
+  it('says replies are dropped when the way back is a None route', () => {
+    const results = runChecks(estate(ALL, { peerings: (rows) => rows.map((r) => (r.peering === 'spoke1-to-hub' ? { ...r, useRemoteGateways: false } : r)) }))
+    expect(messages(results, 'route-symmetry')).toContainEqual(
+      "error: rt-hub-gateway sends 10.101.0.0/16 from GatewaySubnet in vnet-hub through 10.100.1.4, but snet-pe in vnet-spoke1 drops replies to 192.168.10.0/24, 192.168.20.0/24 (Azure's default route 192.168.0.0/16 has next hop None).",
+    )
+  })
+
+  it('is satisfied once the left-out subnet gets the route table', () => {
+    const results = runChecks(
+      estate(ALL, {
+        vnets: (rows) => rows.map((r) => (r.subnet === 'snet-pe' ? { ...r, routeTableId: rows.find((x) => x.subnet === 'snet-app')!.routeTableId } : r)),
+      }),
+    )
+    expect(messages(results, 'route-siblings')).toEqual([])
+    // spoke2's own replies to on-prem still learn BGP routes that beat its 0.0.0.0/0.
+    expect(messages(results, 'route-symmetry')).toHaveLength(1)
   })
 })
 

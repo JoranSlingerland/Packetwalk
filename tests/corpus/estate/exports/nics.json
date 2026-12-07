@@ -1,5 +1,5 @@
 {
-  "count": 10,
+  "count": 11,
   "data": [
     {
       "nic": "nic-hub-jump01",
@@ -46,6 +46,22 @@
       "ipConfig": "ipconfig-v6",
       "primary": false,
       "privateIp": "2001:db8:100:1::4",
+      "subnetId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/virtualnetworks/vnet-hub/subnets/snet-nva",
+      "publicIpId": ""
+    },
+    {
+      "nic": "nic-hub-nva02",
+      "nicId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/networkinterfaces/nic-hub-nva02",
+      "resourceGroup": "rg-hub-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "location": "westeurope",
+      "vmId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.compute/virtualmachines/vm-hub-nva02",
+      "privateEndpointId": "",
+      "nsgId": "",
+      "ipForwarding": true,
+      "ipConfig": "ipconfig-v4",
+      "primary": true,
+      "privateIp": "10.100.5.5",
       "subnetId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/virtualnetworks/vnet-hub/subnets/snet-nva",
       "publicIpId": ""
     },
@@ -163,5 +179,5 @@
     }
   ],
   "skip_token": null,
-  "total_records": 10
+  "total_records": 11
 }

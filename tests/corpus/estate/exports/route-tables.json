@@ -1,5 +1,5 @@
 {
-  "count": 12,
+  "count": 14,
   "data": [
     {
       "routeTable": "rt-spoke1",
@@ -112,6 +112,26 @@
       "nextHopIp": ""
     },
     {
+      "routeTable": "rt-hub-shared",
+      "resourceGroup": "rg-hub-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "disableBgp": false,
+      "routeName": "dc2-via-nva",
+      "prefix": "172.16.0.0/16",
+      "nextHopType": "VirtualAppliance",
+      "nextHopIp": "10.100.5.10"
+    },
+    {
+      "routeTable": "rt-hub-shared",
+      "resourceGroup": "rg-hub-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "disableBgp": false,
+      "routeName": "old-nva",
+      "prefix": "10.99.0.0/16",
+      "nextHopType": "VirtualAppliance",
+      "nextHopIp": "10.100.5.20"
+    },
+    {
       "routeTable": "rt-unused",
       "resourceGroup": "rg-hub-network",
       "subscriptionId": "00000000-0000-0000-0000-000000000001",
@@ -123,5 +143,5 @@
     }
   ],
   "skip_token": null,
-  "total_records": 12
+  "total_records": 14
 }

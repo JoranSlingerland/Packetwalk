@@ -16,7 +16,15 @@
  * - privatelink.blob.core.windows.net is linked to no VNet;
  * - the SQL private endpoint is a manual connection still Pending, with no DNS record;
  * - the A record old-app points at 10.101.3.9, which no NIC holds;
- * - spoke2's subnet links its route table with an upper-case resource group in the id.
+ * - spoke2's subnet links its route table with an upper-case resource group in the id;
+ * - rt-hub-shared sends 10.99.0.0/16 to 10.100.5.20, which nothing holds (the NVA pair
+ *   behind lb-hub-nva answers on its frontend 10.100.5.10);
+ * - spoke1's snet-pe has no route table while its siblings do, so its replies to spoke2
+ *   and to on-prem skip the firewall that sends that traffic to it;
+ * - spoke2 learns the on-prem ranges over BGP (propagation on), so its replies to
+ *   192.168.20.0/24 and 172.16.0.0/16 skip the firewall that the gateway subnet sends
+ *   inbound traffic through (as its effective routes in the older corpus case show);
+ * - rt-unused is attached to nothing.
  *
  * A Virtual WAN in North Europe sits beside it: hub vhub-neu with a VPN and
  * an ExpressRoute gateway, a firewall in the hub (a secured hub) using the
@@ -36,6 +44,8 @@ export interface ArmResource {
   location: string
   resourceGroup: string
   subscriptionId: string
+  /** A column of its own in Resource Graph, beside properties. */
+  sku?: Record<string, unknown>
   properties: Record<string, unknown>
 }
 
@@ -147,7 +157,10 @@ const vnetHub = resource(SUB_HUB, RG_HUB, 'Microsoft.Network/virtualNetworks', [
         },
       ],
     }),
-    subnet(id.vnetHub, 'snet-shared', ['10.100.4.0/24'], { networkSecurityGroup: ref(id.nsg(SUB_HUB, RG_HUB, 'nsg-hub-shared')) }),
+    subnet(id.vnetHub, 'snet-shared', ['10.100.4.0/24'], {
+      networkSecurityGroup: ref(id.nsg(SUB_HUB, RG_HUB, 'nsg-hub-shared')),
+      routeTable: ref(id.rt(SUB_HUB, RG_HUB, 'rt-hub-shared')),
+    }),
     subnet(id.vnetHub, 'snet-nva', ['10.100.5.0/28', '2001:db8:100:1::/64']),
   ],
   virtualNetworkPeerings: [
@@ -184,7 +197,7 @@ const vnetSpoke2 = resource(SUB_SPOKES, RG_SPOKE2, 'Microsoft.Network/virtualNet
     }),
     subnet(id.vnetSpoke2, 'snet-aks', '10.102.16.0/20', { routeTable: ref(id.rt(SUB_SPOKES, RG_SPOKE2, 'rt-spoke2')) }),
   ],
-  virtualNetworkPeerings: [peering(id.vnetSpoke2, 'spoke2-to-hub', id.vnetHub, ['10.100.0.0/16'], { forwarded: true, sync: 'LocalNotInSync' })],
+  virtualNetworkPeerings: [peering(id.vnetSpoke2, 'spoke2-to-hub', id.vnetHub, ['10.100.0.0/16'], { remoteGw: true, forwarded: true, sync: 'LocalNotInSync' })],
 })
 
 const vnetLegacy = resource(SUB_SPOKES, RG_LEGACY, 'Microsoft.Network/virtualNetworks', ['vnet-legacy'], {
@@ -323,6 +336,8 @@ function routeTable(sub: string, rg: string, name: string, disableBgp: boolean, 
 
 const FW = '10.100.1.4'
 const NVA_V6 = '2001:db8:100:1::4'
+/** The frontend of the internal load balancer in front of the NVA pair. */
+const NVA_LB = '10.100.5.10'
 
 const routeTables = [
   routeTable(SUB_SPOKES, RG_SPOKE1, 'rt-spoke1', true, [['default-to-fw', '0.0.0.0/0', 'VirtualAppliance', FW]], [
@@ -365,6 +380,17 @@ const routeTables = [
       ['onprem-via-gw', '192.168.0.0/16', 'VirtualNetworkGateway'],
     ],
     [id.subnet(id.vnetHub, 'AzureFirewallSubnet')],
+  ),
+  routeTable(
+    SUB_HUB,
+    RG_HUB,
+    'rt-hub-shared',
+    false,
+    [
+      ['dc2-via-nva', '172.16.0.0/16', 'VirtualAppliance', NVA_LB],
+      ['old-nva', '10.99.0.0/16', 'VirtualAppliance', '10.100.5.20'],
+    ],
+    [id.subnet(id.vnetHub, 'snet-shared')],
   ),
   routeTable(SUB_HUB, RG_HUB, 'rt-unused', false, [], []),
 ]
@@ -419,6 +445,10 @@ const nics = [
     ],
     { vm: id.vm(SUB_HUB, RG_HUB, 'vm-hub-nva01'), forwarding: true },
   ),
+  nic(SUB_HUB, RG_HUB, 'nic-hub-nva02', [{ name: 'ipconfig-v4', ip: '10.100.5.5', subnet: id.subnet(id.vnetHub, 'snet-nva') }], {
+    vm: id.vm(SUB_HUB, RG_HUB, 'vm-hub-nva02'),
+    forwarding: true,
+  }),
   nic(SUB_SPOKES, RG_SPOKE1_APP, 'nic-spoke1-vm01', [{ name: 'ipconfig1', ip: '10.101.1.4', subnet: id.subnet(id.vnetSpoke1, 'snet-app') }], {
     vm: id.vm(SUB_SPOKES, RG_SPOKE1_APP, 'spoke1-vm01'),
   }),
@@ -850,6 +880,48 @@ const vwanResources = [
   ),
 ]
 
+// --- Internal load balancer in front of the NVA pair ------------------------------
+
+const LB = rid(SUB_HUB, RG_HUB, 'Microsoft.Network/loadBalancers', 'lb-hub-nva')
+const loadBalancer: ArmResource = {
+  ...resource(SUB_HUB, RG_HUB, 'Microsoft.Network/loadBalancers', ['lb-hub-nva'], {
+    frontendIPConfigurations: [
+      {
+        name: 'fe-nva',
+        id: `${LB}/frontendIPConfigurations/fe-nva`,
+        properties: { privateIPAddress: NVA_LB, privateIPAllocationMethod: 'Static', privateIPAddressVersion: 'IPv4', subnet: ref(id.subnet(id.vnetHub, 'snet-nva')) },
+      },
+    ],
+    backendAddressPools: [
+      {
+        name: 'pool-nva',
+        id: `${LB}/backendAddressPools/pool-nva`,
+        properties: {
+          backendIPConfigurations: ['nic-hub-nva01', 'nic-hub-nva02'].map((n) => ref(`${id.nic(SUB_HUB, RG_HUB, n)}/ipConfigurations/ipconfig-v4`)),
+        },
+      },
+    ],
+    loadBalancingRules: [
+      {
+        name: 'ha-ports',
+        id: `${LB}/loadBalancingRules/ha-ports`,
+        properties: {
+          frontendIPConfiguration: ref(`${LB}/frontendIPConfigurations/fe-nva`),
+          backendAddressPool: ref(`${LB}/backendAddressPools/pool-nva`),
+          protocol: 'All',
+          frontendPort: 0,
+          backendPort: 0,
+          enableFloatingIP: false,
+          idleTimeoutInMinutes: 4,
+          loadDistribution: 'Default',
+        },
+      },
+    ],
+    probes: [],
+  }),
+  sku: { name: 'Standard', tier: 'Regional' },
+}
+
 /** Rows of the resources table. */
 export const RESOURCES: ArmResource[] = [
   vnetHub,
@@ -865,4 +937,5 @@ export const RESOURCES: ArmResource[] = [
   firewall,
   policy,
   ...vwanResources,
+  loadBalancer,
 ]
