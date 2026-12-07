@@ -11,11 +11,17 @@
  * spoke of a spoke) are straight "cross" lines. VNets with no links at all
  * go in a grid at the bottom. Each peering pair carries the problems in its
  * flags, read from both sides.
+ *
+ * Healthy spokes merge: per hub and subscription, the spokes whose only link
+ * is a healthy one to their hub become one box. That keeps thousands of spokes
+ * down to the few boxes worth looking at: the groups, and every spoke with a
+ * problem or a link of its own. Merged spokes stay in the result, marked with
+ * their group, so they can still be found; an expanded hub shows every spoke.
  */
 import type { Estate, Peering, Vnet } from '../checks/estate'
-import { formatCidr } from '../ip'
+import { formatCidr, summarize, tryParseCidr, type Cidr } from '../ip'
 
-export type NodeKind = 'vnet' | 'external' | 'vwan-hub' | 'site'
+export type NodeKind = 'vnet' | 'external' | 'vwan-hub' | 'site' | 'merged'
 export type Role = 'hub' | 'spoke' | 'site' | 'loose'
 export type EdgeKind = 'peering' | 'vwan' | 'vpn' | 'wan'
 export type Severity = 'error' | 'warning'
@@ -39,6 +45,13 @@ export interface TopoNode {
   /** How many of its links have problems, and the worst of them. */
   problems: number
   status?: Severity
+  /** For merged spokes: the IDs of the spokes it stands for, and their subscription. */
+  members?: string[]
+  subscription?: string
+  /** For merged spokes: the smallest prefix covering all their address space ("spaces" is the exact summary). */
+  cover?: string
+  /** For a spoke drawn as part of a merged box: that box's ID. It shares the box's place. */
+  mergedInto?: string
   /** Top-left corner and size. */
   x: number
   y: number
@@ -64,6 +77,17 @@ export interface TopoEdge {
   path: string
   /** Outside the hub-and-spoke tree: worth hiding when there are many. */
   cross: boolean
+  /** A link of a merged spoke: not drawn, as its box's line stands for it. */
+  hidden?: boolean
+  /** For a merged box's line: how many links it stands for. */
+  merged?: number
+}
+
+export interface TopologyOptions {
+  /** Merge healthy spokes into one box per hub and subscription (on unless turned off). */
+  merge?: boolean
+  /** Hubs that show every spoke. */
+  expanded?: ReadonlySet<string>
 }
 
 export interface Topology {
@@ -83,15 +107,40 @@ const BLOCK_GAP = 140
 const BAND_GAP = 150
 /** Bands only wrap past this width, so a small estate stays on one row. */
 const MIN_BAND = 2400
+/** The width-to-height ratio bands aim for: a wide screen, less the panel beside the drawing. */
+const ASPECT = 2.2
 const MARGIN = 48
 /** Beyond this many hub-to-hub lines, they're drawn like cross lines. */
 const MAX_HUB_LINES = 60
+/** Hubs with fewer spokes than this keep them all; a merged box holds at least MERGE_MIN. */
+export const MERGE_FROM = 12
+const MERGE_MIN = 3
+
+/** The smallest prefix holding all the given ones (of the first's IP version). */
+function covering(cidrs: Cidr[]): Cidr | undefined {
+  const same = cidrs.filter((c) => c.version === cidrs[0]?.version)
+  if (!same.length) return undefined
+  const bits = same[0]!.version === 4 ? 32 : 128
+  let low = same[0]!.network
+  let high = 0n
+  for (const c of same) {
+    const last = c.network | ((1n << BigInt(bits - c.prefix)) - 1n)
+    if (c.network < low) low = c.network
+    if (last > high) high = last
+  }
+  const diff = low ^ high
+  const prefix = bits - (diff ? diff.toString(2).length : 0)
+  const mask = prefix ? ((1n << BigInt(bits)) - 1n) ^ ((1n << BigInt(bits - prefix)) - 1n) : 0n
+  return { version: same[0]!.version, network: low & mask, prefix }
+}
+
+const subscriptionOf = (id: string) => /\/subscriptions\/([^/]+)\//i.exec(id)?.[1]?.toLowerCase() ?? ''
 
 /** vWAN connects a spoke by peering it to the hub's managed VNet, named hv_<hub>_<guid>. */
 const hubOfManaged = (vnetId: string) => /\/virtualnetworks\/hv_(.+)_[0-9a-f-]{36}$/.exec(vnetId)?.[1]
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, undefined, { numeric: true })
 
-type Draft = Omit<TopoNode, 'role' | 'group' | 'problems' | 'status' | 'x' | 'y' | 'w' | 'h'>
+type Draft = Omit<TopoNode, 'role' | 'group' | 'problems' | 'status' | 'mergedInto' | 'x' | 'y' | 'w' | 'h'>
 type DraftEdge = Omit<TopoEdge, 'path' | 'cross'>
 
 function peeringIssues(
@@ -129,7 +178,7 @@ function peeringIssues(
   return issues
 }
 
-export function buildTopology(e: Estate): Topology {
+export function buildTopology(e: Estate, options: TopologyOptions = {}): Topology {
   const nodes = new Map<string, Draft>()
   const forwarders = new Map<string, string[]>()
   const addForwarder = (vnetId: string, name: string) => {
@@ -214,10 +263,10 @@ export function buildTopology(e: Estate): Topology {
   const hubIds = new Map(e.hubs.map((h) => [h.id.toLowerCase(), h.id]))
   for (const l of e.vwanSiteLinks) addVpn(hubIds.get(l.hubId), l.siteId)
 
-  return layout(e, [...nodes.values()], edges)
+  return layout(e, [...nodes.values()], edges, options)
 }
 
-function layout(e: Estate, drafts: Draft[], drafted: DraftEdge[]): Topology {
+function layout(e: Estate, drafts: Draft[], drafted: DraftEdge[], options: TopologyOptions): Topology {
   const peers = new Map<string, Set<string>>(drafts.map((n) => [n.id, new Set()]))
   for (const ed of drafted) {
     peers.get(ed.a)!.add(ed.b)
@@ -290,13 +339,55 @@ function layout(e: Estate, drafts: Draft[], drafted: DraftEdge[]): Topology {
     if (g && g !== n.id) members.get(g)!.push(n)
   }
 
+  // Healthy spokes merge, per hub and subscription: those whose only link is a healthy one to their hub.
+  const troubled = new Set(drafted.filter((ed) => ed.issues.length).flatMap((ed) => [ed.a, ed.b]))
+  const mergedInto = new Map<string, string>()
+  const groups: Draft[] = []
+  const groupLinks: DraftEdge[] = []
+  if (options.merge !== false)
+    for (const hub of hubList) {
+      const mine = members.get(hub.id)!
+      if (options.expanded?.has(hub.id) || mine.filter((n) => n.kind !== 'site').length < MERGE_FROM) continue
+      const bySub = new Map<string, Draft[]>()
+      for (const n of mine) {
+        if ((n.kind !== 'vnet' && n.kind !== 'external') || degree(n.id) !== 1 || troubled.has(n.id)) continue
+        const list = bySub.get(subscriptionOf(n.id)) ?? []
+        list.push(n)
+        bySub.set(subscriptionOf(n.id), list)
+      }
+      const made: Draft[] = []
+      for (const [subscription, list] of bySub) {
+        if (list.length < MERGE_MIN) continue
+        const id = `merged|${hub.id}|${subscription}`
+        const cidrs = list.flatMap((n) => n.vnet?.spaces ?? n.spaces.map((t) => tryParseCidr(t)).filter((c): c is Cidr => !!c))
+        const cover = covering(cidrs)
+        made.push({
+          id,
+          kind: 'merged',
+          name: `${list.length} spokes`,
+          spaces: summarize(cidrs).map(formatCidr),
+          ...(cover && { cover: formatCidr(cover) }),
+          gateway: false,
+          forwarders: [],
+          members: list.map((n) => n.id),
+          subscription,
+        })
+        for (const n of list) mergedInto.set(n.id, id)
+        group.set(id, hub.id)
+        groupLinks.push({ id: `${hub.id}|${id}`, a: hub.id, b: id, kind: hub.kind === 'vwan-hub' ? 'vwan' : 'peering', issues: [] })
+      }
+      groups.push(...made)
+      members.set(hub.id, [...made, ...mine.filter((n) => !mergedInto.has(n.id))])
+    }
+
   const span = (n: number) => (n ? n * TILE.w + (n - 1) * GAP_X : 0)
   const stack = (rows: number) => (rows ? rows * TILE.h + (rows - 1) * ROW_GAP : 0)
   const rowsOf = (n: number, c: number) => (n ? Math.ceil(n / c) : 0)
   const blocks = hubList.map((hub) => {
     const mine = members.get(hub.id)!
     const sites = mine.filter((n) => n.kind === 'site').sort(byName)
-    const spokes = mine.filter((n) => n.kind !== 'site').sort(byName)
+    // Merged boxes first, then the spokes shown on their own.
+    const spokes = mine.filter((n) => n.kind !== 'site').sort((a, b) => Number(b.kind === 'merged') - Number(a.kind === 'merged') || byName(a, b))
     const cols = spokes.length <= 8 ? Math.max(1, spokes.length) : Math.min(14, Math.max(8, Math.ceil(Math.sqrt(spokes.length * 1.6))))
     const siteCols = Math.max(1, Math.min(sites.length, Math.max(cols, 4)))
     const width = Math.max(HUB.w, span(Math.min(cols, spokes.length)), span(Math.min(siteCols, sites.length))) + 2 * 24
@@ -309,7 +400,7 @@ function layout(e: Estate, drafts: Draft[], drafted: DraftEdge[]): Topology {
   // Blocks go in bands, wrapping once a band is about as wide as the whole drawing should be
   // for a screen-like shape; each band has its own hub row, below its tallest stack of sites.
   const area = blocks.reduce((sum, b) => sum + (b.width + BLOCK_GAP) * b.height, 0)
-  const target = Math.max(MIN_BAND, ...blocks.map((b) => b.width), Math.sqrt(area * 1.6))
+  const target = Math.max(MIN_BAND, ...blocks.map((b) => b.width), Math.sqrt(area * ASPECT))
   const bands: (typeof blocks)[] = []
   let bandWidth = Infinity
   for (const b of blocks) {
@@ -393,17 +484,23 @@ function layout(e: Estate, drafts: Draft[], drafted: DraftEdge[]): Topology {
     bottom = looseTop + rows * TILE.h + (rows - 1) * (ROW_GAP / 2)
   }
 
+  // A merged spoke shares its box's place, so selecting or finding it points at the box.
+  for (const [id, box] of mergedInto) placed.set(id, placed.get(box)!)
+
   // Paths: tree links follow the bus, hub-to-hub links the channel above the hubs, the rest a straight line.
   const centre = (id: string) => {
     const p = placed.get(id)!
     return [p.x + p.w / 2, p.y + p.h / 2] as const
   }
-  const all = [...drafted, ...wanEdges]
+  const all = [...drafted, ...wanEdges, ...groupLinks]
   const hubLinks = all.filter((ed) => hubs.has(ed.a) && hubs.has(ed.b))
   const lane = new Map(hubLinks.map((ed, i) => [ed.id, i]))
   const crowded = hubLinks.length > MAX_HUB_LINES
   const treePath = (hub: string, other: string) => (hubs.has(hub) && !hubs.has(other) && group.get(other) === hub ? anchor.get(other) : undefined)
+  const groupLink = new Map(groupLinks.map((ed) => [ed.id, groups.find((g) => g.id === ed.b)!.members!.length]))
   const edges: TopoEdge[] = all.map((ed) => {
+    if (mergedInto.has(ed.a) || mergedInto.has(ed.b)) return { ...ed, path: '', cross: false, hidden: true }
+    if (groupLink.has(ed.id)) return { ...ed, path: anchor.get(ed.b)!, cross: false, merged: groupLink.get(ed.id) }
     const via = treePath(ed.a, ed.b) ?? treePath(ed.b, ed.a)
     if (via) return { ...ed, path: via, cross: false }
     const [ra, rb] = [hubRow.get(ed.a), hubRow.get(ed.b)]
@@ -436,10 +533,22 @@ function layout(e: Estate, drafts: Draft[], drafted: DraftEdge[]): Topology {
     }
   }
 
-  const nodes: TopoNode[] = drafts.map((n) => {
+  const nodes: TopoNode[] = [...drafts, ...groups].map((n) => {
     const p = placed.get(n.id)!
     const c = problemCount.get(n.id)
-    return { ...n, role: p.role, group: group.get(n.id) ?? '', problems: c?.n ?? 0, status: c?.worst, x: p.x, y: p.y, w: p.w, h: p.h }
+    const box = mergedInto.get(n.id)
+    return {
+      ...n,
+      role: p.role,
+      group: group.get(n.id) ?? '',
+      problems: c?.n ?? 0,
+      status: c?.worst,
+      ...(box && { mergedInto: box }),
+      x: p.x,
+      y: p.y,
+      w: p.w,
+      h: p.h,
+    }
   })
   const width = Math.max(right, MARGIN + (loose.length ? span(Math.min(looseCols, loose.length)) : 0)) + MARGIN
   return { nodes, edges, width, height: bottom + MARGIN }

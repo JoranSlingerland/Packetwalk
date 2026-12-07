@@ -11,7 +11,8 @@ const exportsDir = join(import.meta.dirname, '../../../corpus/estate/exports')
 
 /** No two boxes overlap, and every box is inside the drawing. */
 function expectTidy(t: Topology) {
-  const boxes = [...t.nodes].sort((a, b) => a.x - b.x)
+  // A merged spoke shares its box's place, so only the drawn boxes are checked.
+  const boxes = t.nodes.filter((n) => !n.mergedInto).sort((a, b) => a.x - b.x)
   for (const [i, a] of boxes.entries()) {
     expect(a.x >= 0 && a.y >= 0 && a.x + a.w <= t.width && a.y + a.h <= t.height, `${a.name} is outside the drawing`).toBe(true)
     for (let j = i + 1; j < boxes.length && boxes[j]!.x < a.x + a.w; j++) {
@@ -133,7 +134,8 @@ describe('a large estate', () => {
   const opts = { ...LARGE_DEFAULTS, vnetHubs: 6, spokesPerHub: 400, vwanHubs: 4, spokesPerVwanHub: 250 }
   const started = performance.now()
   const estate = buildEstate(largeEstateFiles(opts))
-  const t = buildTopology(estate)
+  // Every spoke on its own, to check the layout itself; merging has tests of its own below.
+  const t = buildTopology(estate, { merge: false })
   const took = performance.now() - started
   const hubs = t.nodes.filter((n) => n.role === 'hub')
   const spokes = t.nodes.filter((n) => n.role === 'spoke')
@@ -191,5 +193,67 @@ describe('a large estate', () => {
     const ids = (id: string) => results.find((r) => r.check.id === id)!.findings.length
     expect(ids('overlaps')).toBe(0)
     expect(ids('peering-sync')).toBe(Array.from({ length: 2400 }, (_, i) => i + 1).filter((n) => n % 131 === 0).length)
+  })
+})
+
+describe('merging healthy spokes', () => {
+  const estate = buildEstate(largeEstateFiles({ ...LARGE_DEFAULTS, vnetHubs: 3, spokesPerHub: 500, vwanHubs: 2, spokesPerVwanHub: 200 }))
+  const full = buildTopology(estate, { merge: false })
+  const t = buildTopology(estate)
+  const byId = new Map(t.nodes.map((n) => [n.id, n]))
+  const drawn = t.nodes.filter((n) => !n.mergedInto)
+  const merged = t.nodes.filter((n) => n.kind === 'merged')
+
+  it('draws a few boxes instead of every spoke, and every line it still needs', () => {
+    expect(drawn.length).toBeLessThan(full.nodes.length / 10)
+    expect(t.edges.filter((e) => !e.hidden).length).toBeLessThan(full.edges.length / 10)
+    expectTidy(t)
+  })
+
+  it('merges per hub and subscription, keeping each spoke findable', () => {
+    for (const box of merged) {
+      expect(byId.get(box.group)!.role).toBe('hub')
+      for (const id of box.members!) {
+        const m = byId.get(id)!
+        expect(m.mergedInto).toBe(box.id)
+        expect(m.group).toBe(box.group)
+        expect(m.id.toLowerCase()).toContain(`/subscriptions/${box.subscription}/`)
+        expect([m.x, m.y]).toEqual([box.x, box.y])
+      }
+    }
+    // Spokes 1-400 are in one subscription and 401-800 in the next: hub 1's 500 split 400 and 100, less the 8 and 2 with a problem.
+    const hub1 = t.nodes.find((n) => n.name === 'vnet-hub1')!
+    expect(merged.filter((b) => b.group === hub1.id).map((b) => b.members!.length)).toEqual([392, 98])
+  })
+
+  it('keeps every spoke with a problem on its own, coloured, with its line', () => {
+    const troubled = full.nodes.filter((n) => n.role === 'spoke' && n.problems)
+    expect(troubled.length).toBeGreaterThan(0)
+    for (const n of troubled) {
+      const now = byId.get(n.id)!
+      expect(now.mergedInto).toBeUndefined()
+      expect(now.status).toBe(n.status)
+    }
+    expect(t.edges.filter((e) => e.issues.length && e.hidden)).toEqual([])
+  })
+
+  it("summarizes a box's address ranges, and gives its line the count it stands for", () => {
+    const box = merged.find((b) => b.members!.length === 392)!
+    // Spokes 1-400 are 10.16.0.0/24 to 10.17.143.0/24: within 10.16.0.0/15, with the 8 kept out as holes.
+    expect(box.cover).toBe('10.16.0.0/15')
+    expect(box.spaces.length).toBeLessThan(box.members!.length / 5)
+    expect(t.edges.find((e) => e.b === box.id)?.merged).toBe(392)
+  })
+
+  it('shows every spoke of an expanded hub, and still merges the others', () => {
+    const hub1 = t.nodes.find((n) => n.name === 'vnet-hub1')!
+    const open = buildTopology(estate, { expanded: new Set([hub1.id]) })
+    expect(open.nodes.filter((n) => n.group === hub1.id && (n.kind === 'merged' || n.mergedInto))).toEqual([])
+    expect(open.nodes.filter((n) => n.kind === 'merged').length).toBe(merged.length - 2)
+    expectTidy(open)
+  })
+
+  it('leaves small hubs alone', () => {
+    expect(topology().t.nodes.filter((n) => n.kind === 'merged' || n.mergedInto)).toEqual([])
   })
 })

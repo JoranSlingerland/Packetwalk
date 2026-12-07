@@ -11,7 +11,14 @@ import { buildEstate, type Peering } from '@/core/checks'
 import { useImports } from '@/lib/import-store'
 import { cn } from '@/lib/utils'
 
-const KIND_TEXT: Record<TopoNode['kind'], string> = { vnet: 'VNet', external: 'VNet, not imported', 'vwan-hub': 'vWAN hub', site: 'On-prem' }
+const KIND_TEXT: Record<TopoNode['kind'], string> = {
+  vnet: 'VNet',
+  external: 'VNet, not imported',
+  'vwan-hub': 'vWAN hub',
+  site: 'On-prem',
+  merged: 'Merged spokes',
+}
+const shortSub = (id = '') => (id.length > 13 ? `${id.slice(0, 8)}…${id.slice(-4)}` : id || 'unknown')
 const EDGE_TEXT: Record<TopoEdge['kind'], string> = { peering: 'Peering', vwan: 'vWAN connection', vpn: 'VPN connection', wan: 'Virtual WAN' }
 /** Below this zoom, box labels are too small to read and are left out. */
 const LABEL_ZOOM = 0.42
@@ -31,6 +38,7 @@ interface View {
 const NodeBox = memo(function NodeBox({ n, dim, labels, spokes }: { n: TopoNode; dim: boolean; labels: boolean; spokes: number }) {
   const hub = n.role === 'hub'
   const vwan = n.kind === 'vwan-hub'
+  const merged = n.kind === 'merged'
   const badges = [n.gateway && n.kind === 'vnet' ? 'gateway' : '', n.forwarders.length ? (vwan ? 'secured' : 'firewall / NVA') : ''].filter(Boolean).join(' · ')
   return (
     <g
@@ -43,6 +51,8 @@ const NodeBox = memo(function NodeBox({ n, dim, labels, spokes }: { n: TopoNode;
       aria-label={`${KIND_TEXT[n.kind]} ${n.name}${n.problems ? `, ${plural(n.problems, 'link')} with problems` : ''}`}
       className={cn('cursor-pointer outline-none focus-visible:[&>rect]:stroke-ring', dim && 'opacity-20')}
     >
+      {/* A merged box is drawn as a small stack, to read as more than one network. */}
+      {merged && [6, 3].map((d) => <rect key={d} x={d} y={-d} width={n.w} height={n.h} rx={8} className="fill-card stroke-border" strokeWidth={1.25} />)}
       <rect
         width={n.w}
         height={n.h}
@@ -66,14 +76,14 @@ const NodeBox = memo(function NodeBox({ n, dim, labels, spokes }: { n: TopoNode;
       {labels && (
         <>
           <text x={10} y={hub ? 20 : 16} className="fill-muted-foreground text-[10px] tracking-wide uppercase">
-            {hub ? `${KIND_TEXT[n.kind]} · ${plural(spokes, 'spoke')}` : KIND_TEXT[n.kind]}
+            {hub ? `${KIND_TEXT[n.kind]} · ${plural(spokes, 'spoke')}` : merged ? plural(n.members?.length ?? 0, 'healthy spoke') : KIND_TEXT[n.kind]}
           </text>
           <text x={10} y={hub ? 41 : 32} className={cn('fill-foreground font-semibold', hub ? 'text-[15px]' : 'text-[12.5px]')}>
-            {n.name.length > 24 ? `${n.name.slice(0, 23)}…` : n.name}
+            {merged ? `subscription ${shortSub(n.subscription)}` : n.name.length > 24 ? `${n.name.slice(0, 23)}…` : n.name}
           </text>
           <text x={10} y={hub ? 60 : 45} className="fill-muted-foreground font-mono text-[10.5px]">
-            {n.spaces[0] ?? ''}
-            {n.spaces.length > 1 ? ` +${n.spaces.length - 1}` : ''}
+            {merged ? `in ${n.cover ?? '?'}` : (n.spaces[0] ?? '')}
+            {!merged && n.spaces.length > 1 ? ` +${n.spaces.length - 1}` : ''}
           </text>
           {hub && badges && (
             <text x={n.w - 10} y={20} textAnchor="end" className="fill-muted-foreground text-[10px]">
@@ -163,6 +173,8 @@ function Details({
   links,
   spokes,
   onSelect,
+  expanded,
+  onExpand,
 }: {
   node?: TopoNode
   edge?: TopoEdge
@@ -170,7 +182,42 @@ function Details({
   links: Map<string, TopoEdge[]>
   spokes: Map<string, number>
   onSelect: (id: string) => void
+  expanded: ReadonlySet<string>
+  onExpand: (hub: string, expand: boolean) => void
 }) {
+  const expandButton = (hub: string) => (
+    <Button variant="outline" size="sm" onClick={() => onExpand(hub, true)}>
+      Show every spoke of {byId.get(hub)?.name}
+    </Button>
+  )
+  if (node?.kind === 'merged') {
+    const members = (node.members ?? []).map((id) => byId.get(id)!).filter(Boolean)
+    return (
+      <div className="space-y-2 text-sm">
+        <p className="font-semibold">{plural(members.length, 'healthy spoke')}</p>
+        <p>
+          In subscription <span className="font-mono text-xs">{node.subscription || 'unknown'}</span>, each peered only with {byId.get(node.group)?.name}, with
+          nothing wrong in its flags. Merged into one box to keep the drawing light.
+        </p>
+        <p>
+          All within <span className="font-mono text-xs">{node.cover}</span>; exactly:{' '}
+          <span className="font-mono text-xs break-all">{node.spaces.join(', ')}</span>
+        </p>
+        {expandButton(node.group)}
+        <ul className="space-y-0.5 border-t pt-2">
+          {members.slice(0, 40).map((m) => (
+            <li key={m.id}>
+              <button type="button" className="text-left font-mono text-xs underline-offset-2 hover:underline" onClick={() => onSelect(m.id)}>
+                {m.name}
+              </button>
+              <span className="ml-2 font-mono text-xs text-muted-foreground">{m.spaces[0]}</span>
+            </li>
+          ))}
+          {members.length > 40 && <li className="text-muted-foreground">and {plural(members.length - 40, 'more')}</li>}
+        </ul>
+      </div>
+    )
+  }
   if (node) {
     const mine = links.get(node.id) ?? []
     const bad = mine.filter((e) => e.issues.length)
@@ -188,6 +235,20 @@ function Details({
           </p>
         )}
         {node.wan && <p>In Virtual WAN {node.wan}.</p>}
+        {node.mergedInto && (
+          <div className="space-y-2 rounded-md bg-muted/50 p-2">
+            <p>Drawn in a merged box with the other healthy spokes of its subscription.</p>
+            {expandButton(node.group)}
+          </div>
+        )}
+        {node.role === 'hub' &&
+          (expanded.has(node.id) ? (
+            <Button variant="outline" size="sm" onClick={() => onExpand(node.id, false)}>
+              Merge its healthy spokes again
+            </Button>
+          ) : (
+            (links.get(node.id) ?? []).some((e) => e.merged) && expandButton(node.id)
+          ))}
         {node.vnet && (
           <p className="text-muted-foreground">
             {plural(node.vnet.subnets.length, 'subnet')}
@@ -269,14 +330,14 @@ function Details({
 /**
  * Pan and zoom over a drawing of the given size, in a box whose size is
  * measured. Until the user moves it, the view is fitted to the drawing; a
- * moved view belongs to the drawing it was made for, so new imports fit again.
+ * moved view belongs to the key it was made for (the imported estate), so new
+ * imports fit again while expanding a hub keeps the view where it was.
  */
-function useViewport(width: number, height: number) {
+function useViewport(width: number, height: number, key: unknown) {
   // A callback ref: the box appears only once the imports have loaded, and measuring starts then.
   const [el, box] = useState<HTMLDivElement | null>(null)
   const [size, setSize] = useState({ w: 800, h: 500 })
-  const drawing = `${width}x${height}`
-  const [moved, setMoved] = useState<{ drawing: string; view: View }>()
+  const [moved, setMoved] = useState<{ key: unknown; view: View }>()
 
   const fitted = useMemo((): View => {
     const s = Math.min(size.w / width, size.h / height)
@@ -284,11 +345,11 @@ function useViewport(width: number, height: number) {
     const h = size.h / s
     return { x: (width - w) / 2, y: (height - h) / 2, w, h }
   }, [size, width, height])
-  const view = moved?.drawing === drawing ? moved.view : fitted
+  const view = moved && moved.key === key ? moved.view : fitted
   const scale = size.w / view.w
   const minScale = Math.min(size.w / width, size.h / height) * 0.5
 
-  const move = useCallback((to: (v: View) => View) => setMoved((m) => ({ drawing, view: to(m?.drawing === drawing ? m.view : fitted) })), [drawing, fitted])
+  const move = useCallback((to: (v: View) => View) => setMoved((m) => ({ key, view: to(m && m.key === key ? m.view : fitted) })), [key, fitted])
   const fit = useCallback(() => setMoved(undefined), [])
   const zoomAt = useCallback(
     (factor: number, fx = 0.5, fy = 0.5) =>
@@ -343,7 +404,9 @@ export default function Topology() {
   const [search, setSearch] = useState('')
   const [allRows, setAllRows] = useState(false)
   const estate = useMemo(() => buildEstate(files), [files])
-  const topo = useMemo(() => buildTopology(estate), [estate])
+  const [merge, setMerge] = useState(true)
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
+  const topo = useMemo(() => buildTopology(estate, { merge, expanded }), [estate, merge, expanded])
   const byId = useMemo(() => new Map(topo.nodes.map((n) => [n.id, n])), [topo])
   const edgeById = useMemo(() => new Map(topo.edges.map((e) => [e.id, e])), [topo])
   const byName = useMemo(() => new Map(topo.nodes.map((n) => [n.name.toLowerCase(), n])), [topo])
@@ -359,13 +422,32 @@ export default function Topology() {
   }, [topo])
   const spokes = useMemo(() => {
     const m = new Map<string, number>()
-    for (const n of topo.nodes) if (n.role === 'spoke') m.set(n.group, (m.get(n.group) ?? 0) + 1)
+    for (const n of topo.nodes) if (n.role === 'spoke' && n.kind !== 'merged') m.set(n.group, (m.get(n.group) ?? 0) + 1)
     return m
   }, [topo])
-  const { box, view, scale, fit, zoomAt, centreOn, panBy } = useViewport(topo.width, topo.height)
+  const { box, view, scale, fit, zoomAt, centreOn, panBy } = useViewport(topo.width, topo.height, estate)
 
   const node = selected ? byId.get(selected) : undefined
   const edge = selected ? edgeById.get(selected) : undefined
+  // Expanding or merging a hub changes the layout: move to the hub once the new one is drawn.
+  const focusAfterLayout = useRef<string | undefined>(undefined)
+  const expand = useCallback((hub: string, on: boolean) => {
+    setExpanded((was) => {
+      const next = new Set(was)
+      if (on) next.add(hub)
+      else next.delete(hub)
+      return next
+    })
+    setSelected(hub)
+    focusAfterLayout.current = hub
+  }, [])
+  useEffect(() => {
+    const id = focusAfterLayout.current
+    const n = id ? byId.get(id) : undefined
+    if (!n) return
+    focusAfterLayout.current = undefined
+    centreOn(n, 0.6)
+  }, [byId, centreOn])
   const select = useCallback(
     (id: string) => {
       setSelected(id)
@@ -380,26 +462,30 @@ export default function Topology() {
   // Crowded cross lines are drawn only when they have problems, or in the selection layer.
   const crossCount = useMemo(() => topo.edges.filter((e) => e.cross).length, [topo])
   const base = useMemo(() => {
-    const keep = topo.edges.filter((e) => !e.cross || crossCount <= MAX_CROSS || e.issues.length)
+    const keep = topo.edges.filter((e) => !e.hidden && (!e.cross || crossCount <= MAX_CROSS || e.issues.length))
     const rank = (e: TopoEdge) => (e.issues.length ? 2 : e.kind === 'wan' ? 1 : 0)
     return [...keep].sort((a, b) => rank(a) - rank(b))
   }, [topo, crossCount])
-  const hiddenCross = topo.edges.length - base.length
+  const hiddenCross = topo.edges.filter((e) => !e.hidden).length - base.length
   const labels = scale >= LABEL_ZOOM
   const edgeLayer = useMemo(() => base.map((e) => <EdgeLine key={e.id} e={e} dim={problemsOnly && !e.issues.length} />), [base, problemsOnly])
   const nodeLayer = useMemo(
     () =>
-      topo.nodes.map((n) => (
-        <NodeBox key={n.id} n={n} dim={problemsOnly && !n.problems && n.role !== 'hub'} labels={labels || n.role === 'hub'} spokes={spokes.get(n.id) ?? 0} />
-      )),
+      topo.nodes
+        .filter((n) => !n.mergedInto)
+        .map((n) => (
+          <NodeBox key={n.id} n={n} dim={problemsOnly && !n.problems && n.role !== 'hub'} labels={labels || n.role === 'hub'} spokes={spokes.get(n.id) ?? 0} />
+        )),
     [topo, problemsOnly, labels, spokes],
   )
   // A hub's own spokes are its block: outlining hundreds of their lines would hide the rest, so a hub shows its other links.
-  const selectedEdges = edge
-    ? [edge]
-    : node
-      ? (links.get(node.id) ?? []).filter((e) => node.role !== 'hub' || byId.get(e.a === node.id ? e.b : e.a)?.group !== node.id || e.kind === 'vpn')
-      : []
+  const selectedEdges = (
+    edge
+      ? [edge]
+      : node
+        ? (links.get(node.id) ?? []).filter((e) => node.role !== 'hub' || byId.get(e.a === node.id ? e.b : e.a)?.group !== node.id || e.kind === 'vpn')
+        : []
+  ).filter((e) => !e.hidden)
 
   // Drag to pan; a press that doesn't move picks what is under it.
   const drag = useRef<{ x: number; y: number; moved: boolean } | undefined>(undefined)
@@ -449,23 +535,29 @@ export default function Topology() {
   }
 
   const counts = useMemo(() => {
-    const c = { hub: 0, spoke: 0, site: 0, loose: 0 }
-    for (const n of topo.nodes) c[n.role]++
+    const c = { hub: 0, spoke: 0, site: 0, loose: 0, boxes: 0 }
+    for (const n of topo.nodes) {
+      if (n.kind === 'merged') c.boxes++
+      else c[n.role]++
+      if (n.role === 'spoke' && !n.mergedInto && n.kind !== 'merged') c.boxes++
+    }
     return c
   }, [topo])
   const { linked, problems, healthy } = useMemo(() => {
-    const all = topo.edges.filter((e) => e.kind === 'peering' || e.kind === 'vwan')
+    const all = topo.edges.filter((e) => (e.kind === 'peering' || e.kind === 'vwan') && !e.merged)
     return { linked: all, problems: all.filter((e) => e.issues.length), healthy: all.filter((e) => !e.issues.length) }
   }, [topo])
   // Built once per topology or selection, so panning and zooming don't rebuild thousands of elements.
   const suggestions = useMemo(
     () => (
       <datalist id="topo-names">
-        {topo.nodes.map((n) => (
-          <option key={n.id} value={n.name}>
-            {KIND_TEXT[n.kind]}
-          </option>
-        ))}
+        {topo.nodes
+          .filter((n) => n.kind !== 'merged')
+          .map((n) => (
+            <option key={n.id} value={n.name}>
+              {KIND_TEXT[n.kind]}
+            </option>
+          ))}
       </datalist>
     ),
     [topo],
@@ -535,7 +627,8 @@ export default function Topology() {
         !loading && (
           <>
             <p className="text-sm">
-              {plural(counts.hub, 'hub')} · {plural(counts.spoke, 'spoke')} · {plural(counts.site, 'on-prem site')}
+              {plural(counts.hub, 'hub')} · {plural(counts.spoke, 'spoke')}
+              {counts.boxes < counts.spoke && ` (drawn as ${plural(counts.boxes, 'box', 'boxes')})`} · {plural(counts.site, 'on-prem site')}
               {counts.loose > 0 && ` · ${plural(counts.loose, 'network')} without links`}
               {' · '}
               <span className={problems.length ? 'text-amber-700 dark:text-amber-400' : 'text-pair-green'}>
@@ -559,6 +652,10 @@ export default function Topology() {
               <label className="flex h-9 items-center gap-2 text-sm">
                 <input type="checkbox" className="size-4" checked={problemsOnly} onChange={(e) => setProblemsOnly(e.target.checked)} />
                 Highlight problems only
+              </label>
+              <label className="flex h-9 items-center gap-2 text-sm">
+                <input type="checkbox" className="size-4" checked={merge} onChange={(e) => setMerge(e.target.checked)} />
+                Merge healthy spokes
               </label>
               <div className="flex gap-1" role="toolbar" aria-label="Zoom">
                 <Button variant="outline" size="icon" onClick={() => zoomAt(1.4)} aria-label="Zoom in">
@@ -639,7 +736,7 @@ export default function Topology() {
                 )}
               </div>
               <div className="max-h-[min(72vh,52rem)] overflow-auto rounded-lg border bg-card/40 p-4" aria-live="polite">
-                <Details node={node} edge={edge} byId={byId} links={links} spokes={spokes} onSelect={select} />
+                <Details node={node} edge={edge} byId={byId} links={links} spokes={spokes} onSelect={select} expanded={expanded} onExpand={expand} />
               </div>
             </div>
             {!estate.imported.has('peerings') && <Muted>No peerings imported: the networks are drawn without lines.</Muted>}
