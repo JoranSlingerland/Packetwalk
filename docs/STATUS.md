@@ -11,7 +11,7 @@ Where v3 (Scope C in `docs/PLAN.md`) stands. Delete this file when v3 is release
 | #43  | Estate checks: addressing and peering; the plan turned from packet walk to Azure-only checks                 | Merged |
 | #44  | Routing checks; load balancer query; NVA pair behind an internal load balancer in the estate                 | Merged |
 | #45  | NSG checks                                                                                                   | Merged |
-| #46  | Private endpoint and DNS checks                                                                              | Open   |
+| #46  | Private endpoint and DNS checks                                                                              | Merged |
 | #47  | Service tag lookup                                                                                           | Open   |
 | next | NSG checks                                                                                                   | Open   |
 
