@@ -35,10 +35,11 @@ Where v3 (Scope C in `docs/PLAN.md`) stands. Delete this file when v3 is release
 
 - **NSG evaluator** (`src/core/analyze/nsg-eval.ts`, `src/tools/nsg/`): a flow (source, destination, protocol, port) against the NSGs on its way, in Azure's order: outbound NIC then subnet at the source, inbound subnet then NIC at the destination. Each NSG's rules by priority, the first match decides, every NSG must allow. Each rule checked says why it didn't match. `VirtualNetwork` is the VNet's space, connected peerings, on-prem ranges when it has or uses a gateway, and the prefixes of its user-defined routes (so a 0.0.0.0/0 route widens it, as in Azure); `Internet` is public space outside the VNet's networks; `AzureLoadBalancer` is 168.63.129.16; other tags come from the list on Service tag lookup. A rule with application security groups, an unknown service tag, or a source-port limit with no source port given makes the verdict "can't tell". Firewalls and NVAs between VNets are named in a note, not evaluated.
 
+- **Topology** (`src/core/analyze/topology.ts`, `src/tools/topology/`): the imported VNets, vWAN hubs and on-prem sites as an SVG diagram, laid out hub and spoke. Both sides of a peering make one line, coloured by the problems in their flags; a vWAN spoke's peering to `hv_<hub>_<guid>` joins the vWAN hub, which is shown as "managed by Virtual WAN" rather than one-sided. Networks and lines are keyboard reachable, and selecting one shows its details; a table below lists every peering with both sides' flags, problems first.
+
 ## Next
 
-1. **Topology view** (v4): VNets and peerings, mismatched peering flags highlighted.
-2. Release v3; run the queries once against a real subscription (portal CSV and CLI JSON) and import them.
+1. Release v3 and v4 together; run the queries once against a real subscription (portal CSV and CLI JSON) and import them.
 
 ## Not verified against Azure yet
 

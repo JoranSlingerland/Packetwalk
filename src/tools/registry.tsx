@@ -182,7 +182,15 @@ export const tools: ToolDef[] = [
     keywords: 'nsg network security group rule flow allow deny evaluate',
     component: lazy(() => import('./nsg/NsgEvaluator')),
   },
-  { slug: 'topology', title: 'Topology', group: 'Azure analysis', release: 4, description: 'VNets and peerings, with mismatched peering flags highlighted.' },
+  {
+    slug: 'topology',
+    title: 'Topology',
+    group: 'Azure analysis',
+    release: 4,
+    description: 'VNets and peerings, with mismatched peering flags highlighted.',
+    keywords: 'topology diagram map peering hub spoke vnet vwan',
+    component: lazy(() => import('./topology/Topology')),
+  },
 ]
 
 export const toolGroups: ToolGroup[] = ['Basics', 'Online lookups', 'Azure planning', 'Azure analysis']
