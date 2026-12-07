@@ -5,11 +5,12 @@
  */
 import { containsIp, formatCidr, overlaps, tryParseIp, usableHosts, type Cidr } from '../ip'
 import { vnetOf, type Estate } from './estate'
+import { DNS_CHECKS } from './dns'
 import { NSG_CHECKS } from './nsg'
 import { ROUTING_CHECKS } from './routing'
 
 export type Severity = 'error' | 'warning' | 'info'
-export type Area = 'Addressing' | 'Peering' | 'Routing' | 'NSGs'
+export type Area = 'Addressing' | 'Peering' | 'Routing' | 'NSGs' | 'Private DNS'
 
 export interface Finding {
   severity: Severity
@@ -265,6 +266,7 @@ export const CHECKS: Check[] = [
   peeringForwardingCheck,
   ...ROUTING_CHECKS,
   ...NSG_CHECKS,
+  ...DNS_CHECKS,
 ]
 
 export function runChecks(estate: Estate, checks = CHECKS): CheckResult[] {

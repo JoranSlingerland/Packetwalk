@@ -7,7 +7,7 @@ import { useImports } from '@/lib/import-store'
 import { cn } from '@/lib/utils'
 import { QUERIES } from '../queries/library'
 
-const AREAS: Area[] = ['Addressing', 'Peering', 'Routing', 'NSGs']
+const AREAS: Area[] = ['Addressing', 'Peering', 'Routing', 'NSGs', 'Private DNS']
 
 const SEVERITY: Record<Severity, { icon: typeof XCircle; className: string; label: string }> = {
   error: { icon: XCircle, className: 'text-destructive', label: 'Error' },

@@ -123,6 +123,29 @@ export interface Nsg {
   nicIds: string[]
 }
 
+export interface PrivateEndpoint {
+  id: string
+  name: string
+  subnetId: string
+  /** The target service, e.g. a key vault's resource ID. */
+  targets: { id: string; groupIds: string[]; status: string; manual: boolean }[]
+  /** Addresses from the endpoint's DNS configs, the names it should resolve to. */
+  dns: { fqdn: string; ips: string[] }[]
+}
+
+export interface DnsZone {
+  id: string
+  name: string
+  /** Lower-case IDs of the VNets linked to the zone. */
+  links: string[]
+}
+
+export interface DnsRecord {
+  zone: string
+  name: string
+  ips: string[]
+}
+
 export interface Connection {
   gatewayId: string
   localGatewayId: string
@@ -149,6 +172,9 @@ export interface Estate {
   frontends: LbFrontend[]
   connections: Connection[]
   nsgs: Nsg[]
+  endpoints: PrivateEndpoint[]
+  zones: DnsZone[]
+  records: DnsRecord[]
   /** Values that could not be read, such as a prefix that is no CIDR. */
   problems: string[]
 }
@@ -334,6 +360,46 @@ export function buildEstate(files: ImportedFile[]): Estate {
     nicIds: list(r.nics).map(idOf),
   }))
 
+  const props = (x: unknown) => ((x as { properties?: unknown })?.properties ?? {}) as Record<string, unknown>
+  const endpoints: PrivateEndpoint[] = unique(rows('private-endpoints'), (r) => text(r.endpointId)).map((r) => {
+    const target = (manual: boolean) => (c: unknown) => {
+      const p = props(c)
+      return {
+        id: text(p.privateLinkServiceId).toLowerCase(),
+        groupIds: list(p.groupIds).map(text),
+        status: text((p.privateLinkServiceConnectionState as { status?: unknown } | undefined)?.status),
+        manual,
+      }
+    }
+    return {
+      id: text(r.endpointId),
+      name: text(r.endpoint),
+      subnetId: text(r.subnetId),
+      targets: [...list(r.connections).map(target(false)), ...list(r.manualConnections).map(target(true))],
+      dns: list(r.dnsConfigs).map((d) => {
+        const c = (d ?? {}) as Record<string, unknown>
+        return { fqdn: text(c.fqdn), ips: list(c.ipAddresses).map(text).filter(Boolean) }
+      }),
+    }
+  })
+
+  const zones = new Map<string, DnsZone>()
+  for (const r of rows('private-dns-zones')) {
+    const z = zones.get(text(r.zoneId)) ?? { id: text(r.zoneId), name: text(r.zone), links: [] }
+    if (text(r.vnetId) && !z.links.includes(text(r.vnetId))) z.links.push(text(r.vnetId))
+    zones.set(z.id, z)
+  }
+
+  const records: DnsRecord[] = unique(rows('private-dns-records'), (r) => `${text(r.subscriptionId)}/${text(r.zone)}/${text(r.name)}`.toLowerCase()).map(
+    (r) => ({
+      zone: text(r.zone),
+      name: text(r.name),
+      ips: list(r.records)
+        .map((a) => text((a as { ipv4Address?: unknown })?.ipv4Address))
+        .filter(Boolean),
+    }),
+  )
+
   return {
     imported: new Set(files.map((f) => f.queryId)),
     vnets: [...vnets.values()],
@@ -347,6 +413,9 @@ export function buildEstate(files: ImportedFile[]): Estate {
     frontends,
     connections,
     nsgs,
+    endpoints,
+    zones: [...zones.values()],
+    records,
     problems,
   }
 }

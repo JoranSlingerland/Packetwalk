@@ -79,9 +79,27 @@ describe('estate checks on the sample estate', () => {
     expect(messages(results, 'nsg-unused')).toEqual(['info: nsg-spoke2-old is attached to no subnet or NIC.'])
   })
 
+  it('finds the private endpoint and DNS problems built into it', () => {
+    expect(messages(results, 'dns-record-stale')).toEqual([
+      'error: old-app.privatelink.vaultcore.azure.net points at 10.101.3.9, which no NIC, firewall or load balancer holds.',
+    ])
+    expect(messages(results, 'pe-dns-record')).toEqual([
+      'warning: pe-sql-spoke1: sql-spoke1-app.database.windows.net (10.101.3.5) has no A record in any privatelink zone.',
+    ])
+    expect(messages(results, 'pe-connection')).toEqual([
+      'warning: pe-sql-spoke1 to sql-spoke1-app (sqlServer) is Pending, a manual connection: no traffic flows until it is approved.',
+    ])
+    expect(messages(results, 'dns-zone-reach')).toEqual([
+      "warning: vnet-spoke2 uses Azure-provided DNS, but isn't linked to privatelink.vaultcore.azure.net: those names resolve to public addresses there.",
+      "warning: vnet-spoke3 uses Azure-provided DNS, but isn't linked to privatelink.vaultcore.azure.net: those names resolve to public addresses there.",
+    ])
+    expect(messages(results, 'dns-zone-unlinked')).toEqual(['info: privatelink.blob.core.windows.net is linked to no VNet and holds no records.'])
+  })
+
   it('finds nothing else', () => {
     const found = ['overlaps', 'peering-sync', 'route-next-hop', 'route-symmetry', 'route-siblings', 'route-table-unused']
-    const others = results.filter((r) => ![...found, 'nsg-open-inbound', 'nsg-shadowed', 'nsg-missing', 'nsg-unused'].includes(r.check.id))
+    const dns = ['dns-record-stale', 'pe-dns-record', 'pe-connection', 'dns-zone-reach', 'dns-zone-unlinked']
+    const others = results.filter((r) => ![...found, 'nsg-open-inbound', 'nsg-shadowed', 'nsg-missing', 'nsg-unused', ...dns].includes(r.check.id))
     expect(others.flatMap((r) => r.findings)).toEqual([])
   })
 })
@@ -311,6 +329,53 @@ describe('NSGs', () => {
       '/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke1-network/providers/microsoft.network/virtualnetworks/vnet-spoke1/subnets/snet-pe'
     const results = runChecks(estate(ALL, { nics: (rows) => rows.map((r) => (r.subnetId === pe ? { ...r, nsgId: '/x/nsg-pe' } : r)) }))
     expect(messages(results, 'nsg-missing')).not.toContainEqual('warning: snet-pe in vnet-spoke1 has no NSG.')
+  })
+})
+
+describe('private endpoints and DNS', () => {
+  const HUB = '/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/virtualnetworks/vnet-hub'
+
+  it('flags a rejected connection as an error', () => {
+    const reject = (c: unknown) =>
+      (c as { properties: Record<string, unknown> }[]).map((x) => ({
+        ...x,
+        properties: { ...x.properties, privateLinkServiceConnectionState: { status: 'Rejected' } },
+      }))
+    const results = runChecks(
+      estate(ALL, { 'private-endpoints': (rows) => rows.map((r) => (r.endpoint === 'pe-kv-spoke1' ? { ...r, connections: reject(r.connections) } : r)) }),
+    )
+    expect(messages(results, 'pe-connection')).toContainEqual(
+      'error: pe-kv-spoke1 to kv-spoke1-app (vault) is Rejected: no traffic flows until it is approved.',
+    )
+  })
+
+  it("names the custom DNS server's VNet when that one isn't linked", () => {
+    // Drop the hub's link to the vault zone: spoke1 resolves through the resolver in the hub.
+    const results = runChecks(
+      estate(ALL, { 'private-dns-zones': (rows) => rows.filter((r) => !(r.zone === 'privatelink.vaultcore.azure.net' && r.vnetId === HUB)) }),
+    )
+    expect(messages(results, 'dns-zone-reach')).toContainEqual(
+      "warning: vnet-spoke1 resolves through 10.100.3.4 in vnet-hub, but that VNet isn't linked to privatelink.vaultcore.azure.net: those names resolve to public addresses there.",
+    )
+  })
+
+  it('counts the records of an unlinked zone', () => {
+    const results = runChecks(
+      estate(ALL, {
+        'private-dns-records': (rows) => [
+          ...rows,
+          { ...rows[0]!, zone: 'privatelink.blob.core.windows.net', name: 'st1', records: [{ ipv4Address: '10.101.3.4' }] },
+        ],
+      }),
+    )
+    expect(messages(results, 'dns-zone-unlinked')).toEqual(["warning: privatelink.blob.core.windows.net is linked to no VNet; its 1 record can't be resolved."])
+  })
+
+  it('leaves records outside the imported VNets alone', () => {
+    const results = runChecks(
+      estate(ALL, { 'private-dns-records': (rows) => rows.map((r) => (r.name === 'old-app' ? { ...r, records: [{ ipv4Address: '192.168.10.20' }] } : r)) }),
+    )
+    expect(messages(results, 'dns-record-stale')).toEqual([])
   })
 })
 
