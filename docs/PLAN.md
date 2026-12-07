@@ -76,7 +76,7 @@ Subnetting and VLSM, the VNet planner and the hub-and-spoke designer do the same
 - **Pin as you go.** Written addresses stay put; lines with only a size or host count are placed in line order, so adding a line never moves the ones above it. Subnets added from the GUI are written with their address. Pin all writes every address; Repack packs largest first.
 - **Generic | Azure.** Generic: classic network and broadcast, IPv4 and IPv6, list export. Azure: five reserved, special-subnet rules (the VNet planner's checks, unchanged), Bicep and CLI with hub-spoke peerings.
 - **Show features when the plan needs them**, not behind toggles: the supernet map and peerings appear with a supernet or more than one network; purposes and rule notes with Azure on.
-- **The zoom map.** Each VNet's slice of the supernet bar joins its own full-width bar below; the cursor's line in the editor lights up its block and row, and the other way round.
+- **The supernet locator.** Above each network's own full-width bar, a slim strip of the whole supernet shows where it sits (other networks in grey) and the share it takes; the cursor's line in the editor lights up its block and row, and the other way round.
 
 PRs, with 1 to 3 done: (1) core in `src/core/plan`: parser, layout, edits, exports, parity tests against the three old tools; (2) the page for one network, with the code editor; (3) hub and spokes on the same page, old tools removed, Workload sizing and quick-open pointed at the planner; (4) polish.
 

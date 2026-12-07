@@ -28,6 +28,7 @@ Committed and pushed on the branch; no PR yet:
   - A network with one address space and no subnets offers "Or split it equally: [/26 · 4 subnets] Split", which writes `split into /26` under the network line.
   - A split network shows the same select to change the size, and "Remove split". A hand-typed `split into 4` is rewritten as a prefix on change; its indent and comment are kept.
   - Four tests in `tests/src/core/plan/edit-export.test.ts`; checked in Chrome (split, resize, remove).
+- **Supernet locator** (`src/tools/planner/SupernetLocator.tsx`) replaces the zoom wedge (`ZoomLink`) above each network's bar, which read as a stray diagonal line. It is one row: "in 10.20.0.0/16", a slim strip of the supernet with the other networks in grey and this one in its role colour, and the share it takes.
 - **Phone check of export and help:** with the hub-and-spoke example, help and rules open, nothing runs wider than a 390px frame; the export tabs fit and the code block scrolls inside itself.
 
 ## Next steps

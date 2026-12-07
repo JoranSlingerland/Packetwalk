@@ -10,8 +10,8 @@ import type { Issue } from '@/core/azure/vnet-plan'
 import { bitsOf, containsCidr, formatCidr, sizeOf, type Cidr } from '@/core/ip'
 import { addSubnet, editSubnet, freeName, removeNetwork, replaceLine, setSplit, type PlacedNetwork, type PlacedSubnet } from '@/core/plan'
 import { cn } from '@/lib/utils'
-import { fmt, GENERIC_COLORS, pct, PURPOSE_COLOR, ROLE_COLOR, ROLE_LABEL, ROLE_VAR, type PlannerContext } from './shared'
-import { ZoomLink } from './ZoomLink'
+import { fmt, GENERIC_COLORS, pct, PURPOSE_COLOR, ROLE_COLOR, ROLE_LABEL, type PlannerContext } from './shared'
+import { SupernetLocator } from './SupernetLocator'
 
 export function IssueList({ issues, className }: { issues: Issue[]; className?: string }) {
   if (!issues.length) return null
@@ -404,7 +404,9 @@ export function NetworkCard({ net, index, ctx }: { net: PlacedNetwork; index: nu
         const sup = ctx.layout.supernet
         return (
           <div key={formatCidr(sp)}>
-            {sup && sup.version === sp.version && containsCidr(sup, sp) && <ZoomLink supernet={sup} space={sp} color={ROLE_VAR[net.role]} />}
+            {sup && sup.version === sp.version && containsCidr(sup, sp) && (
+              <SupernetLocator supernet={sup} space={sp} net={net} networks={ctx.layout.networks} />
+            )}
             <SpaceBar space={sp} net={net} ctx={ctx} />
           </div>
         )
