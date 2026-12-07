@@ -1,5 +1,5 @@
 {
-  "count": 1,
+  "count": 2,
   "data": [
     {
       "firewall": "afw-hub",
@@ -9,10 +9,23 @@
       "location": "westeurope",
       "tier": "Standard",
       "policyId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/firewallpolicies/afwp-hub",
+      "hubId": "",
       "privateIp": "10.100.1.4",
       "subnetId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/virtualnetworks/vnet-hub/subnets/azurefirewallsubnet"
+    },
+    {
+      "firewall": "afw-vhub-neu",
+      "firewallId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-vwan/providers/microsoft.network/azurefirewalls/afw-vhub-neu",
+      "resourceGroup": "rg-vwan",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "location": "northeurope",
+      "tier": "Premium",
+      "policyId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/firewallpolicies/afwp-hub",
+      "hubId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-vwan/providers/microsoft.network/virtualhubs/vhub-neu",
+      "privateIp": "10.200.0.132",
+      "subnetId": ""
     }
   ],
   "skip_token": null,
-  "total_records": 1
+  "total_records": 2
 }

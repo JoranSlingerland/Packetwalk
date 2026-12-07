@@ -1,5 +1,5 @@
 {
-  "count": 12,
+  "count": 13,
   "data": [
     {
       "vnet": "vnet-hub",
@@ -261,8 +261,26 @@
       "routeTableId": "",
       "natGatewayId": "",
       "delegations": null
+    },
+    {
+      "vnet": "vnet-spoke3",
+      "vnetId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke3-network/providers/microsoft.network/virtualnetworks/vnet-spoke3",
+      "resourceGroup": "rg-spoke3-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000002",
+      "location": "northeurope",
+      "addressSpace": [
+        "10.201.0.0/16"
+      ],
+      "dnsServers": [],
+      "subnet": "snet-app",
+      "subnetPrefix": "10.201.1.0/24",
+      "subnetPrefixes": null,
+      "nsgId": "",
+      "routeTableId": "",
+      "natGatewayId": "",
+      "delegations": []
     }
   ],
   "skip_token": null,
-  "total_records": 12
+  "total_records": 13
 }

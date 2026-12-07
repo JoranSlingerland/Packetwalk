@@ -1,0 +1,14 @@
+// Title: Virtual WAN gateways and connections
+// Feeds: On-prem ranges for the overlap check and the packet walk
+// One row per hub gateway; kind says which: vpngateways, expressroutegateways or p2svpngateways.
+// The connections stay nested: site-to-site VPN connections with their links, ExpressRoute connections, and point-to-site configurations with their client address pools.
+resources
+| where type in~ ('microsoft.network/vpngateways', 'microsoft.network/expressroutegateways', 'microsoft.network/p2svpngateways')
+| project gateway = name, kind = tolower(tostring(split(type, '/')[1])), gatewayId = tolower(id), resourceGroup, subscriptionId, location,
+    hubId = tolower(tostring(properties.virtualHub.id)),
+    bgpAsn = tolong(properties.bgpSettings.asn),
+    bgpPeeringAddresses = properties.bgpSettings.bgpPeeringAddresses,
+    scaleUnits = toint(properties.vpnGatewayScaleUnit),
+    vpnConnections = properties.connections,
+    expressRouteConnections = properties.expressRouteConnections,
+    p2sConfigurations = properties.p2SConnectionConfigurations

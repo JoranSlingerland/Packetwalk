@@ -1,6 +1,7 @@
 // Title: VNet peerings
 // Feeds: Topology, peering checks
 // One row per peering, seen from the VNet that holds it; a working peering shows up once from each side.
+// A VNet connected to a Virtual WAN hub has a peering to the hub's own VNet, which lives in a Microsoft subscription and so has no row of its own.
 resources
 | where type =~ 'microsoft.network/virtualnetworks'
 | mv-expand peering = properties.virtualNetworkPeerings

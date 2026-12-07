@@ -202,8 +202,104 @@ export const PROJECTIONS: Record<string, () => Row[]> = {
         location: r.location,
         tier: tostring(get(r.properties, 'sku.tier')),
         policyId: tolower(get(r.properties, 'firewallPolicy.id')),
-        privateIp: tostring(get(c, 'properties.privateIPAddress')),
+        hubId: tolower(get(r.properties, 'virtualHub.id')),
+        privateIp: c !== undefined ? tostring(get(c, 'properties.privateIPAddress')) : tostring(get(r.properties, 'hubIPAddresses.privateIPAddress')),
         subnetId: tolower(get(c, 'properties.subnet.id')),
+      })),
+    ),
+
+  'vwan-hubs': () => {
+    const wans = ofType(RESOURCES, 'microsoft.network/virtualwans').map((w) => ({
+      wanId: tolower(w.id),
+      wan: w.name,
+      wanType: tostring(w.properties.type),
+      branchToBranch: tobool(w.properties.allowBranchToBranchTraffic),
+    }))
+    return ofType(RESOURCES, 'microsoft.network/virtualhubs').flatMap((r): Row[] => {
+      const left = {
+        hub: r.name,
+        hubId: tolower(r.id),
+        resourceGroup: r.resourceGroup,
+        subscriptionId: r.subscriptionId,
+        location: r.location,
+        wanId: tolower(get(r.properties, 'virtualWan.id')),
+        addressPrefix: tostring(r.properties.addressPrefix),
+        sku: tostring(r.properties.sku),
+        routingState: tostring(r.properties.routingState),
+        routingPreference: tostring(r.properties.hubRoutingPreference),
+        routerAsn: toint(r.properties.virtualRouterAsn),
+        routerIps: dynamic(r.properties.virtualRouterIps),
+        vpnGatewayId: tolower(get(r.properties, 'vpnGateway.id')),
+        expressRouteGatewayId: tolower(get(r.properties, 'expressRouteGateway.id')),
+        p2sGatewayId: tolower(get(r.properties, 'p2SVpnGateway.id')),
+        firewallId: tolower(get(r.properties, 'azureFirewall.id')),
+        securityProvider: tostring(r.properties.securityProviderName),
+        staticRoutes: dynamic(get(r.properties, 'routeTable.routes')),
+      }
+      const matches = wans.filter((w) => w.wanId === left.wanId)
+      const right = matches.length ? matches : [{ wanId: left.wanId, wan: null, wanType: null, branchToBranch: null }]
+      // The final project's order.
+      return right.map((w) => ({
+        hub: left.hub,
+        hubId: left.hubId,
+        resourceGroup: left.resourceGroup,
+        subscriptionId: left.subscriptionId,
+        location: left.location,
+        wan: w.wan,
+        wanId: left.wanId,
+        wanType: w.wanType,
+        branchToBranch: w.branchToBranch,
+        addressPrefix: left.addressPrefix,
+        sku: left.sku,
+        routingState: left.routingState,
+        routingPreference: left.routingPreference,
+        routerAsn: left.routerAsn,
+        routerIps: left.routerIps,
+        vpnGatewayId: left.vpnGatewayId,
+        expressRouteGatewayId: left.expressRouteGatewayId,
+        p2sGatewayId: left.p2sGatewayId,
+        firewallId: left.firewallId,
+        securityProvider: left.securityProvider,
+        staticRoutes: left.staticRoutes,
+      }))
+    })
+  },
+
+  'vwan-gateways': () =>
+    ofType(RESOURCES, 'microsoft.network/vpngateways', 'microsoft.network/expressroutegateways', 'microsoft.network/p2svpngateways').map((r) => ({
+      gateway: r.name,
+      kind: tolower(r.type.split('/')[1]),
+      gatewayId: tolower(r.id),
+      resourceGroup: r.resourceGroup,
+      subscriptionId: r.subscriptionId,
+      location: r.location,
+      hubId: tolower(get(r.properties, 'virtualHub.id')),
+      bgpAsn: toint(get(r.properties, 'bgpSettings.asn')),
+      bgpPeeringAddresses: dynamic(get(r.properties, 'bgpSettings.bgpPeeringAddresses')),
+      scaleUnits: toint(r.properties.vpnGatewayScaleUnit),
+      vpnConnections: dynamic(r.properties.connections),
+      expressRouteConnections: dynamic(r.properties.expressRouteConnections),
+      p2sConfigurations: dynamic(r.properties.p2SConnectionConfigurations),
+    })),
+
+  'vwan-sites': () =>
+    ofType(RESOURCES, 'microsoft.network/vpnsites').flatMap((r) =>
+      mvExpand(r.properties.vpnSiteLinks).map((l) => ({
+        site: r.name,
+        siteId: tolower(r.id),
+        resourceGroup: r.resourceGroup,
+        subscriptionId: r.subscriptionId,
+        location: r.location,
+        wanId: tolower(get(r.properties, 'virtualWan.id')),
+        addressPrefixes: dynamic(get(r.properties, 'addressSpace.addressPrefixes')),
+        deviceVendor: tostring(get(r.properties, 'deviceProperties.deviceVendor')),
+        siteLink: tostring(get(l, 'name')),
+        linkIp: tostring(get(l, 'properties.ipAddress')),
+        linkFqdn: tostring(get(l, 'properties.fqdn')),
+        linkAsn: toint(get(l, 'properties.bgpProperties.asn')),
+        linkBgpAddress: tostring(get(l, 'properties.bgpProperties.bgpPeeringAddress')),
+        linkProvider: tostring(get(l, 'properties.linkProperties.linkProviderName')),
+        linkSpeedMbps: toint(get(l, 'properties.linkProperties.linkSpeedInMbps')),
       })),
     ),
 

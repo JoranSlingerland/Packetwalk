@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { containsCidr, containsIp, overlaps, parseCidr, parseIp } from '@/core/ip'
 import { parseArgRouteTables } from '@/core/parsers/arg-route-tables'
 import { QUERIES } from '@/tools/queries/library'
-import { DNS_RESOURCES, NETWORK_RESOURCES, RESOURCES, type ArmResource } from './corpus/estate/estate'
+import { DNS_RESOURCES, HUB_MANAGED_VNET, NETWORK_RESOURCES, RESOURCES, type ArmResource } from './corpus/estate/estate'
 import { cliOutput, PROJECTIONS } from './corpus/estate/project'
 
 /**
@@ -59,11 +59,12 @@ describe('estate consistency', () => {
       .map((m) => lower(m.slice(6, -1)))
     // Only whole resources and subnets; child items (rules, ipConfigurations ...) carry their own ids.
     const network = refs.filter((r) =>
-      /microsoft\.network\/(virtualnetworks|networksecuritygroups|routetables|networkinterfaces|privateendpoints|virtualnetworkgateways|localnetworkgateways|firewallpolicies|azurefirewalls)\/[^/]+(\/subnets\/[^/]+)?$/.test(
+      /microsoft\.network\/(virtualnetworks|networksecuritygroups|routetables|networkinterfaces|privateendpoints|virtualnetworkgateways|localnetworkgateways|firewallpolicies|azurefirewalls|virtualwans|virtualhubs|vpngateways|expressroutegateways|vpnsites)\/[^/]+(\/subnets\/[^/]+)?$/.test(
         r,
       ),
     )
-    expect(network.filter((r) => !known.has(r))).toEqual([])
+    // The vWAN hub's own VNet is Microsoft's, outside the estate, as it would be in a real export.
+    expect(network.filter((r) => !known.has(r))).toEqual([lower(HUB_MANAGED_VNET)])
   })
 
   it('keeps subnets inside their VNet, without overlaps', () => {
@@ -99,7 +100,9 @@ describe('estate consistency', () => {
 
   it('peers both ways', () => {
     const peerings = PROJECTIONS.peerings!()
-    for (const p of peerings) expect(peerings.some((back) => back.vnetId === p.remoteVnetId && back.remoteVnetId === p.vnetId)).toBe(true)
+    const inEstate = new Set(peerings.map((p) => p.vnetId))
+    for (const p of peerings.filter((x) => inEstate.has(x.remoteVnetId)))
+      expect(peerings.some((back) => back.vnetId === p.remoteVnetId && back.remoteVnetId === p.vnetId)).toBe(true)
   })
 
   it('has the routes of the older route table corpus case', () => {
@@ -131,5 +134,26 @@ describe('estate consistency', () => {
     const nicIps = new Set(PROJECTIONS.nics!().map((n) => n.privateIp))
     expect(nicIps.has('10.101.3.9')).toBe(false)
     expect(PROJECTIONS['private-dns-records']!().some((r) => JSON.stringify(r.records).includes('10.101.3.9'))).toBe(true)
+  })
+
+  it('ties the Virtual WAN together', () => {
+    const hub = PROJECTIONS['vwan-hubs']!()[0]!
+    expect(hub).toMatchObject({ hub: 'vhub-neu', wan: 'vwan-corp', wanType: 'Standard', addressPrefix: '10.200.0.0/23' })
+    const gateways = PROJECTIONS['vwan-gateways']!()
+    expect(gateways.map((g) => [g.kind, g.gatewayId])).toEqual([
+      ['vpngateways', hub.vpnGatewayId],
+      ['expressroutegateways', hub.expressRouteGatewayId],
+    ])
+    expect(gateways.every((g) => g.hubId === hub.hubId)).toBe(true)
+    const links = PROJECTIONS['vwan-sites']!()
+    expect(links.map((l) => l.siteLink)).toEqual(['link-isp1', 'link-isp2'])
+    expect(links.every((l) => l.wanId === hub.wanId)).toBe(true)
+    // A secured hub's firewall: no subnet, its IP from the hub.
+    const fw = PROJECTIONS.firewalls!().find((f) => f.firewallId === hub.firewallId)!
+    expect(fw).toMatchObject({ hubId: hub.hubId, privateIp: '10.200.0.132', subnetId: '' })
+    expect(containsIp(parseCidr(hub.addressPrefix as string), parseIp(fw.privateIp as string))).toBe(true)
+    // The spoke's peering to the hub's own VNet carries the hub's range.
+    const spoke3 = PROJECTIONS.peerings!().find((p) => p.vnet === 'vnet-spoke3')!
+    expect(spoke3).toMatchObject({ remoteVnetId: lower(HUB_MANAGED_VNET), remoteAddressSpace: ['10.200.0.0/23'], useRemoteGateways: true })
   })
 })

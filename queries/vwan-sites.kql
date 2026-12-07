@@ -1,0 +1,17 @@
+// Title: Virtual WAN VPN sites
+// Feeds: On-prem ranges for the overlap check and the packet walk
+// One row per site link: the site's address space and device, and each link's public IP or FQDN and BGP peer.
+resources
+| where type =~ 'microsoft.network/vpnsites'
+| mv-expand siteLink = properties.vpnSiteLinks
+| project site = name, siteId = tolower(id), resourceGroup, subscriptionId, location,
+    wanId = tolower(tostring(properties.virtualWan.id)),
+    addressPrefixes = properties.addressSpace.addressPrefixes,
+    deviceVendor = tostring(properties.deviceProperties.deviceVendor),
+    siteLink = tostring(siteLink.name),
+    linkIp = tostring(siteLink.properties.ipAddress),
+    linkFqdn = tostring(siteLink.properties.fqdn),
+    linkAsn = tolong(siteLink.properties.bgpProperties.asn),
+    linkBgpAddress = tostring(siteLink.properties.bgpProperties.bgpPeeringAddress),
+    linkProvider = tostring(siteLink.properties.linkProperties.linkProviderName),
+    linkSpeedMbps = toint(siteLink.properties.linkProperties.linkSpeedInMbps)

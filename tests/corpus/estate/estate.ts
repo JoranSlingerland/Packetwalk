@@ -17,6 +17,12 @@
  * - the SQL private endpoint is a manual connection still Pending, with no DNS record;
  * - the A record old-app points at 10.101.3.9, which no NIC holds;
  * - spoke2's subnet links its route table with an upper-case resource group in the id.
+ *
+ * A Virtual WAN in North Europe sits beside it: hub vhub-neu with a VPN and
+ * an ExpressRoute gateway, a firewall in the hub (a secured hub) using the
+ * same policy, a branch site with two links, and vnet-spoke3 connected to the
+ * hub. That connection shows only as spoke3's peering to the hub's own VNet,
+ * which lives in a Microsoft subscription outside the estate.
  */
 
 export const SUB_HUB = '00000000-0000-0000-0000-000000000001'
@@ -671,6 +677,179 @@ export const NETWORK_RESOURCES: ArmResource[] = [
   ]),
 ]
 
+
+// --- Virtual WAN -----------------------------------------------------------------
+
+const RG_VWAN = 'rg-vwan'
+const RG_SPOKE3 = 'rg-spoke3-network'
+const NEU = 'northeurope'
+const VWAN = rid(SUB_HUB, RG_VWAN, 'Microsoft.Network/virtualWans', 'vwan-corp')
+const VHUB = rid(SUB_HUB, RG_VWAN, 'Microsoft.Network/virtualHubs', 'vhub-neu')
+const VPNGW = rid(SUB_HUB, RG_VWAN, 'Microsoft.Network/vpnGateways', 'vpngw-vhub-neu')
+const ERGW = rid(SUB_HUB, RG_VWAN, 'Microsoft.Network/expressRouteGateways', 'ergw-vhub-neu')
+const SITE = rid(SUB_HUB, RG_VWAN, 'Microsoft.Network/vpnSites', 'site-branch1')
+const HUB_FW = rid(SUB_HUB, RG_VWAN, 'Microsoft.Network/azureFirewalls', 'afw-vhub-neu')
+const DEFAULT_RT = `${VHUB}/hubRouteTables/defaultRouteTable`
+const CIRCUIT = rid(SUB_HUB, RG_VWAN, 'Microsoft.Network/expressRouteCircuits', 'erc-dc1')
+/** The hub's own VNet, managed by Microsoft in a subscription of theirs. */
+export const HUB_MANAGED_VNET =
+  '/subscriptions/11111111-2222-3333-4444-555555555555/resourceGroups/RG_vhub-neu_6f0c2b1a-0000-4000-8000-0000000000aa/providers/Microsoft.Network/virtualNetworks/HV_vhub-neu_6f0c2b1a-0000-4000-8000-0000000000aa'
+
+const routing = { associatedRouteTable: ref(DEFAULT_RT), propagatedRouteTables: { labels: ['default'], ids: [ref(DEFAULT_RT)] }, vnetRoutes: { staticRoutes: [] } }
+
+const vwanResources = [
+  resource(SUB_HUB, RG_VWAN, 'Microsoft.Network/virtualWans', ['vwan-corp'], {
+    type: 'Standard',
+    allowBranchToBranchTraffic: true,
+    allowVnetToVnetTraffic: true,
+    disableVpnEncryption: false,
+    virtualHubs: [ref(VHUB)],
+    vpnSites: [ref(SITE)],
+  }),
+  resource(
+    SUB_HUB,
+    RG_VWAN,
+    'Microsoft.Network/virtualHubs',
+    ['vhub-neu'],
+    {
+      virtualWan: ref(VWAN),
+      addressPrefix: '10.200.0.0/23',
+      sku: 'Standard',
+      routingState: 'Provisioned',
+      hubRoutingPreference: 'ExpressRoute',
+      virtualRouterAsn: 65515,
+      virtualRouterIps: ['10.200.0.68', '10.200.0.69'],
+      allowBranchToBranchTraffic: true,
+      vpnGateway: ref(VPNGW),
+      expressRouteGateway: ref(ERGW),
+      azureFirewall: ref(HUB_FW),
+      routeTable: { routes: [] },
+    },
+    NEU,
+  ),
+  resource(
+    SUB_HUB,
+    RG_VWAN,
+    'Microsoft.Network/vpnGateways',
+    ['vpngw-vhub-neu'],
+    {
+      virtualHub: ref(VHUB),
+      vpnGatewayScaleUnit: 1,
+      bgpSettings: {
+        asn: 65515,
+        bgpPeeringAddress: '10.200.0.12,10.200.0.13',
+        peerWeight: 0,
+        bgpPeeringAddresses: [
+          { ipconfigurationId: `${VPNGW}/ipConfigurations/Instance0`, defaultBgpIpAddresses: ['10.200.0.12'], customBgpIpAddresses: [], tunnelIpAddresses: ['198.51.100.71'] },
+          { ipconfigurationId: `${VPNGW}/ipConfigurations/Instance1`, defaultBgpIpAddresses: ['10.200.0.13'], customBgpIpAddresses: [], tunnelIpAddresses: ['198.51.100.72'] },
+        ],
+      },
+      connections: [
+        {
+          name: 'cn-site-branch1',
+          id: `${VPNGW}/vpnConnections/cn-site-branch1`,
+          properties: {
+            provisioningState: 'Succeeded',
+            remoteVpnSite: ref(SITE),
+            connectionStatus: 'Connected',
+            enableInternetSecurity: false,
+            routingConfiguration: routing,
+            vpnLinkConnections: ['link-isp1', 'link-isp2'].map((link) => ({
+              name: link,
+              id: `${VPNGW}/vpnConnections/cn-site-branch1/vpnLinkConnections/${link}`,
+              properties: { vpnSiteLink: ref(`${SITE}/vpnSiteLinks/${link}`), vpnConnectionProtocolType: 'IKEv2', enableBgp: true, connectionStatus: 'Connected' },
+            })),
+          },
+        },
+      ],
+    },
+    NEU,
+  ),
+  resource(
+    SUB_HUB,
+    RG_VWAN,
+    'Microsoft.Network/expressRouteGateways',
+    ['ergw-vhub-neu'],
+    {
+      virtualHub: ref(VHUB),
+      autoScaleConfiguration: { bounds: { min: 1, max: 1 } },
+      expressRouteConnections: [
+        {
+          name: 'cn-erc-dc1',
+          id: `${ERGW}/expressRouteConnections/cn-erc-dc1`,
+          properties: {
+            provisioningState: 'Succeeded',
+            expressRouteCircuitPeering: ref(`${CIRCUIT}/peerings/AzurePrivatePeering`),
+            routingWeight: 0,
+            enableInternetSecurity: false,
+            routingConfiguration: routing,
+          },
+        },
+      ],
+    },
+    NEU,
+  ),
+  resource(
+    SUB_HUB,
+    RG_VWAN,
+    'Microsoft.Network/vpnSites',
+    ['site-branch1'],
+    {
+      virtualWan: ref(VWAN),
+      addressSpace: { addressPrefixes: ['10.40.0.0/16'] },
+      deviceProperties: { deviceVendor: 'Generic', linkSpeedInMbps: 0 },
+      vpnSiteLinks: [
+        {
+          name: 'link-isp1',
+          id: `${SITE}/vpnSiteLinks/link-isp1`,
+          properties: { ipAddress: '203.0.113.40', bgpProperties: { asn: 65040, bgpPeeringAddress: '10.40.255.1' }, linkProperties: { linkProviderName: 'ISP One', linkSpeedInMbps: 500 } },
+        },
+        {
+          name: 'link-isp2',
+          id: `${SITE}/vpnSiteLinks/link-isp2`,
+          properties: { fqdn: 'branch1-isp2.example.net', bgpProperties: { asn: 65040, bgpPeeringAddress: '10.40.255.2' }, linkProperties: { linkProviderName: 'ISP Two', linkSpeedInMbps: 100 } },
+        },
+      ],
+    },
+    NEU,
+  ),
+  resource(
+    SUB_HUB,
+    RG_VWAN,
+    'Microsoft.Network/azureFirewalls',
+    ['afw-vhub-neu'],
+    {
+      sku: { name: 'AZFW_Hub', tier: 'Premium' },
+      virtualHub: ref(VHUB),
+      firewallPolicy: ref(id.policy),
+      hubIPAddresses: { privateIPAddress: '10.200.0.132', publicIPs: { count: 1, addresses: [{ address: '198.51.100.80' }] } },
+      ipConfigurations: [],
+    },
+    NEU,
+  ),
+  resource(
+    SUB_SPOKES,
+    RG_SPOKE3,
+    'Microsoft.Network/virtualNetworks',
+    ['vnet-spoke3'],
+    {
+      addressSpace: { addressPrefixes: ['10.201.0.0/16'] },
+      dhcpOptions: { dnsServers: [] },
+      subnets: [subnet(rid(SUB_SPOKES, RG_SPOKE3, 'Microsoft.Network/virtualNetworks', 'vnet-spoke3'), 'snet-app', '10.201.1.0/24')],
+      virtualNetworkPeerings: [
+        peering(
+          rid(SUB_SPOKES, RG_SPOKE3, 'Microsoft.Network/virtualNetworks', 'vnet-spoke3'),
+          'RemoteVnetToHubPeering_6f0c2b1a-0000-4000-8000-0000000000bb',
+          HUB_MANAGED_VNET,
+          ['10.200.0.0/23'],
+          { remoteGw: true, forwarded: true },
+        ),
+      ],
+    },
+    NEU,
+  ),
+]
+
 /** Rows of the resources table. */
 export const RESOURCES: ArmResource[] = [
   vnetHub,
@@ -685,4 +864,5 @@ export const RESOURCES: ArmResource[] = [
   ...hybrid,
   firewall,
   policy,
+  ...vwanResources,
 ]

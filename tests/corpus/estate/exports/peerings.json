@@ -1,5 +1,5 @@
 {
-  "count": 4,
+  "count": 5,
   "data": [
     {
       "vnet": "vnet-hub",
@@ -70,8 +70,25 @@
       "allowForwardedTraffic": true,
       "allowGatewayTransit": false,
       "useRemoteGateways": false
+    },
+    {
+      "vnet": "vnet-spoke3",
+      "vnetId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke3-network/providers/microsoft.network/virtualnetworks/vnet-spoke3",
+      "resourceGroup": "rg-spoke3-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000002",
+      "peering": "RemoteVnetToHubPeering_6f0c2b1a-0000-4000-8000-0000000000bb",
+      "remoteVnetId": "/subscriptions/11111111-2222-3333-4444-555555555555/resourcegroups/rg_vhub-neu_6f0c2b1a-0000-4000-8000-0000000000aa/providers/microsoft.network/virtualnetworks/hv_vhub-neu_6f0c2b1a-0000-4000-8000-0000000000aa",
+      "remoteAddressSpace": [
+        "10.200.0.0/23"
+      ],
+      "state": "Connected",
+      "syncLevel": "FullyInSync",
+      "allowVnetAccess": true,
+      "allowForwardedTraffic": true,
+      "allowGatewayTransit": false,
+      "useRemoteGateways": true
     }
   ],
   "skip_token": null,
-  "total_records": 4
+  "total_records": 5
 }

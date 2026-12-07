@@ -1,0 +1,30 @@
+// Title: Virtual WAN hubs
+// Feeds: Estate overlap check, topology
+// One row per virtual hub, with its WAN's type and branch-to-branch setting, its gateways and firewall, and its static routes.
+// Hub VNet connections, hub route tables and routing intent are not in Resource Graph; spokes connected to a hub show up in the peerings query.
+resources
+| where type =~ 'microsoft.network/virtualhubs'
+| project hub = name, hubId = tolower(id), resourceGroup, subscriptionId, location,
+    wanId = tolower(tostring(properties.virtualWan.id)),
+    addressPrefix = tostring(properties.addressPrefix),
+    sku = tostring(properties.sku),
+    routingState = tostring(properties.routingState),
+    routingPreference = tostring(properties.hubRoutingPreference),
+    routerAsn = tolong(properties.virtualRouterAsn),
+    routerIps = properties.virtualRouterIps,
+    vpnGatewayId = tolower(tostring(properties.vpnGateway.id)),
+    expressRouteGatewayId = tolower(tostring(properties.expressRouteGateway.id)),
+    p2sGatewayId = tolower(tostring(properties.p2SVpnGateway.id)),
+    firewallId = tolower(tostring(properties.azureFirewall.id)),
+    securityProvider = tostring(properties.securityProviderName),
+    staticRoutes = properties.routeTable.routes
+| join kind=leftouter (
+    resources
+    | where type =~ 'microsoft.network/virtualwans'
+    | project wanId = tolower(id), wan = name,
+        wanType = tostring(properties.type),
+        branchToBranch = tobool(properties.allowBranchToBranchTraffic)
+  ) on wanId
+| project hub, hubId, resourceGroup, subscriptionId, location, wan, wanId, wanType, branchToBranch,
+    addressPrefix, sku, routingState, routingPreference, routerAsn, routerIps,
+    vpnGatewayId, expressRouteGatewayId, p2sGatewayId, firewallId, securityProvider, staticRoutes

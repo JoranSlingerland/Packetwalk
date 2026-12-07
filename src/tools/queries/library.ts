@@ -13,6 +13,9 @@ const ORDER = [
   'private-dns-zones',
   'private-dns-records',
   'hybrid',
+  'vwan-hubs',
+  'vwan-gateways',
+  'vwan-sites',
   'firewalls',
   'firewall-rules',
 ]
