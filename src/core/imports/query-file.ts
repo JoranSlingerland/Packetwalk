@@ -22,6 +22,53 @@ export interface QueryFile {
   query: string
   /** The result's column names, in order. */
   columns: string[]
+  /** What each column holds, read from the expression that makes it. */
+  kinds: Record<string, ColumnKind>
+}
+
+/**
+ * text: tostring, tolower, substring and bare columns such as name;
+ * bool: tobool; number: toint and tolong; json: anything else (nested
+ * values: lists, objects), which a CSV download writes as JSON text.
+ */
+export type ColumnKind = 'text' | 'bool' | 'number' | 'json'
+
+/** The kind an expression gives, from its outer function; iff takes its branches'. */
+function kindOf(expr: string): ColumnKind {
+  const e = expr.trim()
+  // A bare column (name, id ...) is text; so is a column renamed from one.
+  if (/^(tostring|tolower|toupper|substring|strcat)\s*\(/.test(e) || /^[A-Za-z_]\w*$/.test(e)) return 'text'
+  if (/^tobool\s*\(/.test(e)) return 'bool'
+  if (/^(toint|tolong|toreal|todouble)\s*\(/.test(e)) return 'number'
+  const iff = /^iff\s*\((.*)\)$/s.exec(e)
+  if (iff) {
+    const [, then] = splitTopLevel(iff[1]!, ',')
+    return then === undefined ? 'json' : kindOf(then)
+  }
+  return 'json'
+}
+
+/**
+ * Each column's kind: from its last `column = expression` anywhere in the
+ * query (a join's inner project included), else text for a bare column such
+ * as name or resourceGroup.
+ */
+function columnKinds(code: string, columns: string[]): Record<string, ColumnKind> {
+  const assignments = new Map<string, string>()
+  const walk = (text: string) => {
+    for (const stage of splitTopLevel(text, '|').map((s) => s.trim())) {
+      const m = /^(project|extend)\s+([\s\S]*)$/.exec(stage)
+      if (m)
+        for (const item of splitTopLevel(m[2]!, ',')) {
+          const a = /^\s*([A-Za-z_]\w*)\s*=(?!=)\s*([\s\S]+)$/.exec(item)
+          if (a) assignments.set(a[1]!, a[2]!.trim())
+        }
+      // Subqueries in brackets, such as a join's right side.
+      for (const inner of stage.match(/\(\s*(?:resources|networkresources|dnsresources)\b[\s\S]*\)/g) ?? []) walk(inner.slice(1, -1))
+    }
+  }
+  walk(code)
+  return Object.fromEntries(columns.map((c) => [c, assignments.has(c) ? kindOf(assignments.get(c)!) : 'text']))
 }
 
 /** Splits on a separator outside brackets and quotes. */
@@ -77,5 +124,5 @@ export function parseQueryFile(id: string, text: string): QueryFile {
   const table = /^[A-Za-z_]\w*/.exec(stages[0] ?? '')?.[0] ?? ''
   const project = stages.filter((s) => /^project\s/.test(s)).at(-1)
   const columns = project ? projectColumns(project.replace(/^project\s+/, '')) : []
-  return { id, title, feeds, notes, table, query, columns }
+  return { id, title, feeds, notes, table, query, columns, kinds: columnKinds(code, columns) }
 }
