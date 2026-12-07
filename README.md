@@ -115,6 +115,14 @@ release. It can also be run by hand from the Actions tab.
 | push to `main` | `edge`, `sha-<short>`                                            |
 | tag `v1.2.3`   | `1.2.3`, `1.2`, `latest`, `sha-<short>`, plus a GitHub release   |
 
+Old builds are cleaned up weekly by the **Image cleanup** workflow (Mondays
+04:00 UTC). Per image it keeps `latest`, `edge`, every release tag, and the
+newest 10 other builds (`sha-<short>`), and deletes the rest and any untagged
+images. Run it by hand from the Actions tab for a dry run, which lists what it
+would delete; untick "Dry run" to delete. It needs the repository to have Admin
+access to both packages (package settings → Manage Actions access), which
+packages pushed by this repository's workflow normally have.
+
 To release, run the VS Code task **release** (or
 `node scripts/release.mjs patch|minor|major`). It shows the next version, the
 commits since the last release, and asks for confirmation. It refuses when CI
