@@ -32,7 +32,7 @@ Committed and pushed on the branch:
 ## Next steps
 
 1. Typecheck, lint, tests (307), format and build pass on the branch.
-2. PR 4 open against `main`.
+2. PR 4 is #40, against `main`: watch CI and review.
 3. After PR 4: remove this file; tick the Network planner off in `docs/PLAN.md`; release as the next minor version.
 
 ## Notes for testing
