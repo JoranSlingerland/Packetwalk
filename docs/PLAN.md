@@ -123,7 +123,7 @@ Analyzers built on these imports. _(Changed 2026-12-07.)_ No packet walk: in a h
   - _Routing:_ a virtual appliance next hop that is no NIC with IP forwarding, firewall or load balancer frontend; routes through the firewall one way only (asymmetry); spoke subnets without the route table their siblings have; no default route; BGP propagation off on a gateway subnet; route tables attached to nothing.
   - _NSGs:_ subnets without an NSG (special subnets excepted); rules that can never match; allow from Internet on any port; NSGs attached to nothing.
   - _Private endpoints and DNS:_ A records pointing at no NIC; endpoints without a record; connections still Pending; zones linked to no VNet.
-- **NSG evaluator.** Source, destination, port and protocol in; matching rule out, with service tags resolved.
+- **NSG evaluator** (built, v4). Source, destination, port and protocol in; matching rule out, with service tags resolved. The NSGs on the way out of the source (NIC, then subnet) and in at the destination (subnet, then NIC), each rule by priority with the reason it didn't match; VirtualNetwork as Azure builds it (own space, peerings, on-prem through a gateway, user-defined route prefixes); other service tags from the Service tag lookup's list; application security groups reported as undetermined.
 - **Topology view** of VNets and peerings, with mismatched peering flags highlighted.
 
 ## Stack
