@@ -4,9 +4,9 @@ Where v3 (Scope C in `docs/PLAN.md`) stands. Delete this file when v3 is release
 
 ## Done
 
-| PR      | What                                                                                                         | State |
-| ------- | ------------------------------------------------------------------------------------------------------------ | ----- |
-| this PR | Query library: 11 queries in `queries/`, the "Resource Graph queries" page; synthetic estate and its exports | Open  |
+| PR  | What                                                                                                         | State |
+| --- | ------------------------------------------------------------------------------------------------------------ | ----- |
+| #41 | Query library: 11 queries in `queries/`, the "Resource Graph queries" page; synthetic estate and its exports | Open  |
 
 - **Queries** (`queries/*.kql`): VNets and subnets, peerings, NSGs, route tables, NICs, private endpoints, private DNS zones and links, private DNS A records (`dnsresources`), gateways and connections, Azure Firewalls, firewall rule collections (`networkresources`). `route-tables.kql` keeps its columns, so route lookup still reads it.
 - **Reader** (`src/core/imports/query-file.ts`): title, feeds and notes from the header; the table; the columns of the last top-level `project`. Every query's column set is distinct, so a result can be told by its columns.
