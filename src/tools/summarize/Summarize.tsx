@@ -1,23 +1,15 @@
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { CopyButton } from '@/components/copy-button'
 import { Segmented } from '@/components/segmented'
 import { ErrorText, Muted, Section, ToolPage } from '@/components/tool-page'
 import { formatCidr, parseIpList, parseRange, rangeToCidrs, subtract, summarize, type Cidr } from '@/core/ip'
 import { useUrlState } from '@/lib/use-url-state'
+import { CompareLists } from './CompareLists'
+import { InvalidList, ListInput } from './lists'
 
-type Mode = 'summarize' | 'range' | 'subtract'
-
-function ListInput({ id, label, value, onChange, rows = 8 }: { id: string; label: string; value: string; onChange: (v: string) => void; rows?: number }) {
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
-      <Textarea id={id} className="font-mono" rows={rows} value={value} onChange={(e) => onChange(e.target.value)} spellCheck={false} />
-    </div>
-  )
-}
+type Mode = 'summarize' | 'range' | 'subtract' | 'compare'
 
 function cidrsOf(text: string) {
   const parsed = parseIpList(text)
@@ -34,17 +26,6 @@ function Output({ title, cidrs, note }: { title: string; cidrs: Cidr[]; note?: s
   )
 }
 
-function InvalidList({ invalid }: { invalid: { text: string; reason: string }[] }) {
-  if (invalid.length === 0) return null
-  return (
-    <div className="space-y-1">
-      {invalid.map((i) => (
-        <ErrorText key={i.text}>{i.reason}</ErrorText>
-      ))}
-    </div>
-  )
-}
-
 export default function Summarize() {
   const [mode, setMode] = useUrlState('mode', 'summarize')
   const [list, setList] = useState('10.0.0.0/24\n10.0.1.0/24\n10.0.2.0/23\n10.0.4.0/24')
@@ -55,7 +36,7 @@ export default function Summarize() {
   return (
     <ToolPage
       title="Summarize and set operations"
-      description="Merge a list into the fewest prefixes, turn a range into prefixes, or subtract to find free space."
+      description="Merge a list into the fewest prefixes, turn a range into prefixes, subtract to find free space, or compare two lists."
     >
       <Segmented<Mode>
         aria-label="Operation"
@@ -65,6 +46,7 @@ export default function Summarize() {
           { value: 'summarize', label: 'Summarize' },
           { value: 'range', label: 'Range to CIDRs' },
           { value: 'subtract', label: 'Subtract' },
+          { value: 'compare', label: 'Compare' },
         ]}
       />
 
@@ -123,6 +105,7 @@ export default function Summarize() {
             </div>
           )
         })()}
+      {mode === 'compare' && <CompareLists />}
     </ToolPage>
   )
 }

@@ -14,8 +14,9 @@ Where v3 (Scope C in `docs/PLAN.md`) stands. Delete this file when v3 is release
 | #46  | Private endpoint and DNS checks                                                                              | Merged |
 | #47  | Service tag lookup                                                                                           | Merged |
 | #48  | v4: NSG evaluator                                                                                            | Merged |
-| #49  | v4: topology view                                                                                            | Open   |
-| next | NSG checks                                                                                                   | Open   |
+| #49  | v4: topology view                                                                                            | Merged |
+| #50  | Weekly cleanup of old image builds                                                                           | Merged |
+| next | Extra tools round 2: list compare, service tag edition compare                                               | Open   |
 
 - **Queries** (`queries/*.kql`): VNets and subnets, peerings, NSGs, route tables, NICs, private endpoints, private DNS zones and links, private DNS A records (`dnsresources`), gateways and connections, Azure Firewalls, firewall rule collections (`networkresources`). Virtual WAN: hubs with their WAN (`vwan-hubs`), hub VPN, ExpressRoute and point-to-site gateways with their connections nested (`vwan-gateways`), VPN sites per link (`vwan-sites`); `firewalls` also covers secured-hub firewalls (`hubId`, IP from `hubIPAddresses`).
 - **Not in Resource Graph:** hub VNet connections, hub route tables and routing intent. Connected spokes show in `peerings` as a peering to the hub's managed VNet (`HV_<hub>_<guid>`, in a Microsoft subscription). `route-tables.kql` keeps its columns, so route lookup still reads it.

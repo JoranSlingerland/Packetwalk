@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addressCount,
+  compareLists,
   formatCidr,
+  intersect,
+  type Cidr,
   formatRange,
   mergeRanges,
   parseCidr,
@@ -157,5 +161,43 @@ describe('vlsm', () => {
       ['c', 'needs a /23, bigger than the parent /26'],
       ['b', 'no room left for a /26'],
     ])
+  })
+})
+
+describe('compareLists', () => {
+  const list = (text: string) => text.split(/\s+/).filter(Boolean).map(parseCidr)
+  const show = (l: Cidr[]) => l.map(formatCidr)
+
+  it('splits addresses into only A, only B and both', () => {
+    const c = compareLists(list('10.0.0.0/24 10.0.1.0/24 192.0.2.0/24'), list('10.0.1.0/24 10.0.2.0/24 192.0.2.0/25'))
+    expect(show(c.onlyA)).toEqual(['10.0.0.0/24', '192.0.2.128/25'])
+    expect(show(c.onlyB)).toEqual(['10.0.2.0/24'])
+    expect(show(c.both)).toEqual(['10.0.1.0/24', '192.0.2.0/25'])
+    expect(c.sameAddresses).toBe(false)
+  })
+
+  it('tells gone and narrowed entries apart', () => {
+    const c = compareLists(list('10.0.0.0/24 10.0.1.0/24 192.0.2.0/24'), list('10.0.1.0/24 10.0.2.0/24 192.0.2.0/25'))
+    expect(show(c.unchanged)).toEqual(['10.0.1.0/24'])
+    expect(c.removed.map((e) => [formatCidr(e.cidr), e.coverage])).toEqual([
+      ['10.0.0.0/24', 'none'],
+      ['192.0.2.0/24', 'part'],
+    ])
+    expect(c.added.map((e) => [formatCidr(e.cidr), e.coverage])).toEqual([
+      ['10.0.2.0/24', 'none'],
+      ['192.0.2.0/25', 'all'],
+    ])
+  })
+
+  it('sees a list written differently as the same addresses', () => {
+    const c = compareLists(list('10.0.0.0/23 2001:db8::/48'), list('10.0.1.0/24 10.0.0.0/24 2001:db8::/48 2001:db8::/49'))
+    expect(c.sameAddresses).toBe(true)
+    expect(c.removed.map((e) => e.coverage)).toEqual(['all'])
+    expect(c.added.map((e) => e.coverage)).toEqual(['all', 'all', 'all'])
+  })
+
+  it('counts addresses once where entries overlap, and keeps IPv4 and IPv6 apart', () => {
+    expect(addressCount(list('10.0.0.0/24 10.0.0.0/25'))).toBe(256n)
+    expect(show(intersect(list('10.0.0.0/8'), list('2001:db8::/32')))).toEqual([])
   })
 })

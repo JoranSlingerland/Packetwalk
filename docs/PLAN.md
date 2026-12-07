@@ -30,7 +30,7 @@ Everyday tools that need no import. They all share one IP engine (IPv4 and IPv6)
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Subnet calculator            | Network, broadcast, usable range, mask, wildcard, host count; Azure-usable count (minus 5 reserved) beside it                                                                                                          |
 | Network planner              | Built: plan networks and subnets as text or with controls (host counts, equal split, supernet, hub and spokes, Azure rules); replaces Subnetting and VLSM, the VNet planner and the hub-and-spoke designer (see below) |
-| Summarize and set operations | Merge a list into the fewest CIDRs, range to CIDRs, subtract to find free space                                                                                                                                        |
+| Summarize and set operations | Merge a list into the fewest CIDRs, range to CIDRs, subtract to find free space, compare two lists (by address and by entry; either side filled from a service tag)                                                    |
 | Contains and overlap         | Is an IP in a range; which prefixes in a list overlap                                                                                                                                                                  |
 | Converters                   | Mask, CIDR and wildcard; binary view; IPv6 expand and compress                                                                                                                                                         |
 | IP list cleaner              | Paste a messy list: sort, dedupe, validate, summarize                                                                                                                                                                  |
@@ -50,6 +50,17 @@ Everyday network tools beside the Azure releases, each its own PR. All three are
 | What is my IP     | Lookup server (`GET /api/whoami`)              | A "My IP" button on What is this IP? (and "my ip" in the command palette) fills in the address the server sees, then runs the lookups on it. One address only: the browser connects over IPv4 or IPv6, not both                                                                                                                            |
 | Certificate tools | Browser, plus the lookup server for live sites | Decode a PEM or DER certificate, chain or CSR; fingerprints; check a private key matches (the key never leaves the page). Read the certificate chain a public site serves on any port, with expiry, name match, TLS version and cipher. Convert between PEM, DER, PKCS#7, PFX (with or without a password) and key formats, in the browser |
 | Port checker      | Lookup server                                  | TCP connect from the server to a public address: open, closed or filtered. Few ports per check and a strict rate limit, so it can't work as a scanner. TCP only: UDP gives no reliable answer                                                                                                                                              |
+
+### Round 2 (2026-12-07)
+
+Picked from what a general networking toolbox offers, kept where it adds something for Azure work. Each its own PR.
+
+| Tool                  | Where it runs | What it does                                                                                                                                                                                                                              |
+| --------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| List compare          | Browser       | Built. Compare two prefix lists: addresses only in A, only in B, in both; entries gone, narrowed, new or only written differently. Either side filled from a service tag. On Service tag lookup: compare with another edition, tag by tag |
+| BGP origin and RPKI   | Lookup server | In What is this IP?: the announced prefix holding the address, its origin AS(es) and their RPKI validity, from live routing data rather than the DB-IP database                                                                           |
+| TLS versions and ALPN | Lookup server | On Certificates: one handshake per TLS version (1.0 to 1.3) and per ALPN protocol (h2, http/1.1), showing which the site accepts and the cipher it picks                                                                                  |
+| More reference        | Browser       | Quick reference grows: subnet size table with Azure's usable count, special-use ranges, IPv6 address types, ICMP types, Azure's fixed addresses and subnet requirements                                                                   |
 
 Dropped for now, because they can't do what a user would expect:
 

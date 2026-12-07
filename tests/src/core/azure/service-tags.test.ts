@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findTag, prefixList, queryTags, readServiceTagsFile, serviceTagData } from '@/core/azure/service-tags'
+import { compareEditions, findTag, prefixList, queryTags, readServiceTagsFile, serviceTagData } from '@/core/azure/service-tags'
 import { formatCidr } from '@/core/ip'
 
 /** A few tags in the shape of Microsoft's ServiceTags_Public_<date>.json, with documentation addresses. */
@@ -101,5 +101,38 @@ describe('service tags', () => {
     expect(tag.region).toBeUndefined()
     expect(prefixList(tag, 4)).toBe('198.51.100.0/24\n203.0.113.0/24')
     expect(prefixList(tag, 6)).toBe('2001:db8:10::/48')
+  })
+})
+
+describe('comparing editions', () => {
+  // The next edition: Storage.WestEurope grows, Front Door goes, a new tag appears, the rest stays.
+  const next = structuredClone(FILE)
+  next.changeNumber = 313
+  next.values[1]!.properties.addressPrefixes.push('203.0.113.0/26')
+  next.values[1]!.properties.addressPrefixes.splice(1, 1)
+  next.values.splice(3, 1)
+  next.values.push({
+    ...structuredClone(FILE.values[3]!),
+    name: 'AzureMonitor',
+    id: 'AzureMonitor',
+    properties: { ...FILE.values[3]!.properties, addressPrefixes: ['192.0.2.64/26'] },
+  })
+  const newer = serviceTagData(readServiceTagsFile('ServiceTags_Public_20261207.json', JSON.stringify(next)))
+  const c = compareEditions(data, newer)
+
+  it('lists new and gone tags', () => {
+    expect(c.newTags.map((t) => t.name)).toEqual(['AzureMonitor'])
+    expect(c.goneTags.map((t) => t.name)).toEqual(['AzureFrontDoor.Backend'])
+  })
+
+  it('lists the prefixes added to and removed from each tag, and counts the rest', () => {
+    expect(c.changed.map((t) => [t.name, t.added.map(formatCidr), t.removed.map(formatCidr)])).toEqual([
+      ['Storage.WestEurope', ['203.0.113.0/26'], ['2001:db8:10:1::/64']],
+    ])
+    expect(c.unchanged).toBe(2)
+  })
+
+  it('finds nothing between an edition and itself', () => {
+    expect(compareEditions(data, data)).toEqual({ newTags: [], goneTags: [], changed: [], unchanged: 4 })
   })
 })
