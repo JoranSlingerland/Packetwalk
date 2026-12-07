@@ -56,3 +56,16 @@ describe('query library', () => {
     expect(cmd.endsWith('--first 1000 -o json > vnets.json')).toBe(true)
   })
 })
+
+describe('query column kinds', () => {
+  const kinds = (id: string) => QUERIES.find((q) => q.id === id)!.kinds
+
+  it('reads the kinds of the real queries', () => {
+    expect(kinds('vnets')).toMatchObject({ vnet: 'text', addressSpace: 'json', subnetPrefix: 'text', subnetPrefixes: 'json', delegations: 'json' })
+    expect(kinds('peerings')).toMatchObject({ allowGatewayTransit: 'bool', remoteAddressSpace: 'json' })
+    expect(kinds('private-dns-zones')).toMatchObject({ zone: 'text', link: 'text', registrationEnabled: 'bool', vnetId: 'text' })
+    expect(kinds('vwan-hubs')).toMatchObject({ wan: 'text', wanType: 'text', branchToBranch: 'bool', routerAsn: 'number', routerIps: 'json' })
+    expect(kinds('firewalls')).toMatchObject({ privateIp: 'text', hubId: 'text' })
+    expect(kinds('firewall-rules')).toMatchObject({ groupPriority: 'number', rules: 'json', policyId: 'text' })
+  })
+})

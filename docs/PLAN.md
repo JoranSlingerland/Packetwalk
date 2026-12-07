@@ -99,6 +99,8 @@ Effective routes are not in Resource Graph. They keep coming from the portal CSV
 
 **Built so far:** the query library. Fourteen queries in `queries/` (the table above, with the VPN and ExpressRoute side, private DNS records and firewall rule collections split out, plus Virtual WAN hubs, hub gateways with their connections, and VPN sites), each with a comment header giving its title, what it feeds and what one row is, on the "Resource Graph queries" page with Copy and CLI buttons. Two live outside the `resources` table: firewall rule collection groups in `networkresources` and private DNS records in `dnsresources`. The importer recognizes a result by the columns of the query's last `project`. Hub VNet connections, hub route tables and routing intent are child resources Resource Graph doesn't index, so their routing settings can't be imported; a spoke connected to a hub still shows as a peering to the hub's managed VNet.
 
+**Importer** _(built)_: the Imports page takes dropped, chosen or pasted results, as `az graph query` JSON, a bare JSON array or the portal's CSV (nested values as JSON text in a cell). Each column's kind (text, bool, number, nested JSON) is read from the query's own KQL, so CSV values are turned back without a second list of columns. Files are kept in IndexedDB, grouped by query, with remove per file and a two-step Forget everything; a "Load the sample estate" button imports the synthetic estate's exports.
+
 Example, route tables:
 
 ```kusto
@@ -131,7 +133,7 @@ React and TypeScript on Vite, with shadcn/ui for components. Not overkill: with 
 | UI       | shadcn/ui (Tailwind + Radix)                  | Component source lives in the repo; clean and accessible |
 | Routing  | React Router                                  | One URL per tool, bookmarkable                           |
 | State    | Zustand, plus URL params for shareable inputs | Tiny, no boilerplate                                     |
-| Storage  | IndexedDB via Dexie (from v4)                 | Imported data stays in the browser                       |
+| Storage  | IndexedDB, a small wrapper (from v3)          | Imported data stays in the browser                       |
 | CSV      | Papa Parse                                    | Reliable with portal exports                             |
 | Diagrams | React Flow (later)                            | Topology and packet walk                                 |
 | Tests    | Vitest                                        | Shares Vite's config; runs the test corpus               |

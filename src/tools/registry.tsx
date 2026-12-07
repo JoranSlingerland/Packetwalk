@@ -147,6 +147,15 @@ export const tools: ToolDef[] = [
     component: lazy(() => import('./queries/QueryLibrary')),
   },
   {
+    slug: 'imports',
+    title: 'Imports',
+    group: 'Azure analysis',
+    release: 3,
+    description: 'Drop in Resource Graph results; they stay in this browser.',
+    keywords: 'import drop upload csv json resource graph results forget',
+    component: lazy(() => import('./imports/Imports')),
+  },
+  {
     slug: 'service-tags',
     title: 'Service tag lookup',
     group: 'Azure analysis',
