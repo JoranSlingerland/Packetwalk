@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pin, PinOff, Plus, Trash2 } from 'lucide-react'
+import { Pin, PinOff, Plus, Rows3, Trash2, X } from 'lucide-react'
 import { AddressBar, type BarBlock } from '@/components/address-bar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,7 +8,7 @@ import { Tip } from '@/components/ui/tooltip'
 import { purposeById, SUBNET_PURPOSES, type SubnetPurposeId } from '@/core/azure/subnet-rules'
 import type { Issue } from '@/core/azure/vnet-plan'
 import { bitsOf, containsCidr, formatCidr, sizeOf, type Cidr } from '@/core/ip'
-import { addSubnet, editSubnet, freeName, removeNetwork, replaceLine, type PlacedNetwork, type PlacedSubnet } from '@/core/plan'
+import { addSubnet, editSubnet, freeName, removeNetwork, replaceLine, setSplit, type PlacedNetwork, type PlacedSubnet } from '@/core/plan'
 import { cn } from '@/lib/utils'
 import { fmt, GENERIC_COLORS, pct, PURPOSE_COLOR, ROLE_COLOR, ROLE_LABEL, ROLE_VAR, type PlannerContext } from './shared'
 import { ZoomLink } from './ZoomLink'
@@ -259,6 +259,62 @@ function AddRow({ net, index, ctx }: { net: PlacedNetwork; index: number; ctx: P
   )
 }
 
+/**
+ * The equal split from the GUI: offered on a network with one address space
+ * and no subnets; once split, it changes the size or takes the split away.
+ * Writes "split into /P", the same line you would type.
+ */
+function SplitRow({ net, index, ctx }: { net: PlacedNetwork; index: number; ctx: PlannerContext }) {
+  const azure = ctx.layout.rules === 'azure'
+  const space = net.spaces[0]!
+  const choices = prefixChoices(net, azure).filter((p) => p > space.prefix)
+  // A split typed by hand may be finer than the list offers; keep it selectable.
+  if (net.split && !choices.includes(net.split.prefix)) choices.push(net.split.prefix)
+  const fallback = Math.min(space.prefix + 2, choices.at(-1) ?? space.prefix + 2)
+  const [prefix, setPrefix] = useState(fallback)
+  const apply = (p: number | null) => ctx.apply(setSplit(ctx.text, ctx.layout.doc, index, p === null ? null : { kind: 'prefix', prefix: p }))
+  const count = (p: number) => fmt(2n ** BigInt(p - space.prefix))
+  if (!choices.length) return null
+  const select = (value: number, onChange: (p: number) => void) => (
+    <NativeSelect aria-label={`Equal split size for ${net.name}`} className="h-8" value={value} onChange={(e) => onChange(Number(e.target.value))}>
+      {choices.map((p) => (
+        <option key={p} value={p}>
+          /{p} · {count(p)} subnets
+        </option>
+      ))}
+    </NativeSelect>
+  )
+
+  if (net.split) {
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-muted-foreground">Split into</span>
+        {select(net.split.prefix, (p) => apply(p))}
+        <Button type="button" variant="ghost" size="sm" onClick={() => apply(null)}>
+          <X />
+          Remove split
+        </Button>
+      </div>
+    )
+  }
+  return (
+    <form
+      className="flex flex-wrap items-center gap-2 text-sm"
+      onSubmit={(e) => {
+        e.preventDefault()
+        apply(prefix)
+      }}
+    >
+      <span className="text-muted-foreground">Or split it equally:</span>
+      {select(prefix, setPrefix)}
+      <Button type="submit" variant="outline" size="sm">
+        <Rows3 />
+        Split
+      </Button>
+    </form>
+  )
+}
+
 function SpaceBar({ space, net, ctx }: { space: Cidr; net: PlacedNetwork; ctx: PlannerContext }) {
   const azure = ctx.layout.rules === 'azure'
   const blocks: BarBlock[] = net.split
@@ -356,6 +412,7 @@ export function NetworkCard({ net, index, ctx }: { net: PlacedNetwork; index: nu
 
       {net.split && (
         <div className="space-y-1.5 text-sm">
+          {net.spaces.length === 1 && <SplitRow net={net} index={index} ctx={ctx} />}
           <p>
             {fmt(net.split.total)} subnets of /{net.split.prefix}, {fmt(net.split.usable)} usable each
             {net.split.total > BigInt(net.split.subnets.length) && <span className="text-muted-foreground"> (first {net.split.subnets.length} listed)</span>}
@@ -392,6 +449,7 @@ export function NetworkCard({ net, index, ctx }: { net: PlacedNetwork; index: nu
       )}
 
       {!net.split && net.spaces.length > 0 && <AddRow net={net} index={index} ctx={ctx} />}
+      {!net.split && !net.subnets.length && net.spaces.length === 1 && <SplitRow net={net} index={index} ctx={ctx} />}
 
       {net.free.length > 0 && !net.split && (
         <p className="text-xs text-muted-foreground">

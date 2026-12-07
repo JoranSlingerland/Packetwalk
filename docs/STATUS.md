@@ -1,4 +1,4 @@
-# Status: Network planner merge (2026-12-06, end of day)
+# Status: Network planner merge (2026-12-07)
 
 Where the work on merging Subnetting and VLSM, the VNet planner and the hub-and-spoke designer into one **Network planner** stands. The design is in `docs/PLAN.md` ("Network planner"). Delete this file once PR 4 is merged.
 
@@ -24,14 +24,17 @@ Committed and pushed on the branch; no PR yet:
   - Bars without `onSelect` render as before.
   - Checked in Chrome with a script: the arrow moves focus, the editor line and row light up, the tip shows, and a click jumps to the line.
 
+- **Equal split in the GUI** (`setSplit` in `src/core/plan/edit.ts`, `SplitRow` in `NetworkCard.tsx`)
+  - A network with one address space and no subnets offers "Or split it equally: [/26 · 4 subnets] Split", which writes `split into /26` under the network line.
+  - A split network shows the same select to change the size, and "Remove split". A hand-typed `split into 4` is rewritten as a prefix on change; its indent and comment are kept.
+  - Four tests in `tests/src/core/plan/edit-export.test.ts`; checked in Chrome (split, resize, remove).
+- **Phone check of export and help:** with the hub-and-spoke example, help and rules open, nothing runs wider than a 390px frame; the export tabs fit and the code block scrolls inside itself.
+
 ## Next steps
 
-1. Typecheck, lint, tests (303), format and build all passed on the branch at the end of the day.
-2. Push `feat/network-planner-polish` and open PR 4 against `main` after #39 merges, or against #39's branch.
-3. Possible extras for PR 4, not started:
-   - an "equal split" control in the GUI (today it's text only: `split into 4` or `split into /26`);
-   - check the export section and the "How to write a plan" help on a phone.
-4. After PR 4: remove this file; tick the Network planner off in `docs/PLAN.md`; release as the next minor version.
+1. Typecheck, lint, tests (307), format and build pass on the branch.
+2. Open PR 4 against `main` after #39 merges, or against #39's branch.
+3. After PR 4: remove this file; tick the Network planner off in `docs/PLAN.md`; release as the next minor version.
 
 ## Notes for testing
 
