@@ -68,6 +68,19 @@ export interface Hub {
   id: string
   name: string
   prefixes: Cidr[]
+  /** The Virtual WAN it belongs to, and its type: Standard WAN hubs reach each other. */
+  wanId: string
+  wan: string
+  wanType: string
+  /** Azure Firewall in the hub (a secured hub), if any. */
+  firewallId: string
+}
+
+/** A vWAN hub's VPN gateway connected to a VPN site. */
+export interface VwanSiteLink {
+  hubId: string
+  siteId: string
+  status: string
 }
 
 export interface VnetGateway {
@@ -171,6 +184,7 @@ export interface Estate {
   routeTables: RouteTable[]
   frontends: LbFrontend[]
   connections: Connection[]
+  vwanSiteLinks: VwanSiteLink[]
   nsgs: Nsg[]
   endpoints: PrivateEndpoint[]
   zones: DnsZone[]
@@ -281,11 +295,32 @@ export function buildEstate(files: ImportedFile[]): Estate {
       })
   sites.push(...vpnSites.values())
 
+  const idOf = (v: unknown) => text((v as { id?: unknown } | null)?.id).toLowerCase()
+
   const hubs: Hub[] = unique(rows('vwan-hubs'), (r) => text(r.hubId)).map((r) => ({
     id: text(r.hubId),
     name: text(r.hub),
     prefixes: text(r.addressPrefix) ? cidrs([text(r.addressPrefix)], `vWAN hub ${text(r.hub)}`) : [],
+    wanId: text(r.wanId).toLowerCase(),
+    wan: text(r.wan),
+    wanType: text(r.wanType),
+    firewallId: text(r.firewallId),
   }))
+
+  // Each VPN connection names its site; the gateway row names its hub.
+  const vwanSiteLinks: VwanSiteLink[] = unique(
+    rows('vwan-gateways').flatMap((r) =>
+      list(r.vpnConnections).map((c) => {
+        const p = (c as { properties?: Record<string, unknown> })?.properties ?? {}
+        return {
+          hubId: text(r.hubId).toLowerCase(),
+          siteId: idOf(p.remoteVpnSite),
+          status: text(p.connectionStatus),
+        }
+      }),
+    ),
+    (l) => `${l.hubId}|${l.siteId}`,
+  ).filter((l) => l.hubId && l.siteId)
 
   const gateways: VnetGateway[] = hybrid
     .filter((r) => text(r.kind) === 'virtualnetworkgateways' && text(r.subnetId))
@@ -306,7 +341,6 @@ export function buildEstate(files: ImportedFile[]): Estate {
     routes: t.routes,
   }))
 
-  const idOf = (v: unknown) => text((v as { id?: unknown } | null)?.id).toLowerCase()
   const frontends: LbFrontend[] = unique(rows('load-balancers'), (r) => text(r.frontendId))
     .filter((r) => text(r.privateIp))
     .map((r) => {
@@ -412,6 +446,7 @@ export function buildEstate(files: ImportedFile[]): Estate {
     routeTables,
     frontends,
     connections,
+    vwanSiteLinks,
     nsgs,
     endpoints,
     zones: [...zones.values()],

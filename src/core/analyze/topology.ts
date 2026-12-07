@@ -1,27 +1,49 @@
 /**
  * Topology: the imported VNets with their peerings, vWAN hubs and on-prem
- * sites, laid out hub-and-spoke for a diagram. Each peering pair carries the
- * problems in its flags, read from both sides.
+ * sites, laid out for a diagram that stays readable from one hub with a few
+ * spokes to many hubs with thousands.
+ *
+ * Every hub gets a block: its on-prem sites in a row above it, its spokes in
+ * a wrapped grid below, wired to it with right-angled lines that share a
+ * trunk and a bus per row. Blocks sit side by side in bands that wrap for a
+ * screen-like shape; hubs in a band are linked through a channel just above
+ * them (hub peerings, and the hubs of a Standard Virtual WAN). Links that don't fit that tree (a spoke peered to a second hub, a
+ * spoke of a spoke) are straight "cross" lines. VNets with no links at all
+ * go in a grid at the bottom. Each peering pair carries the problems in its
+ * flags, read from both sides.
  */
 import type { Estate, Peering, Vnet } from '../checks/estate'
 import { formatCidr } from '../ip'
 
 export type NodeKind = 'vnet' | 'external' | 'vwan-hub' | 'site'
+export type Role = 'hub' | 'spoke' | 'site' | 'loose'
+export type EdgeKind = 'peering' | 'vwan' | 'vpn' | 'wan'
 export type Severity = 'error' | 'warning'
 
 export interface TopoNode {
   id: string
   kind: NodeKind
+  role: Role
   name: string
   /** Address spaces, prefixes or the hub's range, as text. */
   spaces: string[]
-  /** For a VNet: whether it has a VPN or ExpressRoute gateway. */
+  /** A VPN or ExpressRoute gateway in it (always for a vWAN hub). */
   gateway: boolean
-  /** For a VNet: the NVAs (NICs with IP forwarding) and firewalls in it. */
+  /** The NVAs (NICs with IP forwarding) and firewalls in it. */
   forwarders: string[]
+  /** For a vWAN hub: its Virtual WAN's name. */
+  wan?: string
   vnet?: Vnet
+  /** The hub it is drawn with; a hub's is its own ID, a loose node's empty. */
+  group: string
+  /** How many of its links have problems, and the worst of them. */
+  problems: number
+  status?: Severity
+  /** Top-left corner and size. */
   x: number
   y: number
+  w: number
+  h: number
 }
 
 export interface Issue {
@@ -33,11 +55,15 @@ export interface TopoEdge {
   id: string
   a: string
   b: string
-  kind: 'peering' | 'vpn'
+  kind: EdgeKind
   /** The peering on a's side and on b's side; one may be missing. */
   ab?: Peering
   ba?: Peering
   issues: Issue[]
+  /** The SVG path the line follows. */
+  path: string
+  /** Outside the hub-and-spoke tree: worth hiding when there are many. */
+  cross: boolean
 }
 
 export interface Topology {
@@ -47,13 +73,26 @@ export interface Topology {
   height: number
 }
 
-const COL = 230
-const ROW = 150
-/** Half a node box (196 wide) plus room, so the outer boxes are not cut off. */
-const MARGIN = 120
+export const HUB = { w: 224, h: 76 }
+export const TILE = { w: 176, h: 50 }
+const GAP_X = 18
+const ROW_GAP = 40
+const HUB_TO_GRID = 60
+const SITE_GAP = 110
+const BLOCK_GAP = 140
+const BAND_GAP = 150
+/** Bands only wrap past this width, so a small estate stays on one row. */
+const MIN_BAND = 2400
+const MARGIN = 48
+/** Beyond this many hub-to-hub lines, they're drawn like cross lines. */
+const MAX_HUB_LINES = 60
 
 /** vWAN connects a spoke by peering it to the hub's managed VNet, named hv_<hub>_<guid>. */
 const hubOfManaged = (vnetId: string) => /\/virtualnetworks\/hv_(.+)_[0-9a-f-]{36}$/.exec(vnetId)?.[1]
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, undefined, { numeric: true })
+
+type Draft = Omit<TopoNode, 'role' | 'group' | 'problems' | 'status' | 'x' | 'y' | 'w' | 'h'>
+type DraftEdge = Omit<TopoEdge, 'path' | 'cross'>
 
 function peeringIssues(
   e: Estate,
@@ -62,6 +101,7 @@ function peeringIssues(
   ab: Peering | undefined,
   ba: Peering | undefined,
   forwarders: Map<string, string[]>,
+  gateways: Set<string>,
   imported: (id: string) => boolean,
 ): Issue[] {
   const issues: Issue[] = []
@@ -80,7 +120,7 @@ function peeringIssues(
     if (!p) continue
     if (p.useRemoteGateways && back && !back.allowGatewayTransit)
       issues.push({ severity: 'error', text: `${p.vnet} uses remote gateways, but ${back.vnet} doesn't allow gateway transit` })
-    if (p.useRemoteGateways && e.imported.has('hybrid') && imported(remote) && !e.gateways.some((g) => g.vnetId === remote))
+    if (p.useRemoteGateways && e.imported.has('hybrid') && imported(remote) && !gateways.has(remote))
       issues.push({ severity: 'error', text: `${p.vnet} uses remote gateways, but the other side has no gateway` })
     const fwd = forwarders.get(remote)
     if (!p.allowForwardedTraffic && fwd?.length)
@@ -90,19 +130,17 @@ function peeringIssues(
 }
 
 export function buildTopology(e: Estate): Topology {
-  const nodes = new Map<string, Omit<TopoNode, 'x' | 'y'>>()
+  const nodes = new Map<string, Draft>()
   const forwarders = new Map<string, string[]>()
+  const addForwarder = (vnetId: string, name: string) => {
+    const list = forwarders.get(vnetId) ?? []
+    if (!list.includes(name)) list.push(name)
+    forwarders.set(vnetId, list)
+  }
   const vnetOfSubnet = (id: string) => id.split('/subnets/')[0]!
-  for (const n of e.nics.filter((x) => x.ipForwarding && x.subnetId)) {
-    const list = forwarders.get(vnetOfSubnet(n.subnetId)) ?? []
-    if (!list.includes(n.nic)) list.push(n.nic)
-    forwarders.set(vnetOfSubnet(n.subnetId), list)
-  }
-  for (const f of e.firewalls.filter((x) => x.subnetId)) {
-    const list = forwarders.get(vnetOfSubnet(f.subnetId)) ?? []
-    if (!list.includes(f.name)) list.push(f.name)
-    forwarders.set(vnetOfSubnet(f.subnetId), list)
-  }
+  for (const n of e.nics) if (n.ipForwarding && n.subnetId) addForwarder(vnetOfSubnet(n.subnetId), n.nic)
+  for (const f of e.firewalls) if (f.subnetId) addForwarder(vnetOfSubnet(f.subnetId), f.name)
+  const gateways = new Set(e.gateways.map((g) => g.vnetId))
 
   for (const v of e.vnets)
     nodes.set(v.id, {
@@ -110,27 +148,31 @@ export function buildTopology(e: Estate): Topology {
       kind: 'vnet',
       name: v.name,
       spaces: v.spaces.map(formatCidr),
-      gateway: e.gateways.some((g) => g.vnetId === v.id),
+      gateway: gateways.has(v.id),
       forwarders: forwarders.get(v.id) ?? [],
       vnet: v,
     })
-  for (const h of e.hubs) nodes.set(h.id, { id: h.id, kind: 'vwan-hub', name: h.name, spaces: h.prefixes.map(formatCidr), gateway: true, forwarders: [] })
+  const hubByName = new Map<string, string>()
+  for (const h of e.hubs) {
+    hubByName.set(h.name.toLowerCase(), h.id)
+    const firewall = h.firewallId ? [h.firewallId.split('/').pop()!] : []
+    nodes.set(h.id, { id: h.id, kind: 'vwan-hub', name: h.name, spaces: h.prefixes.map(formatCidr), gateway: true, forwarders: firewall, wan: h.wan })
+  }
 
   // Where a peering points: an imported VNet, a vWAN hub (through its managed VNet), or a VNet outside the imports.
   const target = (vnetId: string, remoteSpaces: string[]) => {
     if (nodes.has(vnetId)) return vnetId
     const hub = hubOfManaged(vnetId)
-    const vwan = hub && e.hubs.find((h) => h.name.toLowerCase() === hub)
-    if (vwan) return vwan.id
-    if (!nodes.has(vnetId))
-      nodes.set(vnetId, {
-        id: vnetId,
-        kind: hub ? 'vwan-hub' : 'external',
-        name: hub ? `${hub} (vWAN hub)` : vnetId.split('/').pop()!,
-        spaces: remoteSpaces,
-        gateway: false,
-        forwarders: [],
-      })
+    const vwan = hub && hubByName.get(hub)
+    if (vwan) return vwan
+    nodes.set(vnetId, {
+      id: vnetId,
+      kind: hub ? 'vwan-hub' : 'external',
+      name: hub ? `${hub} (vWAN hub)` : vnetId.split('/').pop()!,
+      spaces: remoteSpaces,
+      gateway: !!hub,
+      forwarders: [],
+    })
     return vnetId
   }
 
@@ -147,94 +189,258 @@ export function buildTopology(e: Estate): Topology {
     pairs.set(key, pair)
   }
   const imported = (id: string) => nodes.get(id)?.kind === 'vnet'
-  const edges: TopoEdge[] = [...pairs.entries()].map(([id, p]) => ({
+  const edges: DraftEdge[] = [...pairs.entries()].map(([id, p]) => ({
     id,
     a: p.a,
     b: p.b,
-    kind: 'peering',
+    kind: nodes.get(p.a)!.kind === 'vwan-hub' || nodes.get(p.b)!.kind === 'vwan-hub' ? 'vwan' : 'peering',
     ab: p.ab,
     ba: p.ba,
-    issues: peeringIssues(e, p.a, p.b, p.ab, p.ba, forwarders, imported),
+    issues: peeringIssues(e, p.a, p.b, p.ab, p.ba, forwarders, gateways, imported),
   }))
 
-  // On-prem: local network gateways through their connections, VPN sites to the hubs of their WAN.
-  for (const c of e.connections) {
-    const gw = e.gateways.find((g) => g.id === c.gatewayId)
-    const site = e.sites.find((s) => s.id === c.localGatewayId)
-    if (!gw || !site || !nodes.has(gw.vnetId)) continue
-    if (!nodes.has(site.id))
-      nodes.set(site.id, { id: site.id, kind: 'site', name: site.name, spaces: site.prefixes.map(formatCidr), gateway: false, forwarders: [] })
-    edges.push({ id: `${gw.vnetId}|${site.id}`, a: gw.vnetId, b: site.id, kind: 'vpn', issues: [] })
+  // On-prem: local network gateways through their connections, VPN sites through the hub gateways' connections.
+  for (const s of e.sites)
+    nodes.set(s.id.toLowerCase(), { id: s.id.toLowerCase(), kind: 'site', name: s.name, spaces: s.prefixes.map(formatCidr), gateway: false, forwarders: [] })
+  const gatewayVnet = new Map(e.gateways.map((g) => [g.id.toLowerCase(), g.vnetId]))
+  const vpn = new Set<string>()
+  const addVpn = (net: string | undefined, site: string) => {
+    const key = `${net}|${site}`
+    if (!net || !nodes.has(net) || !nodes.has(site) || vpn.has(key)) return
+    vpn.add(key)
+    edges.push({ id: key, a: net, b: site, kind: 'vpn', issues: [] })
   }
-  for (const site of e.sites.filter((s) => s.kind === 'VPN site')) {
-    const hub = e.hubs[0] && e.hubs.length === 1 ? e.hubs[0] : undefined
-    if (!hub) continue
-    nodes.set(site.id, { id: site.id, kind: 'site', name: site.name, spaces: site.prefixes.map(formatCidr), gateway: false, forwarders: [] })
-    edges.push({ id: `${hub.id}|${site.id}`, a: hub.id, b: site.id, kind: 'vpn', issues: [] })
-  }
+  for (const c of e.connections) addVpn(gatewayVnet.get(c.gatewayId.toLowerCase()), c.localGatewayId.toLowerCase())
+  const hubIds = new Map(e.hubs.map((h) => [h.id.toLowerCase(), h.id]))
+  for (const l of e.vwanSiteLinks) addVpn(hubIds.get(l.hubId), l.siteId)
 
-  return layout([...nodes.values()], edges)
+  return layout(e, [...nodes.values()], edges)
 }
 
-/**
- * Hub and spoke: each group of connected networks gets a column block, its
- * best-connected network in the middle row, sites above it and the rest
- * below in a row. Networks with no peering go in a row of their own.
- */
-function layout(raw: Omit<TopoNode, 'x' | 'y'>[], edges: TopoEdge[]): Topology {
-  const peers = new Map<string, Set<string>>(raw.map((n) => [n.id, new Set()]))
-  for (const ed of edges) {
-    peers.get(ed.a)?.add(ed.b)
-    peers.get(ed.b)?.add(ed.a)
+function layout(e: Estate, drafts: Draft[], drafted: DraftEdge[]): Topology {
+  const peers = new Map<string, Set<string>>(drafts.map((n) => [n.id, new Set()]))
+  for (const ed of drafted) {
+    peers.get(ed.a)!.add(ed.b)
+    peers.get(ed.b)!.add(ed.a)
   }
-  const kind = new Map(raw.map((n) => [n.id, n.kind]))
-  const placed = new Map<string, { x: number; y: number }>()
-  const seen = new Set<string>()
-  let col = 0
+  const draft = new Map(drafts.map((n) => [n.id, n]))
+  const degree = (id: string) => peers.get(id)!.size
+  const isHub = (n: Draft) =>
+    n.kind === 'vwan-hub' || (n.kind !== 'site' && (degree(n.id) >= 3 || (degree(n.id) >= 2 && (n.gateway || n.forwarders.length > 0))))
 
-  // Bigger groups first, in a stable order.
-  const groups: string[][] = []
-  for (const n of raw) {
-    if (seen.has(n.id) || !peers.get(n.id)!.size) continue
-    const group: string[] = []
-    const queue = [n.id]
-    seen.add(n.id)
-    while (queue.length) {
-      const id = queue.shift()!
-      group.push(id)
-      for (const p of peers.get(id)!) {
-        if (seen.has(p)) continue
-        seen.add(p)
-        queue.push(p)
-      }
+  // Connected groups, largest first; a group with no hub-like network gets its best-connected one.
+  const component = new Map<string, number>()
+  const components: string[][] = []
+  for (const n of drafts) {
+    if (component.has(n.id) || !degree(n.id)) continue
+    const members = [n.id]
+    component.set(n.id, components.length)
+    for (let i = 0; i < members.length; i++)
+      for (const p of peers.get(members[i]!)!)
+        if (!component.has(p)) {
+          component.set(p, components.length)
+          members.push(p)
+        }
+    components.push(members)
+  }
+  const order = components.map((_, i) => i).sort((a, b) => components[b]!.length - components[a]!.length)
+  const rank = new Map(order.map((c, i) => [c, i]))
+  const hubs = new Set<string>()
+  for (const members of components) {
+    const found = members.filter((id) => isHub(draft.get(id)!))
+    if (found.length) found.forEach((id) => hubs.add(id))
+    else {
+      const candidates = members.filter((id) => draft.get(id)!.kind !== 'site')
+      hubs.add((candidates.length ? candidates : members).reduce((best, id) => (degree(id) > degree(best) ? id : best)))
     }
-    groups.push(group)
   }
-  groups.sort((a, b) => b.length - a.length)
 
-  for (const group of groups) {
-    const centre = [...group]
-      .filter((id) => kind.get(id) !== 'site')
-      .sort((a, b) => peers.get(b)!.size - peers.get(a)!.size || Number(kind.get(b) === 'vwan-hub') - Number(kind.get(a) === 'vwan-hub'))[0]!
-    const sites = group.filter((id) => kind.get(id) === 'site')
-    const others = group.filter((id) => id !== centre && kind.get(id) !== 'site')
-    // Spokes of spokes go after their parent, so the row reads left to right by branch.
-    const ordered = [...others.filter((id) => peers.get(centre)!.has(id)), ...others.filter((id) => !peers.get(centre)!.has(id))]
-    const width = Math.max(ordered.length, sites.length, 1)
-    const mid = col + (width - 1) / 2
-    placed.set(centre, { x: mid, y: 1 })
-    sites.forEach((id, i) => placed.set(id, { x: mid - (sites.length - 1) / 2 + i, y: 0 }))
-    ordered.forEach((id, i) => placed.set(id, { x: mid - (ordered.length - 1) / 2 + i, y: 2 }))
-    col += width + 0.5
+  // Hubs in order: by group, VNet hubs before the hubs of each Virtual WAN, then by name.
+  const hubList = [...hubs]
+    .map((id) => draft.get(id)!)
+    .sort((a, b) => rank.get(component.get(a.id)!)! - rank.get(component.get(b.id)!)! || (a.wan ?? '').localeCompare(b.wan ?? '') || byName(a, b))
+
+  // Every other linked node joins the nearest hub; ties go to the hub listed first.
+  const group = new Map<string, string>(hubList.map((h) => [h.id, h.id]))
+  let frontier = hubList.map((h) => h.id)
+  while (frontier.length) {
+    const next: string[] = []
+    for (const id of frontier)
+      for (const p of peers.get(id)!)
+        if (!group.has(p)) {
+          group.set(p, group.get(id)!)
+          next.push(p)
+        }
+    frontier = next
   }
-  const loose = raw.filter((n) => !placed.has(n.id))
-  loose.forEach((n, i) => placed.set(n.id, { x: i, y: 3.3 }))
-  const hasLoose = loose.length > 0
 
-  const maxX = Math.max(1, col - 1.5, loose.length - 1)
-  const nodes = raw.map((n) => {
-    const p = placed.get(n.id)!
-    return { ...n, x: MARGIN + p.x * COL, y: MARGIN + p.y * ROW }
+  // Standard Virtual WANs link their hubs to each other: one line between each neighbouring pair.
+  const wanType = new Map(e.hubs.map((h) => [h.id, h.wanType.toLowerCase()]))
+  const wanEdges: DraftEdge[] = []
+  for (let i = 1; i < hubList.length; i++) {
+    const [a, b] = [hubList[i - 1]!, hubList[i]!]
+    if (a.wan && a.wan === b.wan && wanType.get(a.id) === 'standard' && wanType.get(b.id) === 'standard')
+      wanEdges.push({ id: `wan|${a.id}|${b.id}`, a: a.id, b: b.id, kind: 'wan', issues: [] })
+  }
+
+  // Members per hub, in one pass rather than one scan per hub.
+  const members = new Map<string, Draft[]>(hubList.map((h) => [h.id, []]))
+  for (const n of drafts) {
+    const g = group.get(n.id)
+    if (g && g !== n.id) members.get(g)!.push(n)
+  }
+
+  const span = (n: number) => (n ? n * TILE.w + (n - 1) * GAP_X : 0)
+  const stack = (rows: number) => (rows ? rows * TILE.h + (rows - 1) * ROW_GAP : 0)
+  const rowsOf = (n: number, c: number) => (n ? Math.ceil(n / c) : 0)
+  const blocks = hubList.map((hub) => {
+    const mine = members.get(hub.id)!
+    const sites = mine.filter((n) => n.kind === 'site').sort(byName)
+    const spokes = mine.filter((n) => n.kind !== 'site').sort(byName)
+    const cols = spokes.length <= 8 ? Math.max(1, spokes.length) : Math.min(14, Math.max(8, Math.ceil(Math.sqrt(spokes.length * 1.6))))
+    const siteCols = Math.max(1, Math.min(sites.length, Math.max(cols, 4)))
+    const width = Math.max(HUB.w, span(Math.min(cols, spokes.length)), span(Math.min(siteCols, sites.length))) + 2 * 24
+    const siteRows = rowsOf(sites.length, siteCols)
+    const spokeRows = rowsOf(spokes.length, cols)
+    const height = stack(siteRows) + SITE_GAP + HUB.h + (spokeRows ? HUB_TO_GRID + stack(spokeRows) : 0)
+    return { hub, sites, spokes, cols, siteCols, width, height, siteRows }
   })
-  return { nodes, edges, width: MARGIN * 2 + maxX * COL, height: MARGIN * 2 + (hasLoose ? 3.3 : 2) * ROW }
+
+  // Blocks go in bands, wrapping once a band is about as wide as the whole drawing should be
+  // for a screen-like shape; each band has its own hub row, below its tallest stack of sites.
+  const area = blocks.reduce((sum, b) => sum + (b.width + BLOCK_GAP) * b.height, 0)
+  const target = Math.max(MIN_BAND, ...blocks.map((b) => b.width), Math.sqrt(area * 1.6))
+  const bands: (typeof blocks)[] = []
+  let bandWidth = Infinity
+  for (const b of blocks) {
+    if (bandWidth + b.width > target) {
+      bands.push([])
+      bandWidth = 0
+    }
+    bands.at(-1)!.push(b)
+    bandWidth += b.width + BLOCK_GAP
+  }
+
+  const placed = new Map<string, { x: number; y: number; w: number; h: number; role: Role }>()
+  const anchor = new Map<string, string>()
+  const hubRow = new Map<string, { y: number; band: number }>()
+  let bottom = MARGIN
+  let right = MARGIN
+  for (const [bandNo, band] of bands.entries()) {
+    const maxSiteRows = Math.max(0, ...band.map((b) => b.siteRows))
+    const hubY = (bandNo ? bottom + BAND_GAP : MARGIN) + stack(maxSiteRows) + (maxSiteRows ? SITE_GAP : 70)
+    let x0 = MARGIN
+    bottom = hubY + HUB.h
+    for (const b of band) {
+      layBlock(b, x0, hubY)
+      hubRow.set(b.hub.id, { y: hubY, band: bandNo })
+      x0 += b.width + BLOCK_GAP
+    }
+    right = Math.max(right, x0 - BLOCK_GAP)
+  }
+
+  function layBlock(b: (typeof blocks)[number], x0: number, hubY: number) {
+    const cx = x0 + b.width / 2
+    placed.set(b.hub.id, { x: cx - HUB.w / 2, y: hubY, ...HUB, role: 'hub' })
+    const hubBottom = hubY + HUB.h
+
+    // Spokes: a grid below the hub, a bus above each row, a trunk down the left.
+    const left = cx - span(Math.min(b.cols, b.spokes.length)) / 2
+    const trunk = left - 14
+    const top0 = hubBottom + HUB_TO_GRID
+    const bus0 = top0 - ROW_GAP / 2
+    b.spokes.forEach((n, i) => {
+      const r = Math.floor(i / b.cols)
+      const x = left + (i % b.cols) * (TILE.w + GAP_X)
+      const y = top0 + r * (TILE.h + ROW_GAP)
+      const tx = x + TILE.w / 2
+      placed.set(n.id, { x, y, ...TILE, role: 'spoke' })
+      anchor.set(n.id, r === 0 ? `M${cx},${hubBottom}V${bus0}H${tx}V${y}` : `M${cx},${hubBottom}V${bus0}H${trunk}V${y - ROW_GAP / 2}H${tx}V${y}`)
+      bottom = Math.max(bottom, y + TILE.h)
+    })
+
+    // Sites: rows above the hub, the lowest nearest; a bus under each row, a trunk down the right.
+    const sitesW = span(Math.min(b.siteCols, b.sites.length))
+    const sLeft = cx - sitesW / 2
+    const sTrunk = sLeft + sitesW + 14
+    const lowest = hubY - SITE_GAP
+    const sBus0 = lowest + 30
+    b.sites.forEach((n, i) => {
+      const r = Math.floor(i / b.siteCols)
+      const x = sLeft + (i % b.siteCols) * (TILE.w + GAP_X)
+      const y = lowest - TILE.h - r * (TILE.h + ROW_GAP)
+      const sx = x + TILE.w / 2
+      const sb = y + TILE.h
+      placed.set(n.id, { x, y, ...TILE, role: 'site' })
+      anchor.set(n.id, r === 0 ? `M${cx},${hubY}V${sBus0}H${sx}V${sb}` : `M${cx},${hubY}V${sBus0}H${sTrunk}V${sb + ROW_GAP / 2}H${sx}V${sb}`)
+    })
+  }
+
+  // Networks with no links: a grid of their own at the bottom.
+  const loose = drafts.filter((n) => !group.has(n.id)).sort(byName)
+  const looseCols = Math.min(16, Math.max(1, Math.ceil(Math.sqrt(loose.length * 2.5))))
+  const looseTop = bottom + 110
+  loose.forEach((n, i) => {
+    placed.set(n.id, {
+      x: MARGIN + (i % looseCols) * (TILE.w + GAP_X),
+      y: looseTop + Math.floor(i / looseCols) * (TILE.h + ROW_GAP / 2),
+      ...TILE,
+      role: 'loose',
+    })
+  })
+  if (loose.length) {
+    const rows = Math.ceil(loose.length / looseCols)
+    bottom = looseTop + rows * TILE.h + (rows - 1) * (ROW_GAP / 2)
+  }
+
+  // Paths: tree links follow the bus, hub-to-hub links the channel above the hubs, the rest a straight line.
+  const centre = (id: string) => {
+    const p = placed.get(id)!
+    return [p.x + p.w / 2, p.y + p.h / 2] as const
+  }
+  const all = [...drafted, ...wanEdges]
+  const hubLinks = all.filter((ed) => hubs.has(ed.a) && hubs.has(ed.b))
+  const lane = new Map(hubLinks.map((ed, i) => [ed.id, i]))
+  const crowded = hubLinks.length > MAX_HUB_LINES
+  const treePath = (hub: string, other: string) => (hubs.has(hub) && !hubs.has(other) && group.get(other) === hub ? anchor.get(other) : undefined)
+  const edges: TopoEdge[] = all.map((ed) => {
+    const via = treePath(ed.a, ed.b) ?? treePath(ed.b, ed.a)
+    if (via) return { ...ed, path: via, cross: false }
+    const [ra, rb] = [hubRow.get(ed.a), hubRow.get(ed.b)]
+    if (lane.has(ed.id) && !crowded && ra && rb) {
+      const l = lane.get(ed.id)! % 6
+      const [ax] = centre(ed.a)
+      const [bx] = centre(ed.b)
+      const ya = ra.y - 16 - l * 8
+      // In one band: through the channel above the hubs. Across bands: up into the
+      // own band's channel, over to the gutter on the left, and into the other band's.
+      if (ra.band === rb.band) return { ...ed, path: `M${ax},${ra.y}V${ya}H${bx}V${rb.y}`, cross: false }
+      const yb = rb.y - 16 - l * 8
+      const gutter = 12 + l * 5
+      return { ...ed, path: `M${ax},${ra.y}V${ya}H${gutter}V${yb}H${bx}V${rb.y}`, cross: false }
+    }
+    const [ax, ay] = centre(ed.a)
+    const [bx, by] = centre(ed.b)
+    return { ...ed, path: `M${ax},${ay}L${bx},${by}`, cross: true }
+  })
+
+  const problemCount = new Map<string, { n: number; worst?: Severity }>()
+  for (const ed of edges) {
+    if (!ed.issues.length) continue
+    const worst: Severity = ed.issues.some((i) => i.severity === 'error') ? 'error' : 'warning'
+    for (const end of [ed.a, ed.b]) {
+      const c = problemCount.get(end) ?? { n: 0 }
+      c.n++
+      if (worst === 'error' || !c.worst) c.worst = worst
+      problemCount.set(end, c)
+    }
+  }
+
+  const nodes: TopoNode[] = drafts.map((n) => {
+    const p = placed.get(n.id)!
+    const c = problemCount.get(n.id)
+    return { ...n, role: p.role, group: group.get(n.id) ?? '', problems: c?.n ?? 0, status: c?.worst, x: p.x, y: p.y, w: p.w, h: p.h }
+  })
+  const width = Math.max(right, MARGIN + (loose.length ? span(Math.min(looseCols, loose.length)) : 0)) + MARGIN
+  return { nodes, edges, width, height: bottom + MARGIN }
 }

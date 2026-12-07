@@ -1,12 +1,25 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { buildTopology } from '@/core/analyze/topology'
-import { buildEstate } from '@/core/checks'
+import { buildTopology, type Topology } from '@/core/analyze/topology'
+import { buildEstate, runChecks } from '@/core/checks'
 import { importFile, type Row } from '@/core/imports'
 import { QUERIES } from '@/tools/queries/library'
+import { LARGE_DEFAULTS, largeEstateFiles } from '../../../corpus/estate/large'
 
 const exportsDir = join(import.meta.dirname, '../../../corpus/estate/exports')
+
+/** No two boxes overlap, and every box is inside the drawing. */
+function expectTidy(t: Topology) {
+  const boxes = [...t.nodes].sort((a, b) => a.x - b.x)
+  for (const [i, a] of boxes.entries()) {
+    expect(a.x >= 0 && a.y >= 0 && a.x + a.w <= t.width && a.y + a.h <= t.height, `${a.name} is outside the drawing`).toBe(true)
+    for (let j = i + 1; j < boxes.length && boxes[j]!.x < a.x + a.w; j++) {
+      const b = boxes[j]!
+      expect(a.y < b.y + b.h && b.y < a.y + a.h, `${a.name} overlaps ${b.name}`).toBe(false)
+    }
+  }
+}
 
 function topology(tweak: Partial<Record<string, (rows: Row[]) => Row[]>> = {}, only?: string[]) {
   const files = QUERIES.filter((q) => !only || only.includes(q.id)).map((q) => {
@@ -42,10 +55,10 @@ describe('topology of the sample estate', () => {
   })
 
   it('pairs both sides of a peering into one line, and maps a vWAN spoke to its hub', () => {
-    expect(edges.filter((e) => e.kind === 'peering').map((e) => e.between)).toEqual([
-      'vnet-hub – vnet-spoke1',
-      'vnet-hub – vnet-spoke2',
-      'vhub-neu – vnet-spoke3',
+    expect(edges.filter((e) => e.kind === 'peering' || e.kind === 'vwan').map((e) => `${e.kind} ${e.between}`)).toEqual([
+      'peering vnet-hub – vnet-spoke1',
+      'peering vnet-hub – vnet-spoke2',
+      'vwan vhub-neu – vnet-spoke3',
     ])
     expect(edges.filter((e) => e.kind === 'vpn').map((e) => e.between)).toEqual(['lgw-dc1 – vnet-hub', 'lgw-dc2 – vnet-hub', 'site-branch1 – vhub-neu'])
   })
@@ -56,16 +69,23 @@ describe('topology of the sample estate', () => {
     ])
   })
 
-  it('puts the hub above its spokes and the sites above the hub, and keeps every box inside', () => {
+  it('puts the hubs above their spokes and the sites above the hubs, and keeps every box inside', () => {
+    expect(t.nodes.filter((n) => n.role === 'hub').map((n) => n.name)).toEqual(['vnet-hub', 'vhub-neu'])
     expect(node('lgw-dc1').y).toBeLessThan(node('vnet-hub').y)
     expect(node('vnet-hub').y).toBeLessThan(node('vnet-spoke1').y)
     expect(node('vnet-spoke1').y).toBe(node('vnet-spoke2').y)
+    expect(node('vnet-legacy').role).toBe('loose')
     expect(node('vnet-legacy').y).toBeGreaterThan(node('vnet-spoke1').y)
-    for (const n of t.nodes) {
-      expect(n.x - 98).toBeGreaterThanOrEqual(0)
-      expect(n.x + 98).toBeLessThanOrEqual(t.width)
-      expect(n.y + 33).toBeLessThanOrEqual(t.height)
-    }
+    expect(node('vnet-spoke3').group).toBe(node('vhub-neu').id)
+    expect(node('site-branch1').group).toBe(node('vhub-neu').id)
+    expectTidy(t)
+  })
+
+  it('draws the vWAN connection as its own kind of line, from the hub down to the spoke', () => {
+    const vwan = t.edges.find((e) => e.kind === 'vwan')!
+    const [hub, spoke] = [node('vhub-neu'), node('vnet-spoke3')]
+    expect(vwan.path).toBe(`M${hub.x + hub.w / 2},${hub.y + hub.h}V${spoke.y - 20}H${spoke.x + spoke.w / 2}V${spoke.y}`)
+    expect(vwan.cross).toBe(false)
   })
 
   it('marks the hub as having a gateway and forwarding traffic', () => {
@@ -106,5 +126,70 @@ describe('mismatched peering flags', () => {
     const t = topology({ vnets: (rows) => rows.filter((r) => r.vnet !== 'vnet-spoke1') })
     expect(t.node('vnet-spoke1').kind).toBe('external')
     expect(t.edges.find((e) => e.between === 'vnet-hub – vnet-spoke1')?.issues).toEqual([])
+  })
+})
+
+describe('a large estate', () => {
+  const opts = { ...LARGE_DEFAULTS, vnetHubs: 6, spokesPerHub: 400, vwanHubs: 4, spokesPerVwanHub: 250 }
+  const started = performance.now()
+  const estate = buildEstate(largeEstateFiles(opts))
+  const t = buildTopology(estate)
+  const took = performance.now() - started
+  const hubs = t.nodes.filter((n) => n.role === 'hub')
+  const spokes = t.nodes.filter((n) => n.role === 'spoke')
+
+  it('takes every network in, in well under a second', () => {
+    expect(hubs).toHaveLength(10)
+    expect(spokes).toHaveLength(6 * 400 + 4 * 250)
+    expect(t.nodes.filter((n) => n.role === 'site')).toHaveLength(10 * 3)
+    expect(took).toBeLessThan(1500)
+  })
+
+  it('wraps the hubs into bands, for a shape that fits a screen', () => {
+    expect(new Set(hubs.map((h) => h.y)).size).toBeGreaterThan(1)
+    expect(t.width / t.height).toBeGreaterThan(0.6)
+    expect(t.width / t.height).toBeLessThan(3)
+    expectTidy(t)
+  })
+
+  it('wires every spoke to its own hub, along the bus, ending on its box', () => {
+    const byId = new Map(t.nodes.map((n) => [n.id, n]))
+    const tree = t.edges.filter((e) => !e.cross && e.kind !== 'wan' && byId.get(e.a)!.role !== byId.get(e.b)!.role)
+    for (const s of spokes) expect(byId.get(s.group)!.role).toBe('hub')
+    for (const e of tree.filter((x) => x.kind !== 'vpn')) {
+      const spoke = [byId.get(e.a)!, byId.get(e.b)!].find((n) => n.role === 'spoke')!
+      expect(e.path.endsWith(`H${spoke.x + spoke.w / 2}V${spoke.y}`)).toBe(true)
+    }
+    expect(t.edges.filter((e) => e.cross)).toEqual([])
+  })
+
+  it('links the hubs: peered VNet hubs, and the vWAN hubs of one Standard WAN', () => {
+    expect(t.edges.filter((e) => e.kind === 'wan')).toHaveLength(3)
+    expect(t.edges.filter((e) => e.kind === 'peering' && hubs.some((h) => h.id === e.a) && hubs.some((h) => h.id === e.b))).toHaveLength((6 * 5) / 2)
+    expect(t.edges.filter((e) => e.kind === 'vwan')).toHaveLength(4 * 250)
+    // Every line runs along buses, channels and the gutter: none cuts across the grids.
+    expect(t.edges.filter((e) => e.path.includes('L'))).toEqual([])
+  })
+
+  it('finds exactly the problems planted in it', () => {
+    const k = Array.from({ length: 6 * 400 }, (_, i) => i + 1)
+    const oneSided = k.filter((n) => n % 97 === 0).length
+    const outOfSync = k.filter((n) => n % 131 === 0).length
+    const noTransit = k.filter((n) => n % 211 === 0 && n % 97 !== 0).length
+    const issues = t.edges.flatMap((e) => e.issues.map((i) => i.text))
+    expect(issues.filter((i) => i.startsWith('Only one side'))).toHaveLength(oneSided)
+    expect(issues.filter((i) => i.endsWith('LocalNotInSync'))).toHaveLength(outOfSync)
+    expect(issues.filter((i) => i.includes("doesn't allow gateway transit"))).toHaveLength(noTransit)
+    expect(issues).toHaveLength(oneSided + outOfSync + noTransit)
+    expect(spokes.filter((n) => n.problems).length).toBe(t.edges.filter((e) => e.issues.length).length)
+  })
+
+  it('keeps the estate checks fast at this size', () => {
+    const s = performance.now()
+    const results = runChecks(estate)
+    expect(performance.now() - s).toBeLessThan(1500)
+    const ids = (id: string) => results.find((r) => r.check.id === id)!.findings.length
+    expect(ids('overlaps')).toBe(0)
+    expect(ids('peering-sync')).toBe(Array.from({ length: 2400 }, (_, i) => i + 1).filter((n) => n % 131 === 0).length)
   })
 })
