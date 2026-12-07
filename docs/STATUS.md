@@ -11,6 +11,7 @@ Where v3 (Scope C in `docs/PLAN.md`) stands. Delete this file when v3 is release
 | #43  | Estate checks: addressing and peering; the plan turned from packet walk to Azure-only checks                 | Merged |
 | #44  | Routing checks; load balancer query; NVA pair behind an internal load balancer in the estate                 | Merged |
 | #45  | NSG checks                                                                                                   | Open   |
+| #46  | Private endpoint and DNS checks                                                                              | Open   |
 | next | NSG checks                                                                                                   | Open   |
 
 - **Queries** (`queries/*.kql`): VNets and subnets, peerings, NSGs, route tables, NICs, private endpoints, private DNS zones and links, private DNS A records (`dnsresources`), gateways and connections, Azure Firewalls, firewall rule collections (`networkresources`). Virtual WAN: hubs with their WAN (`vwan-hubs`), hub VPN, ExpressRoute and point-to-site gateways with their connections nested (`vwan-gateways`), VPN sites per link (`vwan-sites`); `firewalls` also covers secured-hub firewalls (`hubId`, IP from `hubIPAddresses`).
