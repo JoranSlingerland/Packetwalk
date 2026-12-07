@@ -1,5 +1,5 @@
 // Title: Virtual WAN VPN sites
-// Feeds: On-prem ranges for the overlap check and the packet walk
+// Feeds: Estate checks (addressing)
 // One row per site link: the site's address space and device, and each link's public IP or FQDN and BGP peer.
 resources
 | where type =~ 'microsoft.network/vpnsites'

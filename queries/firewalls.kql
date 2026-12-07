@@ -1,5 +1,5 @@
 // Title: Azure Firewalls
-// Feeds: Firewall rule matching, packet walk
+// Feeds: Estate checks (routing next hops)
 // One row per firewall IP configuration: its private IP, subnet, tier and policy.
 // A firewall in a Virtual WAN hub (a secured hub) has no IP configurations: its private IP comes from the hub, and hubId says which.
 resources

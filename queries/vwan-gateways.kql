@@ -1,5 +1,5 @@
 // Title: Virtual WAN gateways and connections
-// Feeds: On-prem ranges for the overlap check and the packet walk
+// Feeds: Estate checks (addressing), topology
 // One row per hub gateway; kind says which: vpngateways, expressroutegateways or p2svpngateways.
 // The connections stay nested: site-to-site VPN connections with their links, ExpressRoute connections, and point-to-site configurations with their client address pools.
 resources

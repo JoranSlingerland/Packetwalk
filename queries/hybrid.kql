@@ -1,5 +1,5 @@
 // Title: VPN and ExpressRoute gateways, local network gateways, connections
-// Feeds: On-prem ranges for the overlap check and the packet walk
+// Feeds: Estate checks (addressing, peering)
 // One row per resource; kind says which: virtualnetworkgateways, localnetworkgateways or connections. Columns that don't apply are empty.
 resources
 | where type in~ ('microsoft.network/virtualnetworkgateways', 'microsoft.network/localnetworkgateways', 'microsoft.network/connections')

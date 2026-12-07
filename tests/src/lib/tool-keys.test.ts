@@ -17,7 +17,7 @@ describe('adjacentTool', () => {
 
   it('starts at the first or last tool from the home page or a planned tool', () => {
     expect(adjacentTool(undefined, 1)?.slug).toBe(built[0])
-    expect(adjacentTool('packet-walk', -1)?.slug).toBe(built.at(-1))
+    expect(adjacentTool('nsg', -1)?.slug).toBe(built.at(-1))
   })
 
   it('skips planned tools', () => {

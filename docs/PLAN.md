@@ -1,6 +1,6 @@
 # Packetwalk build plan
 
-2026-12-03 · Joran · status updated 2026-12-06
+2026-12-03 · Joran · status updated 2026-12-07
 
 > Copied from the [Claude Docs version](https://claude.ai/artifact/9vhKwcJwWJcYGUrC7T8SUK) on 2026-12-04.
 
@@ -84,16 +84,16 @@ PRs, with 1 to 3 done: (1) core in `src/core/plan`: parser, layout, edits, expor
 
 The app ships a library of Azure Resource Graph queries with Copy buttons. I run them in Resource Graph Explorer (or `az graph query -o json`), download the result and drop it in. The importer recognizes each dataset by its columns.
 
-| Query                                             | Feeds                                                 |
-| ------------------------------------------------- | ----------------------------------------------------- |
-| VNets, subnets, address spaces                    | Overlap check, Network planner, topology              |
-| Peerings with their flags                         | Topology, peering checks                              |
-| NSGs with rules and attachments                   | NSG evaluator                                         |
-| Route tables with routes and BGP propagation      | UDR linter, route lookup                              |
-| NICs with private IPs, subnet and NSG             | "Which resource is this IP?", packet walk start point |
-| Private endpoints and private DNS zones           | Private endpoint helper                               |
-| VPN gateways, local network gateways, connections | On-prem ranges for overlaps and the packet walk       |
-| Azure Firewall policies and rule collections      | Firewall rule matching                                |
+| Query                                             | Feeds                                       |
+| ------------------------------------------------- | ------------------------------------------- |
+| VNets, subnets, address spaces                    | Overlap check, Network planner, topology    |
+| Peerings with their flags                         | Topology, peering checks                    |
+| NSGs with rules and attachments                   | NSG evaluator                               |
+| Route tables with routes and BGP propagation      | UDR linter, route lookup                    |
+| NICs with private IPs, subnet and NSG             | "Which resource is this IP?", estate checks |
+| Private endpoints and private DNS zones           | Private endpoint helper                     |
+| VPN gateways, local network gateways, connections | On-prem ranges for overlaps, peering checks |
+| Azure Firewall policies and rule collections      | Firewall rule matching                      |
 
 Effective routes are not in Resource Graph. They keep coming from the portal CSV download, which route lookup already reads.
 
@@ -115,13 +115,16 @@ resources
     nextHopIp = tostring(route.properties.nextHopIpAddress)
 ```
 
-Analyzers built on these imports:
+Analyzers built on these imports. _(Changed 2026-12-07.)_ No packet walk: in a hub and spoke the traffic decision is made in the firewall, almost always an NVA, whose config is not in Azure, so a hop-by-hop verdict from Azure config alone would stop at the NVA. Packetwalk stays with what the Azure config can tell, as a linter.
 
+- **Estate checks.** One page of findings, each naming the resources and the reason, grouped by area. Each check says which imports it needs and is skipped, not passed, without them.
+  - _Addressing:_ overlaps between VNets, local network gateways, vWAN hubs and VPN sites; subnets nearly full (NICs against usable addresses); VNet DNS servers that nothing holds.
+  - _Peering:_ not connected or one-sided; not in sync after an address space change; using remote gateways the other side doesn't offer, or that don't exist; forwarded traffic refused from a VNet that forwards (an NVA or firewall).
+  - _Routing:_ a virtual appliance next hop that is no NIC with IP forwarding, firewall or load balancer frontend; routes through the firewall one way only (asymmetry); spoke subnets without the route table their siblings have; no default route; BGP propagation off on a gateway subnet; route tables attached to nothing.
+  - _NSGs:_ subnets without an NSG (special subnets excepted); rules that can never match; allow from Internet on any port; NSGs attached to nothing.
+  - _Private endpoints and DNS:_ A records pointing at no NIC; endpoints without a record; connections still Pending; zones linked to no VNet.
 - **NSG evaluator.** Source, destination, port and protocol in; matching rule out, with service tags resolved.
-- **UDR linter.** Flags asymmetric routing through an NVA, missing 0.0.0.0/0, propagation settings that break gateway routes.
-- **Estate-wide overlap check** across imported VNets and on-prem ranges.
 - **Topology view** of VNets and peerings, with mismatched peering flags highlighted.
-- **Packet walk** (last): chains the above into one hop-by-hop path for a source NIC and destination IP.
 
 ## Stack
 
@@ -135,7 +138,7 @@ React and TypeScript on Vite, with shadcn/ui for components. Not overkill: with 
 | State    | Zustand, plus URL params for shareable inputs | Tiny, no boilerplate                                     |
 | Storage  | IndexedDB, a small wrapper (from v3)          | Imported data stays in the browser                       |
 | CSV      | Papa Parse                                    | Reliable with portal exports                             |
-| Diagrams | React Flow (later)                            | Topology and packet walk                                 |
+| Diagrams | React Flow (later)                            | Topology                                                 |
 | Tests    | Vitest                                        | Shares Vite's config; runs the test corpus               |
 
 Not used: monorepo, Next.js, server-side rendering, database server. The only backend is the optional lookup server: Node with Hono for routing and Zod for checking input and settings, bundled to one file.
@@ -191,14 +194,14 @@ Coolify: a Docker Compose resource runs `docker-compose.yml` from `main`: the we
 
 ## Milestones
 
-Four releases: basics first, packet walk last.
+Four releases: basics first, estate checks last.
 
-| Release           | Contents                                                                         | Done when             |
-| ----------------- | -------------------------------------------------------------------------------- | --------------------- |
-| v1 Basics         | Subnet calc, VLSM; summarize, overlaps; converters, IP info; route lookup ported | Auto-deploy works ✓   |
-| v2 Azure planning | VNet planner; hub-spoke designer; workload sizing; private endpoint DNS          | A real VNet planned ✓ |
-| v3 Imports        | KQL query library; drop-in importer; estate overlap check; service tag lookup    | Exports load cleanly  |
-| v4 Analysis       | NSG evaluator; UDR linter; topology view; packet walk                            | Explains a real case  |
+| Release           | Contents                                                                                     | Done when             |
+| ----------------- | -------------------------------------------------------------------------------------------- | --------------------- |
+| v1 Basics         | Subnet calc, VLSM; summarize, overlaps; converters, IP info; route lookup ported             | Auto-deploy works ✓   |
+| v2 Azure planning | VNet planner; hub-spoke designer; workload sizing; private endpoint DNS                      | A real VNet planned ✓ |
+| v3 Imports        | KQL query library; drop-in importer; estate checks (addressing, peering); service tag lookup | Exports load cleanly  |
+| v4 Analysis       | Estate checks (routing, NSGs, DNS); NSG evaluator; topology view                             | Explains a real case  |
 
 Each release deploys to Coolify on its own and is useful by itself. The milestone names are not version numbers: the tags count up as features land.
 
@@ -224,7 +227,7 @@ Sanitizing: keep the structure and columns, replace IPs and names with fake ones
 ## Out of scope, maybe later
 
 - **Never:** live tenant access of any kind, credentials, scheduled snapshots, a backend beyond the optional lookup server.
-- **Later:** Palo Alto (offline policy and NAT match from a config export, then into the packet walk).
+- **Out of scope:** firewall and NVA logic (Palo Alto policy or NAT matching) and the packet walk that needed it. _(Decided 2026-12-07.)_
 - **Later:** Log Analytics query library for flow data I already collect (VNet flow logs, Azure Firewall logs), replayed against rules.
 - **Maybe:** a small CLI on the same core; shareable links with state in the URL.
 - **Maybe:** a public, browser-only mirror on GitHub Pages, next to the full version on Coolify. Everything that runs in the browser works there (and offline, with the PWA); the lookup server can't run on Pages, so online lookups are left out. What it needs:

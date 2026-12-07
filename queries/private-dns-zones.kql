@@ -1,5 +1,5 @@
 // Title: Private DNS zones and VNet links
-// Feeds: Private endpoint helper
+// Feeds: Estate checks (private endpoints and DNS)
 // One row per zone and linked VNet. A zone with no links gives one row with the link columns empty.
 resources
 | where type =~ 'microsoft.network/privatednszones'

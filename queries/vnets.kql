@@ -1,5 +1,5 @@
 // Title: VNets and subnets
-// Feeds: Estate overlap check, Network planner, topology
+// Feeds: Estate checks, Network planner, topology
 // One row per subnet. A VNet without subnets gives one row with the subnet columns empty.
 // Newer subnets can hold several prefixes: subnetPrefix is then empty and subnetPrefixes has them.
 resources

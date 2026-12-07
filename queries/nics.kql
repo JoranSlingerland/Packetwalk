@@ -1,5 +1,5 @@
 // Title: NICs and private IPs
-// Feeds: Which resource is this IP?, packet walk start point
+// Feeds: Estate checks, which resource is this IP?
 // One row per IP configuration, with the NIC's VM or private endpoint, NSG and IP forwarding.
 resources
 | where type =~ 'microsoft.network/networkinterfaces'

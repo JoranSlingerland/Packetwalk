@@ -156,6 +156,15 @@ export const tools: ToolDef[] = [
     component: lazy(() => import('./imports/Imports')),
   },
   {
+    slug: 'checks',
+    title: 'Estate checks',
+    group: 'Azure analysis',
+    release: 3,
+    description: 'Findings from the imported Azure config: address overlaps, peering problems and more.',
+    keywords: 'lint linter overlap peering findings audit estate udr',
+    component: lazy(() => import('./checks/EstateChecks')),
+  },
+  {
     slug: 'service-tags',
     title: 'Service tag lookup',
     group: 'Azure analysis',
@@ -163,8 +172,6 @@ export const tools: ToolDef[] = [
     description: 'Which tags contain an IP, which prefixes a tag holds.',
   },
   { slug: 'nsg', title: 'NSG evaluator', group: 'Azure analysis', release: 4, description: 'Which rule allows or denies a flow, and why.' },
-  { slug: 'udr-lint', title: 'UDR linter', group: 'Azure analysis', release: 4, description: 'Asymmetric routing, missing defaults, propagation problems.' },
-  { slug: 'packet-walk', title: 'Packet walk', group: 'Azure analysis', release: 4, description: 'Hop-by-hop path for a source NIC and destination IP.' },
 ]
 
 export const toolGroups: ToolGroup[] = ['Basics', 'Online lookups', 'Azure planning', 'Azure analysis']

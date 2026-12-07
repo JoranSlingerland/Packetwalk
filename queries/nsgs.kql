@@ -1,5 +1,5 @@
 // Title: NSGs with rules and attachments
-// Feeds: NSG evaluator
+// Feeds: Estate checks (NSGs), NSG evaluator
 // One row per NSG. Rules, default rules and the subnets and NICs it is attached to stay as nested lists.
 resources
 | where type =~ 'microsoft.network/networksecuritygroups'

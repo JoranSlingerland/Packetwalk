@@ -1,5 +1,5 @@
 // Title: Private DNS A records
-// Feeds: Private endpoint helper
+// Feeds: Estate checks (private endpoints and DNS)
 // One row per A record set in a private zone. These live in the dnsresources table, not resources.
 dnsresources
 | where type =~ 'microsoft.network/privatednszones/a'
