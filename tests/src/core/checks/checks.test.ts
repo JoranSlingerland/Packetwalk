@@ -64,10 +64,24 @@ describe('estate checks on the sample estate', () => {
     expect(messages(results, 'route-table-unused')).toEqual(['info: rt-unused is attached to no subnet.'])
   })
 
+  it('finds the NSG problems built into it', () => {
+    expect(messages(results, 'nsg-open-inbound')).toEqual(['error: nsg-spoke2-web: allow-ssh-temp (300) allows SSH (22) from *.'])
+    expect(messages(results, 'nsg-shadowed')).toEqual([
+      'warning: nsg-spoke1-app: deny-https-from-jump (105, Deny) never applies; allow-https-from-hub (100) allows all of it first.',
+    ])
+    expect(messages(results, 'nsg-missing')).toEqual([
+      'warning: snet-dns-inbound in vnet-hub has no NSG.',
+      'warning: snet-nva in vnet-hub has no NSG.',
+      'warning: snet-pe in vnet-spoke1 has no NSG.',
+      'warning: snet-aks in vnet-spoke2 has no NSG.',
+      'warning: snet-app in vnet-spoke3 has no NSG.',
+    ])
+    expect(messages(results, 'nsg-unused')).toEqual(['info: nsg-spoke2-old is attached to no subnet or NIC.'])
+  })
+
   it('finds nothing else', () => {
-    const others = results.filter(
-      (r) => !['overlaps', 'peering-sync', 'route-next-hop', 'route-symmetry', 'route-siblings', 'route-table-unused'].includes(r.check.id),
-    )
+    const found = ['overlaps', 'peering-sync', 'route-next-hop', 'route-symmetry', 'route-siblings', 'route-table-unused']
+    const others = results.filter((r) => ![...found, 'nsg-open-inbound', 'nsg-shadowed', 'nsg-missing', 'nsg-unused'].includes(r.check.id))
     expect(others.flatMap((r) => r.findings)).toEqual([])
   })
 })
@@ -229,6 +243,74 @@ describe('routing', () => {
     expect(messages(results, 'route-siblings')).toEqual([])
     // spoke2's own replies to on-prem still learn BGP routes that beat its 0.0.0.0/0.
     expect(messages(results, 'route-symmetry')).toHaveLength(1)
+  })
+})
+
+describe('NSGs', () => {
+  type Rule = { name: string; properties: Record<string, unknown> }
+  /** Adds custom rules to an NSG of the sample. */
+  const addRules =
+    (nsg: string, ...rules: Rule[]) =>
+    (rows: Row[]) =>
+      rows.map((r) => (r.nsg === nsg ? { ...r, rules: [...(r.rules as Rule[]), ...rules] } : r))
+  const rule = (name: string, priority: number, props: Record<string, unknown>): Rule => ({
+    name,
+    properties: { protocol: 'Tcp', sourcePortRange: '*', destinationAddressPrefix: '*', access: 'Allow', direction: 'Inbound', priority, ...props },
+  })
+
+  it('calls a rule with the same action as the one above it redundant', () => {
+    const results = runChecks(
+      estate(ALL, {
+        nsgs: addRules(
+          'nsg-hub-shared',
+          rule('allow-rdp-from-dc1-a', 150, { sourceAddressPrefix: '192.168.10.0/25', destinationAddressPrefix: '10.100.4.4', destinationPortRange: '3389' }),
+        ),
+      }),
+    )
+    expect(messages(results, 'nsg-shadowed')).toContainEqual(
+      'info: nsg-hub-shared: allow-rdp-from-dc1-a (150) adds nothing; allow-rdp-from-dc1 (100) already allows all of it.',
+    )
+  })
+
+  it('does not compare rules with application security groups, or rules only partly covered', () => {
+    const results = runChecks(
+      estate(ALL, {
+        nsgs: addRules(
+          'nsg-spoke1-app',
+          rule('deny-asg', 106, {
+            access: 'Deny',
+            sourceAddressPrefix: '10.100.4.4',
+            destinationPortRange: '443',
+            destinationApplicationSecurityGroups: [{ id: '/x/asg-web' }],
+          }),
+          rule('deny-https-and-more', 107, { access: 'Deny', sourceAddressPrefix: '10.100.4.4', destinationPortRange: '443-444' }),
+        ),
+      }),
+    )
+    expect(messages(results, 'nsg-shadowed')).toHaveLength(1)
+  })
+
+  it('flags every port open from the internet, unless a deny above covers it', () => {
+    const open = rule('allow-all-internet', 500, { sourceAddressPrefix: 'Internet', destinationPortRange: '*', protocol: '*' })
+    const results = runChecks(estate(ALL, { nsgs: addRules('nsg-spoke2-web', open) }))
+    expect(messages(results, 'nsg-open-inbound')).toContainEqual('error: nsg-spoke2-web: allow-all-internet (500) allows every port from Internet.')
+    const denied = runChecks(
+      estate(ALL, {
+        nsgs: addRules(
+          'nsg-spoke2-web',
+          rule('deny-internet', 400, { access: 'Deny', sourceAddressPrefix: '*', destinationPortRange: '*', protocol: '*' }),
+          open,
+        ),
+      }),
+    )
+    expect(messages(denied, 'nsg-open-inbound')).toEqual(['error: nsg-spoke2-web: allow-ssh-temp (300) allows SSH (22) from *.'])
+  })
+
+  it('accepts a subnet whose NICs all have an NSG', () => {
+    const pe =
+      '/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke1-network/providers/microsoft.network/virtualnetworks/vnet-spoke1/subnets/snet-pe'
+    const results = runChecks(estate(ALL, { nics: (rows) => rows.map((r) => (r.subnetId === pe ? { ...r, nsgId: '/x/nsg-pe' } : r)) }))
+    expect(messages(results, 'nsg-missing')).not.toContainEqual('warning: snet-pe in vnet-spoke1 has no NSG.')
   })
 })
 

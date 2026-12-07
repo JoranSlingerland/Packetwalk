@@ -52,6 +52,8 @@ export interface NicAddress {
   ip: string
   subnetId: string
   ipForwarding: boolean
+  /** The NSG on the NIC itself, if any. */
+  nsgId: string
 }
 
 /** An on-prem range holder: a local network gateway or a vWAN VPN site. */
@@ -95,6 +97,32 @@ export interface LbFrontend {
   backends: string[]
 }
 
+export interface NsgRule {
+  name: string
+  priority: number
+  direction: 'Inbound' | 'Outbound'
+  access: 'Allow' | 'Deny'
+  /** Tcp, Udp, Icmp, Esp, Ah or *. */
+  protocol: string
+  /** Prefixes, addresses or service tags; "*" for any. */
+  sources: string[]
+  sourcePorts: string[]
+  destinations: string[]
+  destinationPorts: string[]
+  /** Uses application security groups, which the imports can't resolve to addresses. */
+  usesAsgs: boolean
+  /** One of the six rules Azure adds to every NSG. */
+  isDefault: boolean
+}
+
+export interface Nsg {
+  id: string
+  name: string
+  rules: NsgRule[]
+  subnetIds: string[]
+  nicIds: string[]
+}
+
 export interface Connection {
   gatewayId: string
   localGatewayId: string
@@ -120,6 +148,7 @@ export interface Estate {
   routeTables: RouteTable[]
   frontends: LbFrontend[]
   connections: Connection[]
+  nsgs: Nsg[]
   /** Values that could not be read, such as a prefix that is no CIDR. */
   problems: string[]
 }
@@ -202,6 +231,7 @@ export function buildEstate(files: ImportedFile[]): Estate {
       ip: text(r.privateIp),
       subnetId: text(r.subnetId),
       ipForwarding: r.ipForwarding === true,
+      nsgId: text(r.nsgId),
     }))
 
   const hybrid = unique(rows('hybrid'), (r) => text(r.id))
@@ -275,6 +305,35 @@ export function buildEstate(files: ImportedFile[]): Estate {
     .filter((r) => text(r.kind) === 'connections' && text(r.gatewayId))
     .map((r) => ({ gatewayId: text(r.gatewayId), localGatewayId: text(r.localGatewayId) }))
 
+  // ARM writes a single value or a list, never both: take whichever is there.
+  const either = (p: Record<string, unknown>, one: string, many: string) => {
+    const l = list(p[many]).filter((x): x is string => typeof x === 'string')
+    return l.length ? l : text(p[one]) ? [text(p[one])] : []
+  }
+  const rule = (x: unknown, isDefault: boolean): NsgRule => {
+    const p = ((x as { properties?: unknown })?.properties ?? {}) as Record<string, unknown>
+    return {
+      name: text((x as { name?: unknown })?.name),
+      priority: Number(p.priority),
+      direction: text(p.direction).toLowerCase() === 'outbound' ? 'Outbound' : 'Inbound',
+      access: text(p.access).toLowerCase() === 'deny' ? 'Deny' : 'Allow',
+      protocol: text(p.protocol) || '*',
+      sources: either(p, 'sourceAddressPrefix', 'sourceAddressPrefixes'),
+      sourcePorts: either(p, 'sourcePortRange', 'sourcePortRanges'),
+      destinations: either(p, 'destinationAddressPrefix', 'destinationAddressPrefixes'),
+      destinationPorts: either(p, 'destinationPortRange', 'destinationPortRanges'),
+      usesAsgs: list(p.sourceApplicationSecurityGroups).length > 0 || list(p.destinationApplicationSecurityGroups).length > 0,
+      isDefault,
+    }
+  }
+  const nsgs: Nsg[] = unique(rows('nsgs'), (r) => text(r.nsgId)).map((r) => ({
+    id: text(r.nsgId),
+    name: text(r.nsg),
+    rules: [...list(r.rules).map((x) => rule(x, false)), ...list(r.defaultRules).map((x) => rule(x, true))],
+    subnetIds: list(r.subnets).map(idOf),
+    nicIds: list(r.nics).map(idOf),
+  }))
+
   return {
     imported: new Set(files.map((f) => f.queryId)),
     vnets: [...vnets.values()],
@@ -287,6 +346,7 @@ export function buildEstate(files: ImportedFile[]): Estate {
     routeTables,
     frontends,
     connections,
+    nsgs,
     problems,
   }
 }
