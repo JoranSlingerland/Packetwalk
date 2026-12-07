@@ -26,18 +26,18 @@ It never connects to a tenant. Every analysis runs in the browser, on data I pas
 
 Everyday tools that need no import. They all share one IP engine (IPv4 and IPv6).
 
-| Tool                         | What it does                                                                                                  |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Subnet calculator            | Network, broadcast, usable range, mask, wildcard, host count; Azure-usable count (minus 5 reserved) beside it |
-| Subnetting and VLSM          | Split a prefix into N equal subnets, or by required host counts; merging into the Network planner (below)     |
-| Summarize and set operations | Merge a list into the fewest CIDRs, range to CIDRs, subtract to find free space                               |
-| Contains and overlap         | Is an IP in a range; which prefixes in a list overlap                                                         |
-| Converters                   | Mask, CIDR and wildcard; binary view; IPv6 expand and compress                                                |
-| IP list cleaner              | Paste a messy list: sort, dedupe, validate, summarize                                                         |
-| What is this IP?             | RFC 1918, CGNAT, link-local, documentation ranges, Azure special IPs (168.63.129.16, 169.254.169.254)         |
-| Route lookup                 | Existing tool: longest-prefix match across route tables, including Azure effective routes                     |
-| Quick reference              | Common ports and protocols; MTU and MSS calculator for tunnel overhead                                        |
-| DNS trace (online, opt-in)   | Resolve from the root down like dig +trace: every referral and CNAME step                                     |
+| Tool                         | What it does                                                                                                                                                                                                           |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Subnet calculator            | Network, broadcast, usable range, mask, wildcard, host count; Azure-usable count (minus 5 reserved) beside it                                                                                                          |
+| Network planner              | Built: plan networks and subnets as text or with controls (host counts, equal split, supernet, hub and spokes, Azure rules); replaces Subnetting and VLSM, the VNet planner and the hub-and-spoke designer (see below) |
+| Summarize and set operations | Merge a list into the fewest CIDRs, range to CIDRs, subtract to find free space                                                                                                                                        |
+| Contains and overlap         | Is an IP in a range; which prefixes in a list overlap                                                                                                                                                                  |
+| Converters                   | Mask, CIDR and wildcard; binary view; IPv6 expand and compress                                                                                                                                                         |
+| IP list cleaner              | Paste a messy list: sort, dedupe, validate, summarize                                                                                                                                                                  |
+| What is this IP?             | RFC 1918, CGNAT, link-local, documentation ranges, Azure special IPs (168.63.129.16, 169.254.169.254)                                                                                                                  |
+| Route lookup                 | Existing tool: longest-prefix match across route tables, including Azure effective routes                                                                                                                              |
+| Quick reference              | Common ports and protocols; MTU and MSS calculator for tunnel overhead                                                                                                                                                 |
+| DNS trace (online, opt-in)   | Resolve from the root down like dig +trace: every referral and CNAME step                                                                                                                                              |
 
 What is this IP? also gets opt-in online lookups for public addresses: location and ASN (local DB-IP database), cloud provider ranges (which Azure service tag, AWS service and region, or Google Cloud region holds the address), reverse DNS, RDAP registration, DNSBL listings and AbuseIPDB. For cloud ranges the lookup server downloads the providers' public lists, caches them for a few hours and checks the address itself; the address never goes to the providers.
 
@@ -63,13 +63,11 @@ Done: released and running on Coolify (v1.3.0). Design help that needs no import
 
 | Tool                    | What it does                                                                                                                                                                    |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| VNet planner            | Built: lay out address spaces, place and repack subnets, see gaps; checks special subnet names and sizes (rules in `subnet-rules.ts`); exports Bicep, Azure CLI or a share link |
-| Hub-and-spoke designer  | Built: carve a hub and spokes from one supernet around on-prem ranges; hub shared-service subnets; opens each VNet in the planner; Azure CLI with peerings                      |
-| Workload sizing         | Built: AKS (Overlay, Azure CNI, dynamic pod IPs, kubenet), App Service, Container Apps, SQL MI and PostgreSQL subnet sizes from Microsoft’s rules; opens in the planner         |
+| Workload sizing         | Built: AKS (Overlay, Azure CNI, dynamic pod IPs, kubenet), App Service, Container Apps, SQL MI and PostgreSQL subnet sizes from Microsoft’s rules; opens in the Network planner |
 | Private endpoint helper | Built: 92 services from Microsoft’s private endpoint DNS table; pick services to get the zones, on-prem forwarders and CLI                                                      |
 | Service tag lookup      | Pull Microsoft's public service-tag JSON (or load it by hand); which tags contain an IP (done: What is this IP?, with AWS and Google too), which prefixes a tag holds           |
 
-### Network planner (in progress)
+### Network planner (built; polish to come)
 
 Subnetting and VLSM, the VNet planner and the hub-and-spoke designer do the same job at different depths: supernet, then networks, then subnets. They merge into one **Network planner** under Basics, with feature parity, and the three old tools go (their old links are not redirected).
 
@@ -80,7 +78,7 @@ Subnetting and VLSM, the VNet planner and the hub-and-spoke designer do the same
 - **Show features when the plan needs them**, not behind toggles: the supernet map and peerings appear with a supernet or more than one network; purposes and rule notes with Azure on.
 - **The zoom map.** Each VNet's slice of the supernet bar joins its own full-width bar below; the cursor's line in the editor lights up its block and row, and the other way round.
 
-PRs: (1) core in `src/core/plan`: parser, layout, edits, exports, parity tests against the three old tools; (2) the page for one network, with the code editor; (3) hub and spokes on the same page, old tools removed, Workload sizing and quick-open pointed at the planner; (4) polish.
+PRs, with 1 to 3 done: (1) core in `src/core/plan`: parser, layout, edits, exports, parity tests against the three old tools; (2) the page for one network, with the code editor; (3) hub and spokes on the same page, old tools removed, Workload sizing and quick-open pointed at the planner; (4) polish.
 
 ## Scope C: Azure analysis from imports
 
@@ -88,7 +86,7 @@ The app ships a library of Azure Resource Graph queries with Copy buttons. I run
 
 | Query                                             | Feeds                                                 |
 | ------------------------------------------------- | ----------------------------------------------------- |
-| VNets, subnets, address spaces                    | Overlap check, VNet planner, topology                 |
+| VNets, subnets, address spaces                    | Overlap check, Network planner, topology              |
 | Peerings with their flags                         | Topology, peering checks                              |
 | NSGs with rules and attachments                   | NSG evaluator                                         |
 | Route tables with routes and BGP propagation      | UDR linter, route lookup                              |
@@ -150,7 +148,7 @@ packetwalk/
       azure/           subnet rules, reserved IPs, service tags, private DNS zones
       parsers/         one plugin per format: linux, cisco, azure-csv, arg-json ...
       analyze/         route selection, NSG evaluation, UDR lint, overlaps
-    tools/             one folder per tool page (subnet, vlsm, vnet-planner, ...)
+    tools/             one folder per tool page (subnet, planner, sizing, ...)
     components/ui/     shadcn/ui components
     lib/               storage, import detection, URL state
   queries/             the KQL library (.kql files, shown in the app)

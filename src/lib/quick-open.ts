@@ -39,7 +39,7 @@ export function quickActions(raw: string): QuickOpen[] {
   if (text.includes('/') && tryParseCidr(text)) {
     return [
       { slug: 'subnet', params: { cidr: text }, label: `Subnet facts for ${text}` },
-      { slug: 'vlsm', params: { cidr: text }, label: `Split ${text} into subnets` },
+      { slug: 'network-planner', params: { plan: `${text}\n` }, label: `Plan subnets in ${text}` },
     ]
   }
   if (tryParseIp(text)) {

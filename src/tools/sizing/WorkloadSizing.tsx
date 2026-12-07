@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
-import { planToParams } from '@/core/azure/vnet-plan'
 import { readInputs, usableIn, workloadById, WORKLOADS, type SizedRange } from '@/core/azure/workload-sizing'
 
 const fmt = (n: number) => n.toLocaleString('en-US')
@@ -52,9 +51,14 @@ export default function WorkloadSizing() {
   const pick = (id: string) => setParams({ w: id }, { replace: true })
 
   const subnets = result.ranges.filter((r) => r.azureSubnet)
-  const plannerHref = `/vnet-planner?${new URLSearchParams(
-    planToParams({ name: 'vnet-workload', spaces: [], subnets: subnets.map((r) => ({ name: r.name, cidr: `/${r.prefix}`, purpose: 'workload' })) }),
-  ).toString()}`
+  // The subnets as a Network planner plan; the VNet's address space is left for the user to fill in.
+  const plan = [
+    '# Add the address space after the name, e.g. vnet vnet-workload 10.0.0.0/16',
+    'vnet vnet-workload',
+    ...subnets.map((r) => `  ${r.name.trim().replace(/\s+/g, '-')} /${r.prefix}`),
+    '',
+  ].join('\n')
+  const plannerHref = `/network-planner?${new URLSearchParams({ rules: 'azure', plan }).toString()}`
 
   return (
     <ToolPage
@@ -111,7 +115,7 @@ export default function WorkloadSizing() {
           subnets.length > 0 && (
             <Button asChild variant="outline" size="sm">
               <Link to={plannerHref}>
-                Open in VNet planner
+                Open in the Network planner
                 <ExternalLink />
               </Link>
             </Button>

@@ -1,16 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  analyzePlan,
-  findPlace,
-  newSubnet,
-  placeUnplaced,
-  planFromParams,
-  planToParams,
-  repack,
-  toAzureCli,
-  toBicep,
-  type VnetPlan,
-} from '@/core/azure/vnet-plan'
+import { analyzePlan, type VnetPlan } from '@/core/azure/vnet-plan'
 import { formatCidr } from '@/core/ip'
 
 const hub: VnetPlan = {
@@ -94,75 +83,5 @@ describe('analyzePlan', () => {
     const a = analyzePlan({ name: 'v', spaces: ['20.0.0.0/16', '169.254.0.0/24', '10.0.0.0/30', 'nonsense'], subnets: [] })
     expect(a.spaces.map((s) => s.issues.map((i) => i.severity))).toEqual([['warning'], ['error', 'warning'], ['error'], ['error']])
     expect(analyzePlan({ name: 'v', spaces: [], subnets: [] }).issues[0]!.message).toMatch(/Add an address space/)
-  })
-})
-
-describe('placing subnets', () => {
-  it('puts a new subnet in the smallest free block that fits', () => {
-    expect(formatCidr(findPlace(hub, 27)!)).toBe('10.0.0.32/27')
-    expect(formatCidr(findPlace(hub, 26)!)).toBe('10.0.0.192/26')
-    expect(formatCidr(findPlace(hub, 24)!)).toBe('10.0.2.0/24')
-    expect(findPlace(hub, 22)).toBeUndefined()
-  })
-
-  it('names and sizes new subnets by purpose', () => {
-    expect(newSubnet(hub, 'route-server')).toEqual({ name: 'RouteServerSubnet', cidr: '10.0.0.192/26', purpose: 'route-server' })
-    expect(newSubnet(hub, 'workload')).toEqual({ name: 'snet-app', cidr: '10.0.2.0/24', purpose: 'workload' })
-    const withApp = { ...hub, subnets: [...hub.subnets, newSubnet(hub, 'workload')] }
-    expect(newSubnet(withApp, 'workload').name).toBe('snet-app-2')
-    expect(newSubnet({ ...hub, spaces: ['10.0.0.0/25'] }, 'app-gateway')).toMatchObject({ cidr: '/24' })
-  })
-
-  it('repacks largest first without gaps', () => {
-    const plan: VnetPlan = {
-      name: 'v',
-      spaces: ['10.1.0.0/24'],
-      subnets: [
-        { name: 'small', cidr: '10.1.0.200/29', purpose: 'workload' },
-        { name: 'big', cidr: '10.1.0.128/26', purpose: 'workload' },
-        { name: 'mid', cidr: '/27', purpose: 'workload' },
-      ],
-    }
-    expect(repack(plan).subnets.map((s) => `${s.name} ${s.cidr}`)).toEqual(['small 10.1.0.96/29', 'big 10.1.0.0/26', 'mid 10.1.0.64/27'])
-  })
-})
-
-describe('sharing and exports', () => {
-  it('round-trips through URL parameters', () => {
-    const p = planToParams(hub)
-    expect(p.subnets).toBe(
-      'GatewaySubnet:10.0.0.0/27:gateway,AzureFirewallSubnet:10.0.0.64/26:firewall,AzureBastionSubnet:10.0.0.128/26:bastion,snet-dns-inbound:10.0.1.0/28:dns-inbound',
-    )
-    expect(planFromParams(p)).toEqual(hub)
-    expect(planFromParams({ name: 'x', spaces: ' 10.0.0.0/16 ,', subnets: 'app:10.0.0.0/24' }).subnets).toEqual([
-      { name: 'app', cidr: '10.0.0.0/24', purpose: 'workload' },
-    ])
-  })
-
-  it('writes Bicep and Azure CLI with delegations for the DNS resolver', () => {
-    const bicep = toBicep(hub)
-    expect(bicep).toContain("name: 'vnet-hub'")
-    expect(bicep).toContain("'10.0.0.0/22'")
-    expect(bicep).toContain("name: 'GatewaySubnet'\n        properties: { addressPrefix: '10.0.0.0/27' }")
-    expect(bicep).toContain("serviceName: 'Microsoft.Network/dnsResolvers'")
-    const cli = toAzureCli(hub)
-    expect(cli).toContain('az network vnet create --resource-group "$RG" --name vnet-hub --address-prefixes 10.0.0.0/22')
-    expect(cli).toContain('--name snet-dns-inbound --address-prefixes 10.0.1.0/28 --delegations Microsoft.Network/dnsResolvers')
-    expect(cli.match(/subnet create/g)).toHaveLength(4)
-  })
-})
-
-describe('placeUnplaced', () => {
-  it('places bare sizes once there is room, leaving placed subnets alone', () => {
-    const plan: VnetPlan = {
-      name: 'v',
-      spaces: ['10.5.0.0/22'],
-      subnets: [
-        { name: 'nodes', cidr: '/23', purpose: 'workload' },
-        { name: 'fixed', cidr: '10.5.0.0/24', purpose: 'workload' },
-        { name: 'huge', cidr: '/16', purpose: 'workload' },
-      ],
-    }
-    expect(placeUnplaced(plan).subnets.map((s) => s.cidr)).toEqual(['10.5.2.0/23', '10.5.0.0/24', '/16'])
   })
 })

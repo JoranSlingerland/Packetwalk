@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  addNetwork,
   addSubnet,
+  freeNetworkName,
+  removeNetwork,
   editSubnet,
   freeName,
   parsePlan,
@@ -96,5 +99,34 @@ describe('plan exports', () => {
     expect(bicep).toContain('remoteVirtualNetwork: { id: vnetSpokeProd.id }')
     expect(bicep).toContain('allowGatewayTransit: true')
     expect(bicep.match(/virtualNetworkPeerings@/g)).toHaveLength(6)
+  })
+})
+
+describe('network edits', () => {
+  it('adds a spoke pinned where it lands in the supernet', () => {
+    const text = 'supernet 10.20.0.0/16\nhub vnet-hub 10.20.0.0/22\n'
+    const layout = layoutPlan(text, 'azure')
+    const r = addNetwork(text, layout, { role: 'spoke', name: freeNetworkName(layout, 'vnet-spoke'), prefix: 22 })
+    expect(r).toEqual({ text: 'supernet 10.20.0.0/16\nhub vnet-hub 10.20.0.0/22\n\nspoke vnet-spoke-1 10.20.4.0/22\n', line: 3 })
+  })
+
+  it('adds a network in 10.0.0.0/8 when there is no supernet, around the others', () => {
+    const text = '10.0.0.0/24\nweb 10'
+    const r = addNetwork(text, layoutPlan(text, 'generic'), { role: 'network', name: 'x', prefix: 24 })
+    expect(r.text).toBe('10.0.0.0/24\nweb 10\n\n10.0.1.0/24\n')
+    expect(addNetwork('', layoutPlan('', 'generic'), { role: 'vnet', name: 'v', prefix: 16 }).text).toBe('vnet v 10.0.0.0/16\n')
+  })
+
+  it('names networks without clashing', () => {
+    const layout = layoutPlan('hub vnet-hub 10.0.0.0/24\nspoke vnet-spoke-1 10.0.1.0/24', 'azure')
+    expect(freeNetworkName(layout, 'vnet-spoke')).toBe('vnet-spoke-2')
+    expect(freeNetworkName(layout, 'vnet-hub', false)).toBe('vnet-hub-1')
+    expect(freeNetworkName(layout, 'vnet-hub-weu', false)).toBe('vnet-hub-weu')
+  })
+
+  it('removes a network with its subnets, and the blank line it leaves', () => {
+    const text = 'vnet a 10.0.0.0/24\n  web 10\n\nvnet b 10.1.0.0/24\n  app 10\n  # note\n  db 10\n\nvnet c 10.2.0.0/24'
+    expect(removeNetwork(text, parsePlan(text), 1)).toBe('vnet a 10.0.0.0/24\n  web 10\n\nvnet c 10.2.0.0/24')
+    expect(removeNetwork(text, parsePlan(text), 2)).toBe('vnet a 10.0.0.0/24\n  web 10\n\nvnet b 10.1.0.0/24\n  app 10\n  # note\n  db 10\n')
   })
 })

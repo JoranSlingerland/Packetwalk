@@ -167,3 +167,49 @@ export function addSubnet(
   const final = placed?.cidr ? replaceLine(draft, line, [`${indent}${subnet.name} ${formatCidr(placed.cidr)}${purpose}`]) : draft
   return { text: final, line }
 }
+
+/** A network name not used yet: base-1, base-2 ... (or base itself for a hub). */
+export function freeNetworkName(layout: PlanLayout, base: string, numbered = true): string {
+  const taken = new Set(layout.networks.map((n) => n.name.toLowerCase()))
+  if (!numbered && !taken.has(base.toLowerCase())) return base
+  for (let n = 1; ; n++) if (!taken.has(`${base}-${n}`.toLowerCase())) return `${base}-${n}`
+}
+
+const PRIVATE_POOL: Cidr = { version: 4, network: 0x0a000000n, prefix: 8 } // 10.0.0.0/8
+
+/**
+ * Adds a network at the end of the plan, pinned where it lands: in the
+ * supernet when there is one, else in the first free block of 10.0.0.0/8.
+ * A generic plain network is written as a bare prefix; the rest as
+ * "hub|spoke|vnet name address".
+ */
+export function addNetwork(
+  text: string,
+  layout: PlanLayout,
+  network: { role: 'hub' | 'spoke' | 'vnet' | 'network'; name: string; prefix: number },
+): { text: string; line: number } {
+  const taken = [...layout.avoid, ...layout.networks.flatMap((n) => n.spaces)]
+  const pool = layout.supernet ? [layout.supernet] : [PRIVATE_POOL]
+  const block = subtract(pool, taken)
+    .sort(compareCidr)
+    .find((c) => c.prefix <= network.prefix)
+  const where = block ? formatCidr({ version: block.version, network: block.network, prefix: network.prefix }) : `/${network.prefix}`
+  const line = network.role === 'network' ? where : `${network.role} ${network.name} ${where}`
+  const lines = text.replace(/\s+$/, '').split(/\r?\n/)
+  const out = text.trim() ? [...lines, '', line, ''] : [line, '']
+  const eol = text.includes('\r\n') ? '\r\n' : '\n'
+  return { text: out.join(eol), line: out.length - 2 }
+}
+
+/** Removes a network with its subnets and split line. */
+export function removeNetwork(text: string, doc: PlanDoc, network: number): string {
+  const from = doc.networks[network]?.line
+  if (from === undefined) return text
+  const to = lastLineOf(doc, network)
+  const eol = text.includes('\r\n') ? '\r\n' : '\n'
+  const lines = splitLines(text)
+  lines.splice(from, to - from + 1)
+  // Don't leave two blank lines where the network was.
+  if (from > 0 && from < lines.length && !lines[from - 1]!.trim() && !lines[from]!.trim()) lines.splice(from, 1)
+  return lines.join(eol)
+}

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { layoutPlan, PLAN_EXAMPLES, type PlanLayout } from '@/core/plan'
 import { formatCidr, parseCidr, vlsm } from '@/core/ip'
 import { analyzePlan } from '@/core/azure/vnet-plan'
-import { designHubSpoke } from '@/core/azure/hub-spoke'
 
 const example = (id: string) => PLAN_EXAMPLES.find((e) => e.id === id)!
 const subnets = (l: PlanLayout, n = 0) => l.networks[n]!.subnets.map((s) => `${s.name} ${s.cidr ? formatCidr(s.cidr) : '-'}`)
@@ -51,24 +50,24 @@ describe('layoutPlan: parity with the tools it replaces', () => {
     expect(l.networks[0]!.free.map(formatCidr)).toEqual(old.spaces[0]!.free.map(formatCidr))
   })
 
-  it('Hub-and-spoke designer: the same VNets and hub subnets as designHubSpoke for its example', () => {
+  // designHubSpoke() is gone with the old tool; these are the results it gave for its example.
+  it('Hub-and-spoke designer: the same VNets and hub subnets as the old designer gave for its example', () => {
     const l = layoutPlan(example('hub-spoke').text, 'azure')
     expect(l.errors).toBe(0)
-    const old = designHubSpoke({
-      supernet: '10.20.0.0/16',
-      hubName: 'vnet-hub-weu',
-      hubPrefix: 22,
-      hubSubnets: ['gateway', 'firewall', 'bastion', 'dns-inbound', 'dns-outbound'],
-      spokes: [
-        { name: 'vnet-spoke-prod', prefix: 20 },
-        { name: 'vnet-spoke-test', prefix: 21 },
-        { name: 'vnet-spoke-dev', prefix: 22 },
-      ],
-      onPrem: ['10.0.0.0/16', '192.168.0.0/16'],
-    })
-    expect(l.networks.map((n) => `${n.name} ${formatCidr(n.spaces[0]!)}`)).toEqual(old.vnets.map((v) => `${v.name} ${formatCidr(v.cidr!)}`))
-    expect(subnets(l)).toEqual(old.vnets[0]!.plan!.subnets.map((s) => `${s.name} ${s.cidr}`))
-    expect(l.free.map(formatCidr)).toEqual(old.free.map(formatCidr))
+    expect(l.networks.map((n) => `${n.name} ${formatCidr(n.spaces[0]!)}`)).toEqual([
+      'vnet-hub-weu 10.20.0.0/22',
+      'vnet-spoke-prod 10.20.16.0/20',
+      'vnet-spoke-test 10.20.8.0/21',
+      'vnet-spoke-dev 10.20.4.0/22',
+    ])
+    expect(subnets(l)).toEqual([
+      'GatewaySubnet 10.20.0.0/27',
+      'AzureFirewallSubnet 10.20.0.64/26',
+      'AzureBastionSubnet 10.20.0.128/26',
+      'snet-dns-inbound 10.20.0.32/28',
+      'snet-dns-outbound 10.20.0.48/28',
+    ])
+    expect(l.free.map(formatCidr)).toEqual(['10.20.32.0/19', '10.20.64.0/18', '10.20.128.0/17'])
   })
 })
 
