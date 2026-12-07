@@ -1,0 +1,188 @@
+{
+  "count": 4,
+  "data": [
+    {
+      "policy": "afwp-hub",
+      "policyId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/firewallpolicies/afwp-hub",
+      "resourceGroup": "rg-hub-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "group": "rcg-dnat",
+      "groupPriority": 100,
+      "collection": "dnat-web",
+      "collectionType": "FirewallPolicyNatRuleCollection",
+      "collectionPriority": 100,
+      "action": "DNAT",
+      "rules": [
+        {
+          "ruleType": "NatRule",
+          "name": "https-to-web01",
+          "ipProtocols": [
+            "TCP"
+          ],
+          "sourceAddresses": [
+            "*"
+          ],
+          "destinationAddresses": [
+            "198.51.100.50"
+          ],
+          "destinationPorts": [
+            "443"
+          ],
+          "translatedAddress": "10.102.1.4",
+          "translatedPort": "443",
+          "sourceIpGroups": []
+        }
+      ]
+    },
+    {
+      "policy": "afwp-hub",
+      "policyId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/firewallpolicies/afwp-hub",
+      "resourceGroup": "rg-hub-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "group": "rcg-platform",
+      "groupPriority": 200,
+      "collection": "net-east-west",
+      "collectionType": "FirewallPolicyFilterRuleCollection",
+      "collectionPriority": 100,
+      "action": "Allow",
+      "rules": [
+        {
+          "ruleType": "NetworkRule",
+          "name": "web-to-app",
+          "ipProtocols": [
+            "TCP"
+          ],
+          "sourceAddresses": [
+            "10.102.1.0/24"
+          ],
+          "destinationAddresses": [
+            "10.101.1.0/24"
+          ],
+          "destinationPorts": [
+            "8080-8081",
+            "9443"
+          ],
+          "sourceIpGroups": [],
+          "destinationIpGroups": [],
+          "destinationFqdns": []
+        },
+        {
+          "ruleType": "NetworkRule",
+          "name": "spokes-to-dc-dns",
+          "ipProtocols": [
+            "UDP",
+            "TCP"
+          ],
+          "sourceAddresses": [
+            "10.101.0.0/16",
+            "10.102.0.0/16"
+          ],
+          "destinationAddresses": [
+            "192.168.10.10"
+          ],
+          "destinationPorts": [
+            "53"
+          ],
+          "sourceIpGroups": [],
+          "destinationIpGroups": [],
+          "destinationFqdns": []
+        }
+      ]
+    },
+    {
+      "policy": "afwp-hub",
+      "policyId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/firewallpolicies/afwp-hub",
+      "resourceGroup": "rg-hub-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "group": "rcg-platform",
+      "groupPriority": 200,
+      "collection": "deny-quarantine",
+      "collectionType": "FirewallPolicyFilterRuleCollection",
+      "collectionPriority": 150,
+      "action": "Deny",
+      "rules": [
+        {
+          "ruleType": "NetworkRule",
+          "name": "block-quarantine",
+          "ipProtocols": [
+            "Any"
+          ],
+          "sourceAddresses": [
+            "10.66.0.0/16"
+          ],
+          "destinationAddresses": [
+            "*"
+          ],
+          "destinationPorts": [
+            "*"
+          ],
+          "sourceIpGroups": [],
+          "destinationIpGroups": [],
+          "destinationFqdns": []
+        }
+      ]
+    },
+    {
+      "policy": "afwp-hub",
+      "policyId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/firewallpolicies/afwp-hub",
+      "resourceGroup": "rg-hub-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "group": "rcg-platform",
+      "groupPriority": 200,
+      "collection": "app-internet",
+      "collectionType": "FirewallPolicyFilterRuleCollection",
+      "collectionPriority": 200,
+      "action": "Allow",
+      "rules": [
+        {
+          "ruleType": "ApplicationRule",
+          "name": "linux-updates",
+          "protocols": [
+            {
+              "protocolType": "Http",
+              "port": 80
+            },
+            {
+              "protocolType": "Https",
+              "port": 443
+            }
+          ],
+          "sourceAddresses": [
+            "10.101.0.0/16",
+            "10.102.0.0/16"
+          ],
+          "targetFqdns": [
+            "*.ubuntu.com",
+            "packages.microsoft.com"
+          ],
+          "fqdnTags": [],
+          "webCategories": [],
+          "sourceIpGroups": [],
+          "terminateTLS": false
+        },
+        {
+          "ruleType": "ApplicationRule",
+          "name": "windows-update",
+          "protocols": [
+            {
+              "protocolType": "Https",
+              "port": 443
+            }
+          ],
+          "sourceAddresses": [
+            "10.100.4.0/24"
+          ],
+          "targetFqdns": [],
+          "fqdnTags": [
+            "WindowsUpdate"
+          ],
+          "webCategories": [],
+          "sourceIpGroups": [],
+          "terminateTLS": false
+        }
+      ]
+    }
+  ],
+  "skip_token": null,
+  "total_records": 4
+}

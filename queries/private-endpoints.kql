@@ -1,0 +1,11 @@
+// Title: Private endpoints
+// Feeds: Private endpoint helper
+// One row per private endpoint: its subnet, what it connects to (auto-approved or manual) and the names and IPs it serves.
+resources
+| where type =~ 'microsoft.network/privateendpoints'
+| project endpoint = name, endpointId = tolower(id), resourceGroup, subscriptionId, location,
+    subnetId = tolower(tostring(properties.subnet.id)),
+    connections = properties.privateLinkServiceConnections,
+    manualConnections = properties.manualPrivateLinkServiceConnections,
+    dnsConfigs = properties.customDnsConfigs,
+    nics = properties.networkInterfaces

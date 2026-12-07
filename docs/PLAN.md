@@ -97,6 +97,8 @@ The app ships a library of Azure Resource Graph queries with Copy buttons. I run
 
 Effective routes are not in Resource Graph. They keep coming from the portal CSV download, which route lookup already reads.
 
+**Built so far:** the query library. Eleven queries in `queries/` (the table above, with the VPN and ExpressRoute side, private DNS records and firewall rule collections split out), each with a comment header giving its title, what it feeds and what one row is, on the "Resource Graph queries" page with Copy and CLI buttons. Two live outside the `resources` table: firewall rule collection groups in `networkresources` and private DNS records in `dnsresources`. The importer recognizes a result by the columns of the query's last `project`.
+
 Example, route tables:
 
 ```kusto
@@ -215,6 +217,8 @@ The test corpus is what makes the tool trustworthy. Each case is a real (sanitiz
 
 Sanitizing: keep the structure and columns, replace IPs and names with fake ones.
 
+**Synthetic estate** _(2026-12-07)_. Instead of waiting for real exports, `tests/corpus/estate/` holds a made-up estate written as Resource Graph rows in the documented ARM shapes: hub and two spokes, a VPN gateway to two sites, Azure Firewall with a policy, private endpoints and private DNS, with deliberate findings built in (an overlapping VNet, a site announcing a spoke's range, an out-of-sync peering, an unlinked zone, a pending endpoint, a stale record). Each query is mirrored in `project.ts`; `tests/estate.test.ts` checks the mirrors give exactly each query's columns, that the estate hangs together, and keeps each query's result in `exports/<query>.json`. Synthetic data can't prove the download wrappers or real-world quirks, so one run of the queries against a real subscription stays on the checklist.
+
 ## Out of scope, maybe later
 
 - **Never:** live tenant access of any kind, credentials, scheduled snapshots, a backend beyond the optional lookup server.
@@ -234,6 +238,6 @@ Sanitizing: keep the structure and columns, replace IPs and names with fake ones
 
 - [x] Create the Git repo (GitHub or wherever Coolify pulls from)
 - [x] Open it in VS Code with Claude, network access for package installs on
-- [ ] Collect a few sanitized exports for the corpus: an effective-routes CSV, a route-table and an NSG Resource Graph result
+- [ ] Once the importer reads the synthetic exports: run the queries once against a real subscription (portal download and CLI) and check they import cleanly
 - [x] Scaffold v1 (Vite, React, TypeScript, shadcn/ui, Vitest, Dockerfile, nginx.conf)
 - [x] Deploy the GHCR images on Coolify and confirm a new release deploys (v1.0.0, 2026-12-04)

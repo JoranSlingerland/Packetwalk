@@ -1,0 +1,43 @@
+{
+  "count": 4,
+  "data": [
+    {
+      "zone": "privatelink.vaultcore.azure.net",
+      "zoneId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-dns/providers/microsoft.network/privatednszones/privatelink.vaultcore.azure.net",
+      "resourceGroup": "rg-hub-dns",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "link": "link-hub",
+      "vnetId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/virtualnetworks/vnet-hub",
+      "registrationEnabled": false
+    },
+    {
+      "zone": "privatelink.vaultcore.azure.net",
+      "zoneId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-dns/providers/microsoft.network/privatednszones/privatelink.vaultcore.azure.net",
+      "resourceGroup": "rg-hub-dns",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "link": "link-spoke1",
+      "vnetId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke1-network/providers/microsoft.network/virtualnetworks/vnet-spoke1",
+      "registrationEnabled": false
+    },
+    {
+      "zone": "privatelink.database.windows.net",
+      "zoneId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-dns/providers/microsoft.network/privatednszones/privatelink.database.windows.net",
+      "resourceGroup": "rg-hub-dns",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "link": "link-hub",
+      "vnetId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/virtualnetworks/vnet-hub",
+      "registrationEnabled": false
+    },
+    {
+      "zone": "privatelink.blob.core.windows.net",
+      "zoneId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-dns/providers/microsoft.network/privatednszones/privatelink.blob.core.windows.net",
+      "resourceGroup": "rg-hub-dns",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "link": null,
+      "vnetId": null,
+      "registrationEnabled": null
+    }
+  ],
+  "skip_token": null,
+  "total_records": 4
+}

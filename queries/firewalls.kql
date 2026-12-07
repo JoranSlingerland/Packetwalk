@@ -1,0 +1,11 @@
+// Title: Azure Firewalls
+// Feeds: Firewall rule matching, packet walk
+// One row per firewall IP configuration: its private IP, subnet, tier and policy.
+resources
+| where type =~ 'microsoft.network/azurefirewalls'
+| mv-expand ipconfig = properties.ipConfigurations
+| project firewall = name, firewallId = tolower(id), resourceGroup, subscriptionId, location,
+    tier = tostring(properties.sku.tier),
+    policyId = tolower(tostring(properties.firewallPolicy.id)),
+    privateIp = tostring(ipconfig.properties.privateIPAddress),
+    subnetId = tolower(tostring(ipconfig.properties.subnet.id))

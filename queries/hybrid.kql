@@ -1,0 +1,20 @@
+// Title: VPN and ExpressRoute gateways, local network gateways, connections
+// Feeds: On-prem ranges for the overlap check and the packet walk
+// One row per resource; kind says which: virtualnetworkgateways, localnetworkgateways or connections. Columns that don't apply are empty.
+resources
+| where type in~ ('microsoft.network/virtualnetworkgateways', 'microsoft.network/localnetworkgateways', 'microsoft.network/connections')
+| project name, kind = tolower(tostring(split(type, '/')[1])), id = tolower(id), resourceGroup, subscriptionId, location,
+    gatewayType = tostring(properties.gatewayType),
+    vpnType = tostring(properties.vpnType),
+    sku = tostring(properties.sku.name),
+    activeActive = tobool(properties.activeActive),
+    subnetId = tolower(tostring(properties.ipConfigurations[0].properties.subnet.id)),
+    bgpAsn = tolong(properties.bgpSettings.asn),
+    bgpPeeringAddress = tostring(properties.bgpSettings.bgpPeeringAddress),
+    gatewayIp = tostring(properties.gatewayIpAddress),
+    addressPrefixes = properties.localNetworkAddressSpace.addressPrefixes,
+    connectionType = tostring(properties.connectionType),
+    gatewayId = tolower(tostring(properties.virtualNetworkGateway1.id)),
+    localGatewayId = tolower(tostring(properties.localNetworkGateway2.id)),
+    circuitId = tolower(tostring(properties.peer.id)),
+    enableBgp = tobool(properties.enableBgp)

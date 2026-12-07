@@ -1,6 +1,6 @@
-// Route tables with their routes and BGP propagation, one row per route.
-// Feeds: UDR linter, route lookup. Run in Resource Graph Explorer or
-//   az graph query -q "$(cat route-tables.kql)" --first 1000 -o json
+// Title: Route tables
+// Feeds: UDR linter, route lookup
+// One row per route, with the table's BGP propagation setting. A table without routes gives one row with the route columns empty.
 resources
 | where type =~ 'microsoft.network/routetables'
 | mv-expand route = properties.routes

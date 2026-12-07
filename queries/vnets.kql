@@ -1,0 +1,17 @@
+// Title: VNets and subnets
+// Feeds: Estate overlap check, Network planner, topology
+// One row per subnet. A VNet without subnets gives one row with the subnet columns empty.
+// Newer subnets can hold several prefixes: subnetPrefix is then empty and subnetPrefixes has them.
+resources
+| where type =~ 'microsoft.network/virtualnetworks'
+| mv-expand subnet = properties.subnets
+| project vnet = name, vnetId = tolower(id), resourceGroup, subscriptionId, location,
+    addressSpace = properties.addressSpace.addressPrefixes,
+    dnsServers = properties.dhcpOptions.dnsServers,
+    subnet = tostring(subnet.name),
+    subnetPrefix = tostring(subnet.properties.addressPrefix),
+    subnetPrefixes = subnet.properties.addressPrefixes,
+    nsgId = tolower(tostring(subnet.properties.networkSecurityGroup.id)),
+    routeTableId = tolower(tostring(subnet.properties.routeTable.id)),
+    natGatewayId = tolower(tostring(subnet.properties.natGateway.id)),
+    delegations = subnet.properties.delegations

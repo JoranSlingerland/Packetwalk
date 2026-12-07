@@ -1,0 +1,89 @@
+{
+  "count": 2,
+  "data": [
+    {
+      "endpoint": "pe-kv-spoke1",
+      "endpointId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke1-network/providers/microsoft.network/privateendpoints/pe-kv-spoke1",
+      "resourceGroup": "rg-spoke1-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000002",
+      "location": "westeurope",
+      "subnetId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke1-network/providers/microsoft.network/virtualnetworks/vnet-spoke1/subnets/snet-pe",
+      "connections": [
+        {
+          "name": "pe-kv-spoke1",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/privateEndpoints/pe-kv-spoke1/privateLinkServiceConnections/pe-kv-spoke1",
+          "type": "Microsoft.Network/privateEndpoints/privateLinkServiceConnections",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "privateLinkServiceId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-app/providers/Microsoft.KeyVault/vaults/kv-spoke1-app",
+            "groupIds": [
+              "vault"
+            ],
+            "privateLinkServiceConnectionState": {
+              "status": "Approved",
+              "description": "Auto-Approved",
+              "actionsRequired": "None"
+            }
+          }
+        }
+      ],
+      "manualConnections": [],
+      "dnsConfigs": [
+        {
+          "fqdn": "kv-spoke1-app.vault.azure.net",
+          "ipAddresses": [
+            "10.101.3.4"
+          ]
+        }
+      ],
+      "nics": [
+        {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/networkInterfaces/pe-kv-spoke1.nic.3f2a1c4e-0000-4000-8000-000000000001"
+        }
+      ]
+    },
+    {
+      "endpoint": "pe-sql-spoke1",
+      "endpointId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke1-network/providers/microsoft.network/privateendpoints/pe-sql-spoke1",
+      "resourceGroup": "rg-spoke1-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000002",
+      "location": "westeurope",
+      "subnetId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke1-network/providers/microsoft.network/virtualnetworks/vnet-spoke1/subnets/snet-pe",
+      "connections": [],
+      "manualConnections": [
+        {
+          "name": "pe-sql-spoke1",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/privateEndpoints/pe-sql-spoke1/privateLinkServiceConnections/pe-sql-spoke1",
+          "type": "Microsoft.Network/privateEndpoints/privateLinkServiceConnections",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "privateLinkServiceId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-app/providers/Microsoft.Sql/servers/sql-spoke1-app",
+            "groupIds": [
+              "sqlServer"
+            ],
+            "privateLinkServiceConnectionState": {
+              "status": "Pending",
+              "description": "Waiting for approval",
+              "actionsRequired": "None"
+            }
+          }
+        }
+      ],
+      "dnsConfigs": [
+        {
+          "fqdn": "sql-spoke1-app.database.windows.net",
+          "ipAddresses": [
+            "10.101.3.5"
+          ]
+        }
+      ],
+      "nics": [
+        {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/networkInterfaces/pe-sql-spoke1.nic.3f2a1c4e-0000-4000-8000-000000000002"
+        }
+      ]
+    }
+  ],
+  "skip_token": null,
+  "total_records": 2
+}

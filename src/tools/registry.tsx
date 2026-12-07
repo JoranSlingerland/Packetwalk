@@ -138,6 +138,15 @@ export const tools: ToolDef[] = [
 
   // v3 and v4: imports and analysis
   {
+    slug: 'queries',
+    title: 'Resource Graph queries',
+    group: 'Azure analysis',
+    release: 3,
+    description: 'KQL to export VNets, peerings, NSGs, routes, NICs, private endpoints, gateways and firewalls.',
+    keywords: 'kql arg resource graph export import az graph query',
+    component: lazy(() => import('./queries/QueryLibrary')),
+  },
+  {
     slug: 'service-tags',
     title: 'Service tag lookup',
     group: 'Azure analysis',

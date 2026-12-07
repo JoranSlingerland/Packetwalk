@@ -1,0 +1,33 @@
+{
+  "count": 2,
+  "data": [
+    {
+      "zone": "privatelink.vaultcore.azure.net",
+      "name": "kv-spoke1-app",
+      "resourceGroup": "rg-hub-dns",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "fqdn": "kv-spoke1-app.privatelink.vaultcore.azure.net.",
+      "ttl": 10,
+      "records": [
+        {
+          "ipv4Address": "10.101.3.4"
+        }
+      ]
+    },
+    {
+      "zone": "privatelink.vaultcore.azure.net",
+      "name": "old-app",
+      "resourceGroup": "rg-hub-dns",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "fqdn": "old-app.privatelink.vaultcore.azure.net.",
+      "ttl": 10,
+      "records": [
+        {
+          "ipv4Address": "10.101.3.9"
+        }
+      ]
+    }
+  ],
+  "skip_token": null,
+  "total_records": 2
+}

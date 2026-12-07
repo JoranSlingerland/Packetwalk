@@ -1,0 +1,15 @@
+// Title: Private DNS zones and VNet links
+// Feeds: Private endpoint helper
+// One row per zone and linked VNet. A zone with no links gives one row with the link columns empty.
+resources
+| where type =~ 'microsoft.network/privatednszones'
+| project zone = name, zoneId = tolower(id), resourceGroup, subscriptionId
+| join kind=leftouter (
+    resources
+    | where type =~ 'microsoft.network/privatednszones/virtualnetworklinks'
+    | project zoneId = substring(tolower(id), 0, indexof(tolower(id), '/virtualnetworklinks/')),
+        link = name,
+        vnetId = tolower(tostring(properties.virtualNetwork.id)),
+        registrationEnabled = tobool(properties.registrationEnabled)
+  ) on zoneId
+| project zone, zoneId, resourceGroup, subscriptionId, link, vnetId, registrationEnabled

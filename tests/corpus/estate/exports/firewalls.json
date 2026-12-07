@@ -1,0 +1,18 @@
+{
+  "count": 1,
+  "data": [
+    {
+      "firewall": "afw-hub",
+      "firewallId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/azurefirewalls/afw-hub",
+      "resourceGroup": "rg-hub-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "location": "westeurope",
+      "tier": "Standard",
+      "policyId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/firewallpolicies/afwp-hub",
+      "privateIp": "10.100.1.4",
+      "subnetId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/virtualnetworks/vnet-hub/subnets/azurefirewallsubnet"
+    }
+  ],
+  "skip_token": null,
+  "total_records": 1
+}

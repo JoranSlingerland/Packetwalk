@@ -1,0 +1,16 @@
+// Title: Firewall policy rule collections
+// Feeds: Firewall rule matching
+// One row per rule collection, with its group and the rules as a nested list. Rule collection groups live in the networkresources table, not resources.
+networkresources
+| where type =~ 'microsoft.network/firewallpolicies/rulecollectiongroups'
+| mv-expand collection = properties.ruleCollections
+| project policy = tostring(split(id, '/')[8]),
+    policyId = substring(tolower(id), 0, indexof(tolower(id), '/rulecollectiongroups/')),
+    resourceGroup, subscriptionId,
+    group = name,
+    groupPriority = toint(properties.priority),
+    collection = tostring(collection.name),
+    collectionType = tostring(collection.ruleCollectionType),
+    collectionPriority = toint(collection.priority),
+    action = tostring(collection.action.type),
+    rules = collection.rules
