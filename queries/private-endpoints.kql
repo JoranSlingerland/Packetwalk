@@ -1,5 +1,5 @@
 // Title: Private endpoints
-// Feeds: Private endpoint helper
+// Feeds: Estate checks (private endpoints and DNS)
 // One row per private endpoint: its subnet, what it connects to (auto-approved or manual) and the names and IPs it serves.
 resources
 | where type =~ 'microsoft.network/privateendpoints'

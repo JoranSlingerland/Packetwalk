@@ -1,0 +1,155 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { buildEstate, runChecks, type CheckResult } from '@/core/checks'
+import { importFile, type ImportedFile, type Row } from '@/core/imports'
+import { QUERIES } from '@/tools/queries/library'
+
+const exportsDir = join(import.meta.dirname, '../../../corpus/estate/exports')
+
+function load(id: string): ImportedFile {
+  const r = importFile(`${id}.json`, readFileSync(join(exportsDir, `${id}.json`), 'utf8'), QUERIES)
+  if ('error' in r) throw new Error(r.error)
+  return r.file
+}
+
+const ALL = QUERIES.map((q) => q.id)
+
+/** The sample estate's imports, optionally with some rows changed. */
+function estate(ids = ALL, tweak: Partial<Record<string, (rows: Row[]) => Row[]>> = {}) {
+  const files = ids.map((id) => {
+    const f = load(id)
+    return tweak[id] ? { ...f, rows: tweak[id](structuredClone(f.rows)) } : f
+  })
+  return buildEstate(files)
+}
+
+const byId = (results: CheckResult[], id: string) => results.find((r) => r.check.id === id)!
+const messages = (results: CheckResult[], id: string) => byId(results, id).findings.map((f) => `${f.severity}: ${f.message}`)
+
+describe('estate checks on the sample estate', () => {
+  const results = runChecks(estate())
+
+  it('reads the estate without problems', () => {
+    expect(estate().problems).toEqual([])
+  })
+
+  it('runs every check', () => {
+    expect(results.every((r) => r.missing.length === 0 && r.notCovered.length === 0)).toBe(true)
+  })
+
+  it('finds exactly the overlaps built into it', () => {
+    expect(messages(results, 'overlaps')).toEqual([
+      'error: VNet vnet-spoke2 and Local network gateway lgw-dc2 overlap: 10.102.0.0/16 and 10.102.0.0/16. Routes to one of them shadow the other: some addresses become unreachable.',
+      'warning: VNet vnet-spoke1 and VNet vnet-legacy overlap: 10.101.0.0/16 and 10.101.128.0/20. They can never be peered or routed to each other.',
+    ])
+  })
+
+  it('finds the out-of-sync peering', () => {
+    expect(messages(results, 'peering-sync')).toEqual([
+      'warning: spoke2-to-hub on vnet-spoke2 is LocalNotInSync: sync it so both sides see the current address space.',
+    ])
+  })
+
+  it('finds nothing else', () => {
+    const others = results.filter((r) => !['overlaps', 'peering-sync'].includes(r.check.id))
+    expect(others.flatMap((r) => r.findings)).toEqual([])
+  })
+})
+
+describe('skipping', () => {
+  it('skips a check without the imports it needs, and says what an optional import would add', () => {
+    const results = runChecks(estate(['vnets']))
+    expect(byId(results, 'peering-sync')).toMatchObject({ missing: ['peerings'], findings: [] })
+    expect(byId(results, 'overlaps')).toMatchObject({ missing: [], notCovered: ['peerings', 'hybrid', 'vwan-sites', 'vwan-hubs'] })
+    // Without the gateways and sites, only the VNet overlap is left.
+    expect(messages(results, 'overlaps')).toHaveLength(1)
+  })
+})
+
+describe('addressing', () => {
+  it('calls a VNet overlap an error when the two are peered', () => {
+    // spoke2 is peered with the hub; give it a range inside the hub's.
+    const results = runChecks(
+      estate(ALL, {
+        vnets: (rows) => rows.map((r) => (r.vnet === 'vnet-spoke2' ? { ...r, addressSpace: [...(r.addressSpace as string[]), '10.100.200.0/24'] } : r)),
+      }),
+    )
+    expect(messages(results, 'overlaps')).toContainEqual(
+      'error: VNet vnet-hub and VNet vnet-spoke2 overlap: 10.100.0.0/16 and 10.100.200.0/24. They are peered, which Azure does not allow with overlapping space.',
+    )
+  })
+
+  it('flags subnets nearly full and full', () => {
+    const nic = (n: number, subnetId: string, ip: string): Row => ({ nic: `nic-${n}`, nicId: `/x/nic-${n}`, privateIp: ip, subnetId, ipForwarding: false })
+    const pe =
+      '/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke1-network/providers/microsoft.network/virtualnetworks/vnet-spoke1/subnets/snet-pe'
+    // snet-pe is a /27: 27 usable. Two NICs are there already.
+    const results = runChecks(estate(ALL, { nics: (rows) => [...rows, ...Array.from({ length: 21 }, (_, i) => nic(i, pe, `10.101.3.${10 + i}`))] }))
+    expect(messages(results, 'subnet-usage')).toEqual(['warning: snet-pe in vnet-spoke1 (10.101.3.0/27): 23 of 27 usable addresses taken by NICs.'])
+    const full = runChecks(estate(ALL, { nics: (rows) => [...rows, ...Array.from({ length: 25 }, (_, i) => nic(i, pe, `10.101.3.${6 + i}`))] }))
+    expect(messages(full, 'subnet-usage')[0]).toMatch(/^error: .* 27 of 27 .*no room for another/)
+  })
+
+  it('flags a DNS server that nothing holds, and accepts a resolver subnet', () => {
+    const results = runChecks(
+      estate(ALL, {
+        vnets: (rows) => rows.map((r) => (r.vnet === 'vnet-spoke1' ? { ...r, dnsServers: ['10.100.3.4', '10.100.4.9', '10.100.200.1', '192.168.10.10'] } : r)),
+      }),
+    )
+    expect(messages(results, 'dns-servers')).toEqual([
+      'error: vnet-spoke1 uses DNS server 10.100.4.9, in snet-shared of vnet-hub, but no NIC, firewall or DNS resolver holds it.',
+      "error: vnet-spoke1 uses DNS server 10.100.200.1, inside a VNet's address space but in no subnet.",
+    ])
+  })
+})
+
+describe('peering', () => {
+  const peering = (name: string, change: Row) => (rows: Row[]) => rows.map((r) => (r.peering === name ? { ...r, ...change } : r))
+
+  it('flags a peering that is not connected', () => {
+    const results = runChecks(estate(ALL, { peerings: peering('hub-to-spoke1', { state: 'Disconnected' }) }))
+    expect(messages(results, 'peering-connected')).toEqual(['error: hub-to-spoke1 on vnet-hub is Disconnected: no traffic flows over it.'])
+  })
+
+  it('flags a one-sided peering, but not one to a VNet outside the imports', () => {
+    const results = runChecks(estate(ALL, { peerings: (rows) => rows.filter((r) => r.peering !== 'spoke1-to-hub') }))
+    expect(messages(results, 'peering-connected')).toEqual(["error: hub-to-spoke1 on vnet-hub has no peering back from the other VNet, so traffic can't flow."])
+  })
+
+  it('flags remote gateways that are not offered or do not exist', () => {
+    const noTransit = runChecks(estate(ALL, { peerings: peering('hub-to-spoke1', { allowGatewayTransit: false }) }))
+    expect(messages(noTransit, 'peering-gateways')).toEqual([
+      "error: vnet-spoke1 uses remote gateways over spoke1-to-hub, but vnet-hub doesn't allow gateway transit on hub-to-spoke1.",
+    ])
+    const noGateway = runChecks(estate(ALL, { hybrid: (rows) => rows.filter((r) => r.kind !== 'virtualnetworkgateways') }))
+    expect(messages(noGateway, 'peering-gateways')).toEqual([
+      'error: vnet-spoke1 uses remote gateways over spoke1-to-hub, but vnet-hub has no VPN or ExpressRoute gateway.',
+    ])
+  })
+
+  it('flags remote gateways used twice', () => {
+    const results = runChecks(
+      estate(ALL, { peerings: (rows) => [...rows, { ...rows.find((r) => r.peering === 'spoke1-to-hub')!, peering: 'spoke1-to-other' }] }),
+    )
+    expect(messages(results, 'peering-gateways')).toContainEqual(
+      'error: vnet-spoke1 uses remote gateways on 2 peerings (spoke1-to-hub, spoke1-to-other); only one is allowed.',
+    )
+  })
+
+  it('flags forwarded traffic refused from a VNet with an NVA or firewall', () => {
+    const results = runChecks(estate(ALL, { peerings: peering('spoke1-to-hub', { allowForwardedTraffic: false }) }))
+    expect(messages(results, 'peering-forwarding')).toEqual([
+      "warning: spoke1-to-hub on vnet-spoke1 doesn't allow forwarded traffic, but vnet-hub forwards through nic-hub-nva01 (10.100.5.4), nic-hub-nva01 (2001:db8:100:1::4), afw-hub (10.100.1.4).",
+    ])
+  })
+})
+
+describe('duplicates', () => {
+  it('counts a resource once when the same export is imported twice', () => {
+    const files = ALL.flatMap((id) => [load(id), load(id)])
+    const twice = buildEstate(files)
+    const once = estate()
+    expect({ ...twice, imported: [...twice.imported] }).toEqual({ ...once, imported: [...once.imported] })
+  })
+})

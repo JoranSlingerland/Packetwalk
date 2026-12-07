@@ -40,8 +40,24 @@ export async function listImports(): Promise<ImportedFile[]> {
   return all.sort((a, b) => a.importedAt.localeCompare(b.importedAt))
 }
 
+/**
+ * Saves new files. A file with the same name as one already kept for the
+ * same query replaces it, so importing a fresh download updates rather than
+ * doubles; files with other names (pages of a big result) add up.
+ */
 export async function saveImports(files: ImportedFile[]) {
+  const replaced = new Set(
+    files.map(
+      (f) => `${f.queryId}
+${f.name}`,
+    ),
+  )
+  const old = (await listImports()).filter((f) =>
+    replaced.has(`${f.queryId}
+${f.name}`),
+  )
   await run('readwrite', (s) => {
+    for (const f of old) s.delete(f.id)
     for (const f of files) s.put(f)
   })
   changed()

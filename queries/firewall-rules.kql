@@ -1,5 +1,5 @@
 // Title: Firewall policy rule collections
-// Feeds: Firewall rule matching
+// Feeds: Azure Firewall policy review (not built yet)
 // One row per rule collection, with its group and the rules as a nested list. Rule collection groups live in the networkresources table, not resources.
 networkresources
 | where type =~ 'microsoft.network/firewallpolicies/rulecollectiongroups'

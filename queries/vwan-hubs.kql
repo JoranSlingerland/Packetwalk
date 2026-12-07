@@ -1,5 +1,5 @@
 // Title: Virtual WAN hubs
-// Feeds: Estate overlap check, topology
+// Feeds: Estate checks (addressing), topology
 // One row per virtual hub, with its WAN's type and branch-to-branch setting, its gateways and firewall, and its static routes.
 // Hub VNet connections, hub route tables and routing intent are not in Resource Graph; spokes connected to a hub show up in the peerings query.
 resources
