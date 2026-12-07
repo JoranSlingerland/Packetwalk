@@ -133,3 +133,35 @@ describe('lookup server routes', () => {
     expect((await a.request(post('/api/ports', body, { 'X-Real-IP': '203.0.113.51' }))).status).toBe(400)
   })
 })
+
+describe('service tags route', () => {
+  const file = { cloud: 'azure', feeds: [], fetched: '2026-12-07T10:00:00Z', tags: [{ name: 'Storage' }], prefixes: [['198.51.100.0/24', [0]]] }
+  const withCloud = (get: () => Promise<unknown>, disabled: ProviderId[] = []) => {
+    const status = providerStatus({ disabled: new Set(disabled), abuseIpdbKey: undefined }, { geo: geoOff })
+    const services = {
+      status: () => status,
+      enabled: new Set(status.providers.filter((p) => p.enabled).map((p) => p.id)),
+      cloud: { get },
+    } as unknown as Services
+    return createApp(services, { rateLimitPerMinute: 30 })
+  }
+
+  it('sends the Azure list the server holds, with the calls behind it', async () => {
+    const r = await withCloud(async () => ({ index: { file } })).request('/api/service-tags')
+    expect(r.status).toBe(200)
+    expect(await r.json()).toEqual({ file, calls: [] })
+  })
+
+  it('passes on a failed refresh, and a failed download as 502', async () => {
+    const stale = await withCloud(async () => ({ index: { file }, error: "Couldn't refresh: timeout" })).request('/api/service-tags')
+    expect(await stale.json()).toMatchObject({ error: "Couldn't refresh: timeout" })
+    const failed = await withCloud(() => Promise.reject(new Error("Couldn't download the Azure ranges: timeout"))).request('/api/service-tags')
+    expect(failed.status).toBe(502)
+    expect(await failed.json()).toEqual({ error: "Couldn't download the Azure ranges: timeout" })
+  })
+
+  it('refuses when cloud lookups are off on the server', async () => {
+    const r = await withCloud(() => Promise.reject(new Error('not called')), ['cloud']).request('/api/service-tags')
+    expect(r.status).toBe(403)
+  })
+})

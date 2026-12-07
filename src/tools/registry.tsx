@@ -170,6 +170,8 @@ export const tools: ToolDef[] = [
     group: 'Azure analysis',
     release: 3,
     description: 'Which tags contain an IP, which prefixes a tag holds.',
+    keywords: 'service tag azure ip range prefix servicetags microsoft',
+    component: lazy(() => import('./service-tags/ServiceTags')),
   },
   { slug: 'nsg', title: 'NSG evaluator', group: 'Azure analysis', release: 4, description: 'Which rule allows or denies a flow, and why.' },
 ]

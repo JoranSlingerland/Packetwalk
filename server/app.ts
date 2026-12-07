@@ -5,7 +5,7 @@ import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import type { ZodType } from 'zod'
-import type { ApiError } from '../src/core/online/api'
+import type { ApiError, CallRecord, ServiceTagsResponse } from '../src/core/online/api'
 import { trace } from './dns/trace'
 import { ipLookup } from './ip/lookup'
 import { RateLimiter } from './rate-limit'
@@ -117,6 +117,17 @@ export function createApp(services: Services, options: AppOptions) {
     .post('/api/tls', rateLimit, ifEnabled('tls'), smallBody, json(tlsRequest), async (c) => {
       const { host, port } = c.req.valid('json')
       return c.json(await fetchCertificate(host, port, services), 200)
+    })
+    // The whole Azure service tags list, from the copy the cloud lookups keep (downloaded on first use).
+    .get('/api/service-tags', rateLimit, async (c) => {
+      if (!services.enabled.has('cloud')) return error(c, 403, 'Cloud range lookups are turned off on this server')
+      const calls: CallRecord[] = []
+      try {
+        const { index, error: refresh } = await services.cloud.get('azure', calls)
+        return c.json({ file: index.file, calls, ...(refresh ? { error: refresh } : {}) } satisfies ServiceTagsResponse, 200)
+      } catch (e) {
+        return error(c, 502, (e as Error).message)
+      }
     })
     .post('/api/ports', rateLimit, portLimit, ifEnabled('ports'), smallBody, json(portsRequest), async (c) => {
       const { host, ports } = c.req.valid('json')

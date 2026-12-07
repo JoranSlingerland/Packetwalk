@@ -61,11 +61,11 @@ Dropped for now, because they can't do what a user would expect:
 
 Done: released and running on Coolify (v1.3.0). Design help that needs no import. Azure's subnet rules (reserved IPs, minimum and maximum sizes, special-subnet sizes) are checked against current Microsoft docs when building and kept in one rules file with a "last checked" date.
 
-| Tool                    | What it does                                                                                                                                                                    |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Workload sizing         | Built: AKS (Overlay, Azure CNI, dynamic pod IPs, kubenet), App Service, Container Apps, SQL MI and PostgreSQL subnet sizes from Microsoft’s rules; opens in the Network planner |
-| Private endpoint helper | Built: 92 services from Microsoft’s private endpoint DNS table; pick services to get the zones, on-prem forwarders and CLI                                                      |
-| Service tag lookup      | Pull Microsoft's public service-tag JSON (or load it by hand); which tags contain an IP (done: What is this IP?, with AWS and Google too), which prefixes a tag holds           |
+| Tool                    | What it does                                                                                                                                                                                                                                                                         |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Workload sizing         | Built: AKS (Overlay, Azure CNI, dynamic pod IPs, kubenet), App Service, Container Apps, SQL MI and PostgreSQL subnet sizes from Microsoft’s rules; opens in the Network planner                                                                                                      |
+| Private endpoint helper | Built: 92 services from Microsoft’s private endpoint DNS table; pick services to get the zones, on-prem forwarders and CLI                                                                                                                                                           |
+| Service tag lookup      | Built (v3, under Azure analysis): the Azure list through the lookup server (`GET /api/service-tags`, the copy the cloud lookups keep) or `ServiceTags_Public_*.json` loaded by hand, kept in the browser; which tags hold an address or overlap a prefix, which prefixes a tag holds |
 
 ### Network planner (built; polish to come)
 

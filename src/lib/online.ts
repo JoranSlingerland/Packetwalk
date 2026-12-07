@@ -84,6 +84,7 @@ export const api = {
   ip: (json: IpRequest) => call(() => client.api.ip.$post({ json })),
   tls: (json: TlsRequest) => call(() => client.api.tls.$post({ json })),
   ports: (json: PortsRequest) => call(() => client.api.ports.$post({ json })),
+  serviceTags: () => call(() => client.api['service-tags'].$get()),
 }
 
 type StatusResponse = Awaited<ReturnType<typeof api.status>>
