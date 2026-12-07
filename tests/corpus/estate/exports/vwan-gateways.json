@@ -1,0 +1,146 @@
+{
+  "count": 2,
+  "data": [
+    {
+      "gateway": "vpngw-vhub-neu",
+      "kind": "vpngateways",
+      "gatewayId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-vwan/providers/microsoft.network/vpngateways/vpngw-vhub-neu",
+      "resourceGroup": "rg-vwan",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "location": "northeurope",
+      "hubId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-vwan/providers/microsoft.network/virtualhubs/vhub-neu",
+      "bgpAsn": 65515,
+      "bgpPeeringAddresses": [
+        {
+          "ipconfigurationId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-vwan/providers/Microsoft.Network/vpnGateways/vpngw-vhub-neu/ipConfigurations/Instance0",
+          "defaultBgpIpAddresses": [
+            "10.200.0.12"
+          ],
+          "customBgpIpAddresses": [],
+          "tunnelIpAddresses": [
+            "198.51.100.71"
+          ]
+        },
+        {
+          "ipconfigurationId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-vwan/providers/Microsoft.Network/vpnGateways/vpngw-vhub-neu/ipConfigurations/Instance1",
+          "defaultBgpIpAddresses": [
+            "10.200.0.13"
+          ],
+          "customBgpIpAddresses": [],
+          "tunnelIpAddresses": [
+            "198.51.100.72"
+          ]
+        }
+      ],
+      "scaleUnits": 1,
+      "vpnConnections": [
+        {
+          "name": "cn-site-branch1",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-vwan/providers/Microsoft.Network/vpnGateways/vpngw-vhub-neu/vpnConnections/cn-site-branch1",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "remoteVpnSite": {
+              "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-vwan/providers/Microsoft.Network/vpnSites/site-branch1"
+            },
+            "connectionStatus": "Connected",
+            "enableInternetSecurity": false,
+            "routingConfiguration": {
+              "associatedRouteTable": {
+                "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-vwan/providers/Microsoft.Network/virtualHubs/vhub-neu/hubRouteTables/defaultRouteTable"
+              },
+              "propagatedRouteTables": {
+                "labels": [
+                  "default"
+                ],
+                "ids": [
+                  {
+                    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-vwan/providers/Microsoft.Network/virtualHubs/vhub-neu/hubRouteTables/defaultRouteTable"
+                  }
+                ]
+              },
+              "vnetRoutes": {
+                "staticRoutes": []
+              }
+            },
+            "vpnLinkConnections": [
+              {
+                "name": "link-isp1",
+                "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-vwan/providers/Microsoft.Network/vpnGateways/vpngw-vhub-neu/vpnConnections/cn-site-branch1/vpnLinkConnections/link-isp1",
+                "properties": {
+                  "vpnSiteLink": {
+                    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-vwan/providers/Microsoft.Network/vpnSites/site-branch1/vpnSiteLinks/link-isp1"
+                  },
+                  "vpnConnectionProtocolType": "IKEv2",
+                  "enableBgp": true,
+                  "connectionStatus": "Connected"
+                }
+              },
+              {
+                "name": "link-isp2",
+                "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-vwan/providers/Microsoft.Network/vpnGateways/vpngw-vhub-neu/vpnConnections/cn-site-branch1/vpnLinkConnections/link-isp2",
+                "properties": {
+                  "vpnSiteLink": {
+                    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-vwan/providers/Microsoft.Network/vpnSites/site-branch1/vpnSiteLinks/link-isp2"
+                  },
+                  "vpnConnectionProtocolType": "IKEv2",
+                  "enableBgp": true,
+                  "connectionStatus": "Connected"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "expressRouteConnections": null,
+      "p2sConfigurations": null
+    },
+    {
+      "gateway": "ergw-vhub-neu",
+      "kind": "expressroutegateways",
+      "gatewayId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-vwan/providers/microsoft.network/expressroutegateways/ergw-vhub-neu",
+      "resourceGroup": "rg-vwan",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "location": "northeurope",
+      "hubId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-vwan/providers/microsoft.network/virtualhubs/vhub-neu",
+      "bgpAsn": null,
+      "bgpPeeringAddresses": null,
+      "scaleUnits": null,
+      "vpnConnections": null,
+      "expressRouteConnections": [
+        {
+          "name": "cn-erc-dc1",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-vwan/providers/Microsoft.Network/expressRouteGateways/ergw-vhub-neu/expressRouteConnections/cn-erc-dc1",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "expressRouteCircuitPeering": {
+              "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-vwan/providers/Microsoft.Network/expressRouteCircuits/erc-dc1/peerings/AzurePrivatePeering"
+            },
+            "routingWeight": 0,
+            "enableInternetSecurity": false,
+            "routingConfiguration": {
+              "associatedRouteTable": {
+                "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-vwan/providers/Microsoft.Network/virtualHubs/vhub-neu/hubRouteTables/defaultRouteTable"
+              },
+              "propagatedRouteTables": {
+                "labels": [
+                  "default"
+                ],
+                "ids": [
+                  {
+                    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-vwan/providers/Microsoft.Network/virtualHubs/vhub-neu/hubRouteTables/defaultRouteTable"
+                  }
+                ]
+              },
+              "vnetRoutes": {
+                "staticRoutes": []
+              }
+            }
+          }
+        }
+      ],
+      "p2sConfigurations": null
+    }
+  ],
+  "skip_token": null,
+  "total_records": 2
+}

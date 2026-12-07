@@ -1,0 +1,946 @@
+{
+  "count": 5,
+  "data": [
+    {
+      "nsg": "nsg-hub-shared",
+      "nsgId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/networksecuritygroups/nsg-hub-shared",
+      "resourceGroup": "rg-hub-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "location": "westeurope",
+      "rules": [
+        {
+          "name": "allow-rdp-from-dc1",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/networkSecurityGroups/nsg-hub-shared/securityRules/allow-rdp-from-dc1",
+          "type": "Microsoft.Network/networkSecurityGroups/securityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "protocol": "Tcp",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "3389",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "192.168.10.0/24",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "10.100.4.0/24",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 100,
+            "direction": "Inbound"
+          }
+        },
+        {
+          "name": "deny-internet-inbound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/networkSecurityGroups/nsg-hub-shared/securityRules/deny-internet-inbound",
+          "type": "Microsoft.Network/networkSecurityGroups/securityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "Internet",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "*",
+            "destinationAddressPrefixes": [],
+            "access": "Deny",
+            "priority": 4000,
+            "direction": "Inbound"
+          }
+        }
+      ],
+      "defaultRules": [
+        {
+          "name": "AllowVnetInBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/networkSecurityGroups/nsg-hub-shared/defaultSecurityRules/AllowVnetInBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Allow inbound traffic from all VMs in VNET",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "VirtualNetwork",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "VirtualNetwork",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 65000,
+            "direction": "Inbound"
+          }
+        },
+        {
+          "name": "AllowAzureLoadBalancerInBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/networkSecurityGroups/nsg-hub-shared/defaultSecurityRules/AllowAzureLoadBalancerInBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Allow inbound traffic from azure load balancer",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "AzureLoadBalancer",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "*",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 65001,
+            "direction": "Inbound"
+          }
+        },
+        {
+          "name": "DenyAllInBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/networkSecurityGroups/nsg-hub-shared/defaultSecurityRules/DenyAllInBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Deny all inbound traffic",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "*",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "*",
+            "destinationAddressPrefixes": [],
+            "access": "Deny",
+            "priority": 65500,
+            "direction": "Inbound"
+          }
+        },
+        {
+          "name": "AllowVnetOutBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/networkSecurityGroups/nsg-hub-shared/defaultSecurityRules/AllowVnetOutBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Allow outbound traffic from all VMs to all VMs in VNET",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "VirtualNetwork",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "VirtualNetwork",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 65000,
+            "direction": "Outbound"
+          }
+        },
+        {
+          "name": "AllowInternetOutBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/networkSecurityGroups/nsg-hub-shared/defaultSecurityRules/AllowInternetOutBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Allow outbound traffic from all VMs to Internet",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "*",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "Internet",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 65001,
+            "direction": "Outbound"
+          }
+        },
+        {
+          "name": "DenyAllOutBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/networkSecurityGroups/nsg-hub-shared/defaultSecurityRules/DenyAllOutBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Deny all outbound traffic",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "*",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "*",
+            "destinationAddressPrefixes": [],
+            "access": "Deny",
+            "priority": 65500,
+            "direction": "Outbound"
+          }
+        }
+      ],
+      "subnets": [
+        {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/virtualNetworks/vnet-hub/subnets/snet-shared"
+        }
+      ],
+      "nics": null
+    },
+    {
+      "nsg": "nsg-vm-jump",
+      "nsgId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/networksecuritygroups/nsg-vm-jump",
+      "resourceGroup": "rg-hub-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "location": "westeurope",
+      "rules": [
+        {
+          "name": "allow-ssh-from-dc1",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/networkSecurityGroups/nsg-vm-jump/securityRules/allow-ssh-from-dc1",
+          "type": "Microsoft.Network/networkSecurityGroups/securityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "protocol": "Tcp",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "22",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "192.168.10.0/24",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "*",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 100,
+            "direction": "Inbound"
+          }
+        }
+      ],
+      "defaultRules": [
+        {
+          "name": "AllowVnetInBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/networkSecurityGroups/nsg-vm-jump/defaultSecurityRules/AllowVnetInBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Allow inbound traffic from all VMs in VNET",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "VirtualNetwork",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "VirtualNetwork",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 65000,
+            "direction": "Inbound"
+          }
+        },
+        {
+          "name": "AllowAzureLoadBalancerInBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/networkSecurityGroups/nsg-vm-jump/defaultSecurityRules/AllowAzureLoadBalancerInBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Allow inbound traffic from azure load balancer",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "AzureLoadBalancer",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "*",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 65001,
+            "direction": "Inbound"
+          }
+        },
+        {
+          "name": "DenyAllInBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/networkSecurityGroups/nsg-vm-jump/defaultSecurityRules/DenyAllInBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Deny all inbound traffic",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "*",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "*",
+            "destinationAddressPrefixes": [],
+            "access": "Deny",
+            "priority": 65500,
+            "direction": "Inbound"
+          }
+        },
+        {
+          "name": "AllowVnetOutBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/networkSecurityGroups/nsg-vm-jump/defaultSecurityRules/AllowVnetOutBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Allow outbound traffic from all VMs to all VMs in VNET",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "VirtualNetwork",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "VirtualNetwork",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 65000,
+            "direction": "Outbound"
+          }
+        },
+        {
+          "name": "AllowInternetOutBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/networkSecurityGroups/nsg-vm-jump/defaultSecurityRules/AllowInternetOutBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Allow outbound traffic from all VMs to Internet",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "*",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "Internet",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 65001,
+            "direction": "Outbound"
+          }
+        },
+        {
+          "name": "DenyAllOutBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/networkSecurityGroups/nsg-vm-jump/defaultSecurityRules/DenyAllOutBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Deny all outbound traffic",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "*",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "*",
+            "destinationAddressPrefixes": [],
+            "access": "Deny",
+            "priority": 65500,
+            "direction": "Outbound"
+          }
+        }
+      ],
+      "subnets": null,
+      "nics": [
+        {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/networkInterfaces/nic-hub-jump01"
+        }
+      ]
+    },
+    {
+      "nsg": "nsg-spoke1-app",
+      "nsgId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke1-network/providers/microsoft.network/networksecuritygroups/nsg-spoke1-app",
+      "resourceGroup": "rg-spoke1-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000002",
+      "location": "westeurope",
+      "rules": [
+        {
+          "name": "allow-https-from-hub",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke1-app/securityRules/allow-https-from-hub",
+          "type": "Microsoft.Network/networkSecurityGroups/securityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "protocol": "Tcp",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "443",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "10.100.4.0/24",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "*",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 100,
+            "direction": "Inbound"
+          }
+        },
+        {
+          "name": "allow-app-from-web",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke1-app/securityRules/allow-app-from-web",
+          "type": "Microsoft.Network/networkSecurityGroups/securityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "protocol": "Tcp",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRanges": [
+              "8080-8081",
+              "9443"
+            ],
+            "sourceAddressPrefixes": [
+              "10.102.1.0/24",
+              "2001:db8:102:1::/64"
+            ],
+            "destinationAddressPrefix": "10.101.1.0/24",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 110,
+            "direction": "Inbound"
+          }
+        },
+        {
+          "name": "deny-all-inbound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke1-app/securityRules/deny-all-inbound",
+          "type": "Microsoft.Network/networkSecurityGroups/securityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "*",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "*",
+            "destinationAddressPrefixes": [],
+            "access": "Deny",
+            "priority": 4096,
+            "direction": "Inbound"
+          }
+        }
+      ],
+      "defaultRules": [
+        {
+          "name": "AllowVnetInBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke1-app/defaultSecurityRules/AllowVnetInBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Allow inbound traffic from all VMs in VNET",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "VirtualNetwork",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "VirtualNetwork",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 65000,
+            "direction": "Inbound"
+          }
+        },
+        {
+          "name": "AllowAzureLoadBalancerInBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke1-app/defaultSecurityRules/AllowAzureLoadBalancerInBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Allow inbound traffic from azure load balancer",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "AzureLoadBalancer",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "*",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 65001,
+            "direction": "Inbound"
+          }
+        },
+        {
+          "name": "DenyAllInBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke1-app/defaultSecurityRules/DenyAllInBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Deny all inbound traffic",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "*",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "*",
+            "destinationAddressPrefixes": [],
+            "access": "Deny",
+            "priority": 65500,
+            "direction": "Inbound"
+          }
+        },
+        {
+          "name": "AllowVnetOutBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke1-app/defaultSecurityRules/AllowVnetOutBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Allow outbound traffic from all VMs to all VMs in VNET",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "VirtualNetwork",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "VirtualNetwork",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 65000,
+            "direction": "Outbound"
+          }
+        },
+        {
+          "name": "AllowInternetOutBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke1-app/defaultSecurityRules/AllowInternetOutBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Allow outbound traffic from all VMs to Internet",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "*",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "Internet",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 65001,
+            "direction": "Outbound"
+          }
+        },
+        {
+          "name": "DenyAllOutBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke1-app/defaultSecurityRules/DenyAllOutBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Deny all outbound traffic",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "*",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "*",
+            "destinationAddressPrefixes": [],
+            "access": "Deny",
+            "priority": 65500,
+            "direction": "Outbound"
+          }
+        }
+      ],
+      "subnets": [
+        {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/virtualNetworks/vnet-spoke1/subnets/snet-app"
+        }
+      ],
+      "nics": null
+    },
+    {
+      "nsg": "nsg-spoke1-data",
+      "nsgId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke1-network/providers/microsoft.network/networksecuritygroups/nsg-spoke1-data",
+      "resourceGroup": "rg-spoke1-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000002",
+      "location": "westeurope",
+      "rules": [
+        {
+          "name": "allow-sql-from-app",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke1-data/securityRules/allow-sql-from-app",
+          "type": "Microsoft.Network/networkSecurityGroups/securityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "protocol": "Tcp",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "1433",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "10.101.1.0/24",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "10.101.2.0/24",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 100,
+            "direction": "Inbound"
+          }
+        },
+        {
+          "name": "deny-vnet-inbound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke1-data/securityRules/deny-vnet-inbound",
+          "type": "Microsoft.Network/networkSecurityGroups/securityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "VirtualNetwork",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "*",
+            "destinationAddressPrefixes": [],
+            "access": "Deny",
+            "priority": 4000,
+            "direction": "Inbound"
+          }
+        },
+        {
+          "name": "deny-internet-outbound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke1-data/securityRules/deny-internet-outbound",
+          "type": "Microsoft.Network/networkSecurityGroups/securityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "*",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "Internet",
+            "destinationAddressPrefixes": [],
+            "access": "Deny",
+            "priority": 4000,
+            "direction": "Outbound"
+          }
+        }
+      ],
+      "defaultRules": [
+        {
+          "name": "AllowVnetInBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke1-data/defaultSecurityRules/AllowVnetInBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Allow inbound traffic from all VMs in VNET",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "VirtualNetwork",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "VirtualNetwork",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 65000,
+            "direction": "Inbound"
+          }
+        },
+        {
+          "name": "AllowAzureLoadBalancerInBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke1-data/defaultSecurityRules/AllowAzureLoadBalancerInBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Allow inbound traffic from azure load balancer",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "AzureLoadBalancer",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "*",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 65001,
+            "direction": "Inbound"
+          }
+        },
+        {
+          "name": "DenyAllInBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke1-data/defaultSecurityRules/DenyAllInBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Deny all inbound traffic",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "*",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "*",
+            "destinationAddressPrefixes": [],
+            "access": "Deny",
+            "priority": 65500,
+            "direction": "Inbound"
+          }
+        },
+        {
+          "name": "AllowVnetOutBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke1-data/defaultSecurityRules/AllowVnetOutBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Allow outbound traffic from all VMs to all VMs in VNET",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "VirtualNetwork",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "VirtualNetwork",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 65000,
+            "direction": "Outbound"
+          }
+        },
+        {
+          "name": "AllowInternetOutBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke1-data/defaultSecurityRules/AllowInternetOutBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Allow outbound traffic from all VMs to Internet",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "*",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "Internet",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 65001,
+            "direction": "Outbound"
+          }
+        },
+        {
+          "name": "DenyAllOutBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke1-data/defaultSecurityRules/DenyAllOutBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Deny all outbound traffic",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "*",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "*",
+            "destinationAddressPrefixes": [],
+            "access": "Deny",
+            "priority": 65500,
+            "direction": "Outbound"
+          }
+        }
+      ],
+      "subnets": [
+        {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke1-network/providers/Microsoft.Network/virtualNetworks/vnet-spoke1/subnets/snet-data"
+        }
+      ],
+      "nics": null
+    },
+    {
+      "nsg": "nsg-spoke2-web",
+      "nsgId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke2-network/providers/microsoft.network/networksecuritygroups/nsg-spoke2-web",
+      "resourceGroup": "rg-spoke2-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000002",
+      "location": "westeurope",
+      "rules": [
+        {
+          "name": "allow-https-internet",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke2-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke2-web/securityRules/allow-https-internet",
+          "type": "Microsoft.Network/networkSecurityGroups/securityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "protocol": "Tcp",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "443",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "Internet",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "*",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 100,
+            "direction": "Inbound"
+          }
+        },
+        {
+          "name": "allow-icmp-vnet",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke2-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke2-web/securityRules/allow-icmp-vnet",
+          "type": "Microsoft.Network/networkSecurityGroups/securityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "protocol": "Icmp",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "VirtualNetwork",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "*",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 200,
+            "direction": "Inbound"
+          }
+        }
+      ],
+      "defaultRules": [
+        {
+          "name": "AllowVnetInBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke2-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke2-web/defaultSecurityRules/AllowVnetInBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Allow inbound traffic from all VMs in VNET",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "VirtualNetwork",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "VirtualNetwork",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 65000,
+            "direction": "Inbound"
+          }
+        },
+        {
+          "name": "AllowAzureLoadBalancerInBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke2-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke2-web/defaultSecurityRules/AllowAzureLoadBalancerInBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Allow inbound traffic from azure load balancer",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "AzureLoadBalancer",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "*",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 65001,
+            "direction": "Inbound"
+          }
+        },
+        {
+          "name": "DenyAllInBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke2-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke2-web/defaultSecurityRules/DenyAllInBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Deny all inbound traffic",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "*",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "*",
+            "destinationAddressPrefixes": [],
+            "access": "Deny",
+            "priority": 65500,
+            "direction": "Inbound"
+          }
+        },
+        {
+          "name": "AllowVnetOutBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke2-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke2-web/defaultSecurityRules/AllowVnetOutBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Allow outbound traffic from all VMs to all VMs in VNET",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "VirtualNetwork",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "VirtualNetwork",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 65000,
+            "direction": "Outbound"
+          }
+        },
+        {
+          "name": "AllowInternetOutBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke2-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke2-web/defaultSecurityRules/AllowInternetOutBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Allow outbound traffic from all VMs to Internet",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "*",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "Internet",
+            "destinationAddressPrefixes": [],
+            "access": "Allow",
+            "priority": 65001,
+            "direction": "Outbound"
+          }
+        },
+        {
+          "name": "DenyAllOutBound",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke2-network/providers/Microsoft.Network/networkSecurityGroups/nsg-spoke2-web/defaultSecurityRules/DenyAllOutBound",
+          "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+          "properties": {
+            "provisioningState": "Succeeded",
+            "description": "Deny all outbound traffic",
+            "protocol": "*",
+            "sourcePortRange": "*",
+            "sourcePortRanges": [],
+            "destinationPortRange": "*",
+            "destinationPortRanges": [],
+            "sourceAddressPrefix": "*",
+            "sourceAddressPrefixes": [],
+            "destinationAddressPrefix": "*",
+            "destinationAddressPrefixes": [],
+            "access": "Deny",
+            "priority": 65500,
+            "direction": "Outbound"
+          }
+        }
+      ],
+      "subnets": [
+        {
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/rg-spoke2-network/providers/Microsoft.Network/virtualNetworks/vnet-spoke2/subnets/snet-web"
+        }
+      ],
+      "nics": null
+    }
+  ],
+  "skip_token": null,
+  "total_records": 5
+}

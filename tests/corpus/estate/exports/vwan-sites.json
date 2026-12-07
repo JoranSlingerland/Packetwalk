@@ -1,0 +1,45 @@
+{
+  "count": 2,
+  "data": [
+    {
+      "site": "site-branch1",
+      "siteId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-vwan/providers/microsoft.network/vpnsites/site-branch1",
+      "resourceGroup": "rg-vwan",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "location": "northeurope",
+      "wanId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-vwan/providers/microsoft.network/virtualwans/vwan-corp",
+      "addressPrefixes": [
+        "10.40.0.0/16"
+      ],
+      "deviceVendor": "Generic",
+      "siteLink": "link-isp1",
+      "linkIp": "203.0.113.40",
+      "linkFqdn": "",
+      "linkAsn": 65040,
+      "linkBgpAddress": "10.40.255.1",
+      "linkProvider": "ISP One",
+      "linkSpeedMbps": 500
+    },
+    {
+      "site": "site-branch1",
+      "siteId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-vwan/providers/microsoft.network/vpnsites/site-branch1",
+      "resourceGroup": "rg-vwan",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "location": "northeurope",
+      "wanId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-vwan/providers/microsoft.network/virtualwans/vwan-corp",
+      "addressPrefixes": [
+        "10.40.0.0/16"
+      ],
+      "deviceVendor": "Generic",
+      "siteLink": "link-isp2",
+      "linkIp": "",
+      "linkFqdn": "branch1-isp2.example.net",
+      "linkAsn": 65040,
+      "linkBgpAddress": "10.40.255.2",
+      "linkProvider": "ISP Two",
+      "linkSpeedMbps": 100
+    }
+  ],
+  "skip_token": null,
+  "total_records": 2
+}

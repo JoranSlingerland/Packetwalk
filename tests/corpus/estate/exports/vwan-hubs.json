@@ -1,0 +1,33 @@
+{
+  "count": 1,
+  "data": [
+    {
+      "hub": "vhub-neu",
+      "hubId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-vwan/providers/microsoft.network/virtualhubs/vhub-neu",
+      "resourceGroup": "rg-vwan",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "location": "northeurope",
+      "wan": "vwan-corp",
+      "wanId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-vwan/providers/microsoft.network/virtualwans/vwan-corp",
+      "wanType": "Standard",
+      "branchToBranch": true,
+      "addressPrefix": "10.200.0.0/23",
+      "sku": "Standard",
+      "routingState": "Provisioned",
+      "routingPreference": "ExpressRoute",
+      "routerAsn": 65515,
+      "routerIps": [
+        "10.200.0.68",
+        "10.200.0.69"
+      ],
+      "vpnGatewayId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-vwan/providers/microsoft.network/vpngateways/vpngw-vhub-neu",
+      "expressRouteGatewayId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-vwan/providers/microsoft.network/expressroutegateways/ergw-vhub-neu",
+      "p2sGatewayId": "",
+      "firewallId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-vwan/providers/microsoft.network/azurefirewalls/afw-vhub-neu",
+      "securityProvider": "",
+      "staticRoutes": []
+    }
+  ],
+  "skip_token": null,
+  "total_records": 1
+}

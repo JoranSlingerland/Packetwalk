@@ -1,0 +1,9 @@
+// Title: Private DNS A records
+// Feeds: Private endpoint helper
+// One row per A record set in a private zone. These live in the dnsresources table, not resources.
+dnsresources
+| where type =~ 'microsoft.network/privatednszones/a'
+| project zone = tostring(split(id, '/')[8]), name, resourceGroup, subscriptionId,
+    fqdn = tostring(properties.fqdn),
+    ttl = toint(properties.ttl),
+    records = properties.aRecords

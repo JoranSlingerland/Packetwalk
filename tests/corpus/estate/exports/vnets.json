@@ -1,0 +1,286 @@
+{
+  "count": 13,
+  "data": [
+    {
+      "vnet": "vnet-hub",
+      "vnetId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/virtualnetworks/vnet-hub",
+      "resourceGroup": "rg-hub-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "location": "westeurope",
+      "addressSpace": [
+        "10.100.0.0/16",
+        "2001:db8:100::/48"
+      ],
+      "dnsServers": [
+        "10.100.3.4"
+      ],
+      "subnet": "GatewaySubnet",
+      "subnetPrefix": "10.100.0.0/27",
+      "subnetPrefixes": null,
+      "nsgId": "",
+      "routeTableId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/routetables/rt-hub-gateway",
+      "natGatewayId": "",
+      "delegations": []
+    },
+    {
+      "vnet": "vnet-hub",
+      "vnetId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/virtualnetworks/vnet-hub",
+      "resourceGroup": "rg-hub-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "location": "westeurope",
+      "addressSpace": [
+        "10.100.0.0/16",
+        "2001:db8:100::/48"
+      ],
+      "dnsServers": [
+        "10.100.3.4"
+      ],
+      "subnet": "AzureFirewallSubnet",
+      "subnetPrefix": "10.100.1.0/26",
+      "subnetPrefixes": null,
+      "nsgId": "",
+      "routeTableId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/routetables/rt-hub-azfw",
+      "natGatewayId": "",
+      "delegations": []
+    },
+    {
+      "vnet": "vnet-hub",
+      "vnetId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/virtualnetworks/vnet-hub",
+      "resourceGroup": "rg-hub-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "location": "westeurope",
+      "addressSpace": [
+        "10.100.0.0/16",
+        "2001:db8:100::/48"
+      ],
+      "dnsServers": [
+        "10.100.3.4"
+      ],
+      "subnet": "AzureBastionSubnet",
+      "subnetPrefix": "10.100.2.0/26",
+      "subnetPrefixes": null,
+      "nsgId": "",
+      "routeTableId": "",
+      "natGatewayId": "",
+      "delegations": []
+    },
+    {
+      "vnet": "vnet-hub",
+      "vnetId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/virtualnetworks/vnet-hub",
+      "resourceGroup": "rg-hub-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "location": "westeurope",
+      "addressSpace": [
+        "10.100.0.0/16",
+        "2001:db8:100::/48"
+      ],
+      "dnsServers": [
+        "10.100.3.4"
+      ],
+      "subnet": "snet-dns-inbound",
+      "subnetPrefix": "10.100.3.0/28",
+      "subnetPrefixes": null,
+      "nsgId": "",
+      "routeTableId": "",
+      "natGatewayId": "",
+      "delegations": [
+        {
+          "name": "Microsoft.Network.dnsResolvers",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/virtualNetworks/vnet-hub/subnets/snet-dns-inbound/delegations/Microsoft.Network.dnsResolvers",
+          "properties": {
+            "serviceName": "Microsoft.Network/dnsResolvers",
+            "actions": [
+              "Microsoft.Network/virtualNetworks/subnets/join/action"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "vnet": "vnet-hub",
+      "vnetId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/virtualnetworks/vnet-hub",
+      "resourceGroup": "rg-hub-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "location": "westeurope",
+      "addressSpace": [
+        "10.100.0.0/16",
+        "2001:db8:100::/48"
+      ],
+      "dnsServers": [
+        "10.100.3.4"
+      ],
+      "subnet": "snet-shared",
+      "subnetPrefix": "",
+      "subnetPrefixes": [
+        "10.100.4.0/24"
+      ],
+      "nsgId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/networksecuritygroups/nsg-hub-shared",
+      "routeTableId": "",
+      "natGatewayId": "",
+      "delegations": []
+    },
+    {
+      "vnet": "vnet-hub",
+      "vnetId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/virtualnetworks/vnet-hub",
+      "resourceGroup": "rg-hub-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "location": "westeurope",
+      "addressSpace": [
+        "10.100.0.0/16",
+        "2001:db8:100::/48"
+      ],
+      "dnsServers": [
+        "10.100.3.4"
+      ],
+      "subnet": "snet-nva",
+      "subnetPrefix": "",
+      "subnetPrefixes": [
+        "10.100.5.0/28",
+        "2001:db8:100:1::/64"
+      ],
+      "nsgId": "",
+      "routeTableId": "",
+      "natGatewayId": "",
+      "delegations": []
+    },
+    {
+      "vnet": "vnet-spoke1",
+      "vnetId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke1-network/providers/microsoft.network/virtualnetworks/vnet-spoke1",
+      "resourceGroup": "rg-spoke1-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000002",
+      "location": "westeurope",
+      "addressSpace": [
+        "10.101.0.0/16"
+      ],
+      "dnsServers": [
+        "10.100.3.4"
+      ],
+      "subnet": "snet-app",
+      "subnetPrefix": "10.101.1.0/24",
+      "subnetPrefixes": null,
+      "nsgId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke1-network/providers/microsoft.network/networksecuritygroups/nsg-spoke1-app",
+      "routeTableId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke1-network/providers/microsoft.network/routetables/rt-spoke1",
+      "natGatewayId": "",
+      "delegations": []
+    },
+    {
+      "vnet": "vnet-spoke1",
+      "vnetId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke1-network/providers/microsoft.network/virtualnetworks/vnet-spoke1",
+      "resourceGroup": "rg-spoke1-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000002",
+      "location": "westeurope",
+      "addressSpace": [
+        "10.101.0.0/16"
+      ],
+      "dnsServers": [
+        "10.100.3.4"
+      ],
+      "subnet": "snet-data",
+      "subnetPrefix": "10.101.2.0/24",
+      "subnetPrefixes": null,
+      "nsgId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke1-network/providers/microsoft.network/networksecuritygroups/nsg-spoke1-data",
+      "routeTableId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke1-network/providers/microsoft.network/routetables/rt-spoke1",
+      "natGatewayId": "",
+      "delegations": []
+    },
+    {
+      "vnet": "vnet-spoke1",
+      "vnetId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke1-network/providers/microsoft.network/virtualnetworks/vnet-spoke1",
+      "resourceGroup": "rg-spoke1-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000002",
+      "location": "westeurope",
+      "addressSpace": [
+        "10.101.0.0/16"
+      ],
+      "dnsServers": [
+        "10.100.3.4"
+      ],
+      "subnet": "snet-pe",
+      "subnetPrefix": "10.101.3.0/27",
+      "subnetPrefixes": null,
+      "nsgId": "",
+      "routeTableId": "",
+      "natGatewayId": "",
+      "delegations": []
+    },
+    {
+      "vnet": "vnet-spoke2",
+      "vnetId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke2-network/providers/microsoft.network/virtualnetworks/vnet-spoke2",
+      "resourceGroup": "rg-spoke2-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000002",
+      "location": "westeurope",
+      "addressSpace": [
+        "10.102.0.0/16",
+        "2001:db8:102::/48"
+      ],
+      "dnsServers": [],
+      "subnet": "snet-web",
+      "subnetPrefix": "",
+      "subnetPrefixes": [
+        "10.102.1.0/24",
+        "2001:db8:102:1::/64"
+      ],
+      "nsgId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke2-network/providers/microsoft.network/networksecuritygroups/nsg-spoke2-web",
+      "routeTableId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke2-network/providers/microsoft.network/routetables/rt-spoke2",
+      "natGatewayId": "",
+      "delegations": []
+    },
+    {
+      "vnet": "vnet-spoke2",
+      "vnetId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke2-network/providers/microsoft.network/virtualnetworks/vnet-spoke2",
+      "resourceGroup": "rg-spoke2-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000002",
+      "location": "westeurope",
+      "addressSpace": [
+        "10.102.0.0/16",
+        "2001:db8:102::/48"
+      ],
+      "dnsServers": [],
+      "subnet": "snet-aks",
+      "subnetPrefix": "10.102.16.0/20",
+      "subnetPrefixes": null,
+      "nsgId": "",
+      "routeTableId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke2-network/providers/microsoft.network/routetables/rt-spoke2",
+      "natGatewayId": "",
+      "delegations": []
+    },
+    {
+      "vnet": "vnet-legacy",
+      "vnetId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-legacy/providers/microsoft.network/virtualnetworks/vnet-legacy",
+      "resourceGroup": "rg-legacy",
+      "subscriptionId": "00000000-0000-0000-0000-000000000002",
+      "location": "westeurope",
+      "addressSpace": [
+        "10.101.128.0/20"
+      ],
+      "dnsServers": [],
+      "subnet": "",
+      "subnetPrefix": "",
+      "subnetPrefixes": null,
+      "nsgId": "",
+      "routeTableId": "",
+      "natGatewayId": "",
+      "delegations": null
+    },
+    {
+      "vnet": "vnet-spoke3",
+      "vnetId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke3-network/providers/microsoft.network/virtualnetworks/vnet-spoke3",
+      "resourceGroup": "rg-spoke3-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000002",
+      "location": "northeurope",
+      "addressSpace": [
+        "10.201.0.0/16"
+      ],
+      "dnsServers": [],
+      "subnet": "snet-app",
+      "subnetPrefix": "10.201.1.0/24",
+      "subnetPrefixes": null,
+      "nsgId": "",
+      "routeTableId": "",
+      "natGatewayId": "",
+      "delegations": []
+    }
+  ],
+  "skip_token": null,
+  "total_records": 13
+}

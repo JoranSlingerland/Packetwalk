@@ -1,0 +1,94 @@
+{
+  "count": 5,
+  "data": [
+    {
+      "vnet": "vnet-hub",
+      "vnetId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/virtualnetworks/vnet-hub",
+      "resourceGroup": "rg-hub-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "peering": "hub-to-spoke1",
+      "remoteVnetId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke1-network/providers/microsoft.network/virtualnetworks/vnet-spoke1",
+      "remoteAddressSpace": [
+        "10.101.0.0/16"
+      ],
+      "state": "Connected",
+      "syncLevel": "FullyInSync",
+      "allowVnetAccess": true,
+      "allowForwardedTraffic": true,
+      "allowGatewayTransit": true,
+      "useRemoteGateways": false
+    },
+    {
+      "vnet": "vnet-hub",
+      "vnetId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/virtualnetworks/vnet-hub",
+      "resourceGroup": "rg-hub-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "peering": "hub-to-spoke2",
+      "remoteVnetId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke2-network/providers/microsoft.network/virtualnetworks/vnet-spoke2",
+      "remoteAddressSpace": [
+        "10.102.0.0/16",
+        "2001:db8:102::/48"
+      ],
+      "state": "Connected",
+      "syncLevel": "FullyInSync",
+      "allowVnetAccess": true,
+      "allowForwardedTraffic": true,
+      "allowGatewayTransit": true,
+      "useRemoteGateways": false
+    },
+    {
+      "vnet": "vnet-spoke1",
+      "vnetId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke1-network/providers/microsoft.network/virtualnetworks/vnet-spoke1",
+      "resourceGroup": "rg-spoke1-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000002",
+      "peering": "spoke1-to-hub",
+      "remoteVnetId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/virtualnetworks/vnet-hub",
+      "remoteAddressSpace": [
+        "10.100.0.0/16",
+        "2001:db8:100::/48"
+      ],
+      "state": "Connected",
+      "syncLevel": "FullyInSync",
+      "allowVnetAccess": true,
+      "allowForwardedTraffic": true,
+      "allowGatewayTransit": false,
+      "useRemoteGateways": true
+    },
+    {
+      "vnet": "vnet-spoke2",
+      "vnetId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke2-network/providers/microsoft.network/virtualnetworks/vnet-spoke2",
+      "resourceGroup": "rg-spoke2-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000002",
+      "peering": "spoke2-to-hub",
+      "remoteVnetId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/virtualnetworks/vnet-hub",
+      "remoteAddressSpace": [
+        "10.100.0.0/16"
+      ],
+      "state": "Connected",
+      "syncLevel": "LocalNotInSync",
+      "allowVnetAccess": true,
+      "allowForwardedTraffic": true,
+      "allowGatewayTransit": false,
+      "useRemoteGateways": false
+    },
+    {
+      "vnet": "vnet-spoke3",
+      "vnetId": "/subscriptions/00000000-0000-0000-0000-000000000002/resourcegroups/rg-spoke3-network/providers/microsoft.network/virtualnetworks/vnet-spoke3",
+      "resourceGroup": "rg-spoke3-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000002",
+      "peering": "RemoteVnetToHubPeering_6f0c2b1a-0000-4000-8000-0000000000bb",
+      "remoteVnetId": "/subscriptions/11111111-2222-3333-4444-555555555555/resourcegroups/rg_vhub-neu_6f0c2b1a-0000-4000-8000-0000000000aa/providers/microsoft.network/virtualnetworks/hv_vhub-neu_6f0c2b1a-0000-4000-8000-0000000000aa",
+      "remoteAddressSpace": [
+        "10.200.0.0/23"
+      ],
+      "state": "Connected",
+      "syncLevel": "FullyInSync",
+      "allowVnetAccess": true,
+      "allowForwardedTraffic": true,
+      "allowGatewayTransit": false,
+      "useRemoteGateways": true
+    }
+  ],
+  "skip_token": null,
+  "total_records": 5
+}

@@ -1,0 +1,10 @@
+// Title: NSGs with rules and attachments
+// Feeds: NSG evaluator
+// One row per NSG. Rules, default rules and the subnets and NICs it is attached to stay as nested lists.
+resources
+| where type =~ 'microsoft.network/networksecuritygroups'
+| project nsg = name, nsgId = tolower(id), resourceGroup, subscriptionId, location,
+    rules = properties.securityRules,
+    defaultRules = properties.defaultSecurityRules,
+    subnets = properties.subnets,
+    nics = properties.networkInterfaces

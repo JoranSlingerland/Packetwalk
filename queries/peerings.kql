@@ -1,0 +1,18 @@
+// Title: VNet peerings
+// Feeds: Topology, peering checks
+// One row per peering, seen from the VNet that holds it; a working peering shows up once from each side.
+// A VNet connected to a Virtual WAN hub has a peering to the hub's own VNet, which lives in a Microsoft subscription and so has no row of its own.
+resources
+| where type =~ 'microsoft.network/virtualnetworks'
+| mv-expand peering = properties.virtualNetworkPeerings
+| where isnotempty(peering)
+| project vnet = name, vnetId = tolower(id), resourceGroup, subscriptionId,
+    peering = tostring(peering.name),
+    remoteVnetId = tolower(tostring(peering.properties.remoteVirtualNetwork.id)),
+    remoteAddressSpace = peering.properties.remoteAddressSpace.addressPrefixes,
+    state = tostring(peering.properties.peeringState),
+    syncLevel = tostring(peering.properties.peeringSyncLevel),
+    allowVnetAccess = tobool(peering.properties.allowVirtualNetworkAccess),
+    allowForwardedTraffic = tobool(peering.properties.allowForwardedTraffic),
+    allowGatewayTransit = tobool(peering.properties.allowGatewayTransit),
+    useRemoteGateways = tobool(peering.properties.useRemoteGateways)

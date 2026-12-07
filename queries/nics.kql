@@ -1,0 +1,16 @@
+// Title: NICs and private IPs
+// Feeds: Which resource is this IP?, packet walk start point
+// One row per IP configuration, with the NIC's VM or private endpoint, NSG and IP forwarding.
+resources
+| where type =~ 'microsoft.network/networkinterfaces'
+| mv-expand ipconfig = properties.ipConfigurations
+| project nic = name, nicId = tolower(id), resourceGroup, subscriptionId, location,
+    vmId = tolower(tostring(properties.virtualMachine.id)),
+    privateEndpointId = tolower(tostring(properties.privateEndpoint.id)),
+    nsgId = tolower(tostring(properties.networkSecurityGroup.id)),
+    ipForwarding = tobool(properties.enableIPForwarding),
+    ipConfig = tostring(ipconfig.name),
+    primary = tobool(ipconfig.properties.primary),
+    privateIp = tostring(ipconfig.properties.privateIPAddress),
+    subnetId = tolower(tostring(ipconfig.properties.subnet.id)),
+    publicIpId = tolower(tostring(ipconfig.properties.publicIPAddress.id))
