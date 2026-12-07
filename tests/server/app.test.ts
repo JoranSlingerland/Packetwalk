@@ -14,22 +14,43 @@ function app({ disabled = [] as ProviderId[], rateLimitPerMinute = 30 } = {}) {
   return createApp(services, { rateLimitPerMinute })
 }
 
+/** What a browser sends on the Packetwalk page's own requests. */
+const same = { headers: { 'X-Packetwalk': '1' } }
+
 const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
   new Request(`http://x${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...headers },
+    headers: { 'Content-Type': 'application/json', ...same.headers, ...headers },
     body: typeof body === 'string' ? body : JSON.stringify(body),
   })
 
 describe('lookup server routes', () => {
+  it('answers only requests from its own page, except health', async () => {
+    const a = app()
+    const refused = async (headers: Record<string, string>) => {
+      const r = await a.request('/api/status', { headers })
+      return r.status === 403 && JSON.stringify(await r.json()) === '{"error":"This lookup server only answers the Packetwalk page it is served with"}'
+    }
+    expect((await a.request('/api/health')).status).toBe(200)
+    // Without the page's header: curl, a typed address, another site's page.
+    expect(await refused({})).toBe(true)
+    expect(await refused({ 'Sec-Fetch-Site': 'same-origin' })).toBe(true)
+    // With it, from somewhere the browser says isn't this page.
+    for (const site of ['cross-site', 'same-site', 'none']) expect(await refused({ 'X-Packetwalk': '1', 'Sec-Fetch-Site': site })).toBe(true)
+    expect((await a.request(post('/api/ip', { ip: '8.8.8.8', providers: ['geo'] }, { 'Sec-Fetch-Site': 'cross-site' }))).status).toBe(403)
+    // The page: over HTTPS or localhost the browser adds same-origin; over plain HTTP elsewhere, nothing.
+    expect(await refused({ 'X-Packetwalk': '1', 'Sec-Fetch-Site': 'same-origin' })).toBe(false)
+    expect((await a.request('/api/status', same)).status).toBe(200)
+  })
+
   it('answers health and status, never cached', async () => {
     const a = app()
-    const health = await a.request('/api/health')
+    const health = await a.request('/api/health', same)
     expect(health.status).toBe(200)
     expect(await health.json()).toEqual({ ok: true })
     expect(health.headers.get('Cache-Control')).toBe('no-store')
 
-    const status = (await (await a.request('/api/status')).json()) as { providers: { id: string; enabled: boolean; reason?: string }[] }
+    const status = (await (await a.request('/api/status', same)).json()) as { providers: { id: string; enabled: boolean; reason?: string }[] }
     expect(status.providers.find((p) => p.id === 'dns')?.enabled).toBe(true)
     expect(status.providers.find((p) => p.id === 'geo')).toMatchObject({ enabled: false, reason: 'No database' })
     expect(status.providers.find((p) => p.id === 'abuseipdb')).toMatchObject({ enabled: false, reason: 'No ABUSEIPDB_API_KEY set on the server' })
@@ -59,7 +80,7 @@ describe('lookup server routes', () => {
       [post('/api/ip', { ip: '10.0.0.1', providers: [] }), 'Only public addresses can be looked up online'],
       [post('/api/dns/trace', { name: 'bad name', type: 'A' }), '"bad name" is not a valid DNS label'],
       [post('/api/dns/trace', '{not json'), 'Malformed JSON in request body'],
-      [new Request('http://x/api/ip', { method: 'POST', body: 'ip=8.8.8.8' }), 'Expected an IPv4 or IPv6 address'],
+      [new Request('http://x/api/ip', { method: 'POST', body: 'ip=8.8.8.8', ...same }), 'Expected an IPv4 or IPv6 address'],
     ]
     for (const [req, message] of cases) {
       const r = await a.request(req)
@@ -92,10 +113,10 @@ describe('lookup server routes', () => {
 
   it('answers 404 for unknown paths and 405 for the wrong method', async () => {
     const a = app()
-    const missing = await a.request('/api/nope')
+    const missing = await a.request('/api/nope', same)
     expect(missing.status).toBe(404)
     expect(await missing.json()).toEqual({ error: 'Not found' })
-    const get = await a.request('/api/ip')
+    const get = await a.request('/api/ip', same)
     expect(get.status).toBe(405)
     expect(await get.json()).toEqual({ error: 'Use POST' })
   })
@@ -107,7 +128,7 @@ describe('lookup server routes', () => {
         throw new Error('disk on fire')
       },
     }
-    const r = await createApp(services as unknown as Services, { rateLimitPerMinute: 30 }).request('/api/status')
+    const r = await createApp(services as unknown as Services, { rateLimitPerMinute: 30 }).request('/api/status', same)
     expect(r.status).toBe(500)
     expect(await r.json()).toEqual({ error: 'Lookup failed on the server' })
     expect(log).toHaveBeenCalledWith('request failed:', 'disk on fire')
@@ -116,11 +137,12 @@ describe('lookup server routes', () => {
 
   it('tells the caller their own address', async () => {
     const a = app()
-    const me = async (realIp: string) => (await (await a.request('/api/whoami', { headers: { 'X-Real-IP': realIp } })).json()) as { ip: string }
+    const me = async (realIp: string) =>
+      (await (await a.request('/api/whoami', { headers: { ...same.headers, 'X-Real-IP': realIp } })).json()) as { ip: string }
     expect(await me('203.0.113.7')).toEqual({ ip: '203.0.113.7' })
     expect(await me('::ffff:198.51.100.2')).toEqual({ ip: '198.51.100.2' })
     expect(await me('2001:db8::1')).toEqual({ ip: '2001:db8::1' })
-    expect((await a.request('/api/whoami')).status).toBe(500) // no header and no socket in tests
+    expect((await a.request('/api/whoami', same)).status).toBe(500) // no header and no socket in tests
   })
 
   it('limits port checks much harder than other lookups', async () => {
@@ -147,21 +169,21 @@ describe('service tags route', () => {
   }
 
   it('sends the Azure list the server holds, with the calls behind it', async () => {
-    const r = await withCloud(async () => ({ index: { file } })).request('/api/service-tags')
+    const r = await withCloud(async () => ({ index: { file } })).request('/api/service-tags', same)
     expect(r.status).toBe(200)
     expect(await r.json()).toEqual({ file, calls: [] })
   })
 
   it('passes on a failed refresh, and a failed download as 502', async () => {
-    const stale = await withCloud(async () => ({ index: { file }, error: "Couldn't refresh: timeout" })).request('/api/service-tags')
+    const stale = await withCloud(async () => ({ index: { file }, error: "Couldn't refresh: timeout" })).request('/api/service-tags', same)
     expect(await stale.json()).toMatchObject({ error: "Couldn't refresh: timeout" })
-    const failed = await withCloud(() => Promise.reject(new Error("Couldn't download the Azure ranges: timeout"))).request('/api/service-tags')
+    const failed = await withCloud(() => Promise.reject(new Error("Couldn't download the Azure ranges: timeout"))).request('/api/service-tags', same)
     expect(failed.status).toBe(502)
     expect(await failed.json()).toEqual({ error: "Couldn't download the Azure ranges: timeout" })
   })
 
   it('refuses when cloud lookups are off on the server', async () => {
-    const r = await withCloud(() => Promise.reject(new Error('not called')), ['cloud']).request('/api/service-tags')
+    const r = await withCloud(() => Promise.reject(new Error('not called')), ['cloud']).request('/api/service-tags', same)
     expect(r.status).toBe(403)
   })
 })
