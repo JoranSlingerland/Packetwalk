@@ -4,17 +4,15 @@ Where the work on merging Subnetting and VLSM, the VNet planner and the hub-and-
 
 ## Done
 
-| PR  | What                                                                                                  | State       |
-| --- | ----------------------------------------------------------------------------------------------------- | ----------- |
-| #36 | Core: plan text parser, layout, edits, exports (`src/core/plan`)                                      | Merged      |
-| #37 | The page: CodeMirror editor (in a shadow root, for the CSP), maps, editable rows                      | Merged      |
-| #39 | Old three tools removed; zoom links; add and remove networks; Workload sizing, quick-open and palette | Open, CI ok |
+| PR  | What                                                                                                  | State  |
+| --- | ----------------------------------------------------------------------------------------------------- | ------ |
+| #36 | Core: plan text parser, layout, edits, exports (`src/core/plan`)                                      | Merged |
+| #37 | The page: CodeMirror editor (in a shadow root, for the CSP), maps, editable rows                      | Merged |
+| #39 | Old three tools removed; zoom links; add and remove networks; Workload sizing, quick-open and palette | Merged |
 
-Merge #39 before PR 4.
+## In progress: PR 4, polish (branch `feat/network-planner-polish`, on `main`)
 
-## In progress: PR 4, polish (branch `feat/network-planner-polish`, from #39)
-
-Committed and pushed on the branch; no PR yet:
+Committed and pushed on the branch:
 
 - **Phone layout**
   - The page no longer runs wider than the screen. The cause was the grid's single column sizing to its content, plus a screen-reader-only label in the subnet table header escaping its scroll wrapper. Fixed with `grid-cols-[minmax(0,1fr)]` and a `relative` wrapper.
@@ -34,7 +32,7 @@ Committed and pushed on the branch; no PR yet:
 ## Next steps
 
 1. Typecheck, lint, tests (307), format and build pass on the branch.
-2. Open PR 4 against `main` after #39 merges, or against #39's branch.
+2. PR 4 open against `main`.
 3. After PR 4: remove this file; tick the Network planner off in `docs/PLAN.md`; release as the next minor version.
 
 ## Notes for testing
