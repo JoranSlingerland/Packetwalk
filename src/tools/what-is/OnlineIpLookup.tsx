@@ -6,7 +6,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { CallLog, OnlineGate, ProviderChecklist } from '@/components/online'
 import { ErrorText, FactList, Muted, Section } from '@/components/tool-page'
 import { CLOUD_NAMES, type CloudId, type RangeTag } from '@/core/cloud/feeds'
-import { IP_PROVIDERS, PROVIDERS, type CloudResult, type IpResponse, type ProviderId, type ProviderResult, type StatusResponse } from '@/core/online/api'
+import {
+  IP_PROVIDERS,
+  PROVIDERS,
+  type BgpResult,
+  type CloudResult,
+  type IpResponse,
+  type ProviderId,
+  type ProviderResult,
+  type StatusResponse,
+} from '@/core/online/api'
 import { api } from '@/lib/online'
 import { mapHref } from '@/lib/time'
 import { Tip } from '@/components/ui/tooltip'
@@ -33,6 +42,70 @@ function Result<T>({ id, result, children }: { id: ProviderId; result?: Provider
     <Section title={PROVIDERS[id].name}>
       {result.ok && result.data !== undefined ? children(result.data) : <ErrorText>{result.error ?? 'Lookup failed'}</ErrorText>}
     </Section>
+  )
+}
+
+const RPKI_TEXT: Record<BgpResult['origins'][number]['rpki'], { badge: string; text: string; bad?: boolean }> = {
+  valid: { badge: 'RPKI valid', text: 'A ROA allows this AS to announce this prefix.' },
+  invalid_asn: { badge: 'RPKI invalid', text: 'The ROAs for this space name a different AS: networks that check RPKI drop this route.', bad: true },
+  invalid_length: { badge: 'RPKI invalid', text: 'Announced more specifically than the ROA allows: networks that check RPKI drop this route.', bad: true },
+  unknown: { badge: 'No ROA', text: 'No ROA covers this prefix, so RPKI can neither confirm nor reject the announcement.' },
+  error: { badge: 'Not checked', text: 'The RPKI check failed.' },
+}
+
+function Routing({ b }: { b: BgpResult }) {
+  if (!b.announced) return <Muted>No route collector sees a route to this address: it isn't announced in BGP on the internet right now.</Muted>
+  const roas = b.origins.flatMap((o) => o.roas)
+  const bad = b.origins.find((o) => RPKI_TEXT[o.rpki].bad)
+  return (
+    <div className="space-y-3">
+      <FactList
+        rows={[
+          ['Announced prefix', b.prefix ?? '—'],
+          ...b.origins.map((o, i): [string, ReactNode] => [
+            i === 0 ? (b.origins.length > 1 ? 'Origin ASes' : 'Origin AS') : '',
+            <span key={o.asn} className="flex flex-wrap items-center gap-2 font-sans">
+              <span className="font-mono">AS{o.asn}</span>
+              {o.holder && <span>{o.holder}</span>}
+              <Tip content={o.error ?? RPKI_TEXT[o.rpki].text}>
+                <Badge variant={RPKI_TEXT[o.rpki].bad ? 'destructive' : o.rpki === 'valid' ? 'secondary' : 'outline'}>{RPKI_TEXT[o.rpki].badge}</Badge>
+              </Tip>
+            </span>,
+          ]),
+        ]}
+      />
+      {b.origins.length > 1 && <Muted>More than one AS announces this prefix: anycast, a multi-homed network, or a hijack.</Muted>}
+      {!!b.moreOrigins && <Muted>{b.moreOrigins} more origin AS(es) not looked up.</Muted>}
+      {bad && <ErrorText>{RPKI_TEXT[bad.rpki].text}</ErrorText>}
+      {b.origins
+        .filter((o) => o.rpki === 'error')
+        .map((o) => (
+          <Muted key={o.asn}>
+            RPKI for AS{o.asn} not checked: {o.error ?? 'the check failed'}. Look up again to retry.
+          </Muted>
+        ))}
+      {roas.length > 0 && (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>ROA prefix</TableHead>
+              <TableHead>Allowed AS</TableHead>
+              <TableHead>Up to</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {roas.map((r) => (
+              <TableRow key={`${r.prefix}-${r.asn}-${r.maxLength}`}>
+                <TableCell className="font-mono">{r.prefix}</TableCell>
+                <TableCell className="font-mono">AS{r.asn}</TableCell>
+                <TableCell className="font-mono">/{r.maxLength}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+      <Muted>From {b.source}: what RIPE NCC's route collectors see now, which can differ from the registration and the location database above.</Muted>
+    </div>
   )
 }
 
@@ -145,6 +218,10 @@ function Results({ r }: { r: IpResponse }) {
 
       <Result id="cloud" result={r.cloud}>
         {(c) => <CloudMatches c={c} />}
+      </Result>
+
+      <Result id="bgp" result={r.bgp}>
+        {(b) => <Routing b={b} />}
       </Result>
 
       <Result id="ptr" result={r.ptr}>
