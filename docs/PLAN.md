@@ -39,7 +39,7 @@ Everyday tools that need no import. They all share one IP engine (IPv4 and IPv6)
 | Quick reference              | Common ports and protocols; MTU and MSS calculator for tunnel overhead                                                                                                                                                 |
 | DNS trace (online, opt-in)   | Resolve from the root down like dig +trace: every referral and CNAME step                                                                                                                                              |
 
-What is this IP? also gets opt-in online lookups for public addresses: location and ASN (local DB-IP database), cloud provider ranges (which Azure service tag, AWS service and region, or Google Cloud region holds the address), the announced BGP prefix with its origin AS and RPKI validity (RIPEstat), reverse DNS, RDAP registration, DNSBL listings and AbuseIPDB. For cloud ranges the lookup server downloads the providers' public lists, caches them for a few hours and checks the address itself; the address never goes to the providers.
+What is this IP? also gets opt-in online lookups for public addresses: location and ASN (local DB-IP database), cloud provider ranges (which Azure service tag, AWS service and region, or Google Cloud region holds the address), the announced BGP prefix with its origin AS, RPKI validity, visibility and routing history (RIPEstat), reverse DNS, RDAP registration, DNSBL listings and AbuseIPDB. For cloud ranges the lookup server downloads the providers' public lists, caches them for a few hours and checks the address itself; the address never goes to the providers.
 
 ## Extra tools track
 

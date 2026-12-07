@@ -53,8 +53,83 @@ const RPKI_TEXT: Record<BgpResult['origins'][number]['rpki'], { badge: string; t
   error: { badge: 'Not checked', text: 'The RPKI check failed.' },
 }
 
+const day = (iso?: string) => iso?.slice(0, 10) ?? '?'
+
+function History({ b }: { b: BgpResult }) {
+  if (b.historyError) return <Muted>Routing history not available: {b.historyError}.</Muted>
+  if (!b.history?.length) return null
+  const now = new Set(b.origins.map((o) => o.asn))
+  const until = Date.parse(b.historyUntil ?? '')
+  const recentOther = b.history.filter((h) => !h.current && !now.has(h.asn) && until - Date.parse(h.lastSeen) < 90 * 86_400_000)
+  const total = b.history.length + (b.moreHistory ?? 0)
+  return (
+    <details open={!b.announced || recentOther.length > 0} className="space-y-2">
+      <summary className="cursor-pointer text-sm font-medium">
+        Routing history since {day(b.historySince).slice(0, 4)}: {total} origin and prefix {total === 1 ? 'pair' : 'pairs'}
+      </summary>
+      {recentOther.length > 0 && b.announced && (
+        <ErrorText>
+          In the last 90 days {[...new Set(recentOther.map((h) => `AS${h.asn}`))].join(', ')} also announced space covering this address: a change of provider,
+          a leak or a hijack.
+        </ErrorText>
+      )}
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Prefix</TableHead>
+            <TableHead>Origin</TableHead>
+            <TableHead>First seen</TableHead>
+            <TableHead>Last seen</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {b.history.map((h) => (
+            <TableRow key={`${h.asn} ${h.prefix}`} className={h.current ? undefined : 'text-muted-foreground'}>
+              <TableCell className="font-mono">{h.prefix}</TableCell>
+              <TableCell className="font-mono">AS{h.asn}</TableCell>
+              <TableCell className="font-mono">{day(h.firstSeen)}</TableCell>
+              <TableCell>
+                <span className="font-mono">{h.current ? 'now' : day(h.lastSeen)}</span>
+                {h.brief && (
+                  <Tip content="Seen for under 30 days in all: often a leak, a hijack or a test">
+                    <Badge variant="outline" className="ml-2">
+                      brief
+                    </Badge>
+                  </Tip>
+                )}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      {!!b.moreHistory && <Muted>{b.moreHistory} older entries left out.</Muted>}
+      <Muted>
+        Covering prefixes count too, so a /8 or wider announced by someone else shows here. Routes seen by fewer than 10 of RIPE's peers are left out.
+      </Muted>
+    </details>
+  )
+}
+
 function Routing({ b }: { b: BgpResult }) {
-  if (!b.announced) return <Muted>No route collector sees a route to this address: it isn't announced in BGP on the internet right now.</Muted>
+  if (!b.announced) {
+    const last = b.history?.[0]
+    return (
+      <div className="space-y-3">
+        <p className="text-sm">
+          Not announced: no route collector sees a route to this address now.{' '}
+          {last ? (
+            <>
+              Last announced as <span className="font-mono">{last.prefix}</span> by <span className="font-mono">AS{last.asn}</span>, until {day(last.lastSeen)}.
+            </>
+          ) : (
+            !b.historyError && b.historySince && <>Never seen in BGP since {day(b.historySince)}.</>
+          )}
+        </p>
+        <History b={b} />
+      </div>
+    )
+  }
+  const pct = b.visibility ? Math.round((b.visibility.seeing / b.visibility.total) * 100) : undefined
   const roas = b.origins.flatMap((o) => o.roas)
   const bad = b.origins.find((o) => RPKI_TEXT[o.rpki].bad)
   return (
@@ -62,6 +137,7 @@ function Routing({ b }: { b: BgpResult }) {
       <FactList
         rows={[
           ['Announced prefix', b.prefix ?? '—'],
+          ...(b.visibility ? ([['Seen by', `${b.visibility.seeing} of ${b.visibility.total} route collector peers (${pct}%)`]] as [string, string][]) : []),
           ...b.origins.map((o, i): [string, ReactNode] => [
             i === 0 ? (b.origins.length > 1 ? 'Origin ASes' : 'Origin AS') : '',
             <span key={o.asn} className="flex flex-wrap items-center gap-2 font-sans">
@@ -77,6 +153,12 @@ function Routing({ b }: { b: BgpResult }) {
       {b.origins.length > 1 && <Muted>More than one AS announces this prefix: anycast, a multi-homed network, or a hijack.</Muted>}
       {!!b.moreOrigins && <Muted>{b.moreOrigins} more origin AS(es) not looked up.</Muted>}
       {bad && <ErrorText>{RPKI_TEXT[bad.rpki].text}</ErrorText>}
+      {pct !== undefined && pct < 90 && (
+        <Muted>
+          Only part of the internet carries this route: it may be being withdrawn or newly announced, or some networks filter it (for example for an invalid
+          RPKI status).
+        </Muted>
+      )}
       {b.origins
         .filter((o) => o.rpki === 'error')
         .map((o) => (
@@ -104,6 +186,7 @@ function Routing({ b }: { b: BgpResult }) {
           </TableBody>
         </Table>
       )}
+      <History b={b} />
       <Muted>From {b.source}: what RIPE NCC's route collectors see now, which can differ from the registration and the location database above.</Muted>
     </div>
   )

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { bgpLookup, parseNetworkInfo, parseRpki } from '../../../server/ip/bgp'
+import { bgpLookup, parseHistory, parseNetworkInfo, parseRpki, parseStatus } from '../../../server/ip/bgp'
 import type { CallRecord } from '../../../src/core/online/api'
 
 /** Replies in RIPEstat's shape (checked against the live API on 2026-12-07), keyed by data call. */
@@ -36,6 +36,68 @@ describe('RIPEstat replies', () => {
   })
 })
 
+/** 8.8.8.8's routing history, cut down from the live answer of 2026-12-07. */
+const HISTORY_8888 = {
+  by_origin: [
+    {
+      origin: '15169',
+      prefixes: [{ prefix: '8.8.8.0/24', timelines: [{ starttime: '2009-09-21T00:00:00', endtime: '2026-12-07T16:00:00', full_peers_seeing: 320 }] }],
+    },
+    {
+      origin: '15964',
+      prefixes: [
+        {
+          prefix: '8.0.0.0/8',
+          timelines: [
+            { starttime: '2025-10-27T00:00:00', endtime: '2025-11-07T23:59:59', full_peers_seeing: 12 },
+            { starttime: '2025-11-08T00:00:00', endtime: '2025-11-19T23:59:59', full_peers_seeing: 11 },
+          ],
+        },
+      ],
+    },
+    {
+      origin: '3356',
+      prefixes: [{ prefix: '8.0.0.0/9', timelines: [{ starttime: '2006-01-28T00:00:00', endtime: '2026-12-07T16:00:00', full_peers_seeing: 300 }] }],
+    },
+    {
+      origin: '7132',
+      prefixes: [{ prefix: '8.0.0.0/8', timelines: [{ starttime: '2003-03-09T00:00:00', endtime: '2005-07-07T23:59:59', full_peers_seeing: 40 }] }],
+    },
+  ],
+  query_starttime: '2000-08-01T00:00:00',
+  query_endtime: '2026-12-07T16:00:00',
+}
+
+describe('visibility and history', () => {
+  it('reads how many route collector peers see the prefix, for its IP version', () => {
+    const status = { visibility: { v4: { ris_peers_seeing: 120, total_ris_peers: 324 }, v6: { ris_peers_seeing: 0, total_ris_peers: 0 } } }
+    expect(parseStatus(status, 4)).toEqual({ visibility: { seeing: 120, total: 324 } })
+    expect(parseStatus(status, 6)).toEqual({})
+  })
+
+  it('turns timelines into one entry per origin and prefix: current first, then most recent, brief ones marked', () => {
+    const h = parseHistory(HISTORY_8888)
+    expect(h.history!.map((e) => [e.asn, e.prefix, e.firstSeen.slice(0, 10), e.lastSeen.slice(0, 10), e.current, e.brief])).toEqual([
+      [15169, '8.8.8.0/24', '2009-09-21', '2026-12-07', true, false],
+      [3356, '8.0.0.0/9', '2006-01-28', '2026-12-07', true, false],
+      [15964, '8.0.0.0/8', '2025-10-27', '2025-11-19', false, true],
+      [7132, '8.0.0.0/8', '2003-03-09', '2005-07-07', false, false],
+    ])
+    expect(h).toMatchObject({ moreHistory: 0, historySince: '2000-08-01T00:00:00', historyUntil: '2026-12-07T16:00:00' })
+  })
+
+  it('keeps the 15 most recent entries and counts the rest', () => {
+    const by_origin = Array.from({ length: 20 }, (_, i) => ({
+      origin: String(64500 + i),
+      prefixes: [{ prefix: '198.51.100.0/24', timelines: [{ starttime: `20${10 + i}-01-01T00:00:00`, endtime: `20${10 + i}-06-01T00:00:00` }] }],
+    }))
+    const h = parseHistory({ by_origin, query_endtime: '2026-12-07T16:00:00' })
+    expect(h.history).toHaveLength(15)
+    expect(h.history![0]!.asn).toBe(64519)
+    expect(h.moreHistory).toBe(5)
+  })
+})
+
 describe('bgpLookup', () => {
   it('finds the prefix, then each origin with its holder and RPKI validity', async () => {
     const asked = stubRipestat({
@@ -53,6 +115,14 @@ describe('bgpLookup', () => {
         status: 'valid',
         validator: 'routinator',
       }),
+      'routing-status': () => ({ visibility: { v4: { ris_peers_seeing: 324, total_ris_peers: 324 }, v6: { ris_peers_seeing: 0, total_ris_peers: 0 } } }),
+      'routing-history': () => ({
+        by_origin: [
+          { origin: '3333', prefixes: [{ prefix: '193.0.0.0/21', timelines: [{ starttime: '2000-10-26T00:00:00', endtime: '2026-12-07T16:00:00' }] }] },
+        ],
+        query_starttime: '2000-08-01T00:00:00',
+        query_endtime: '2026-12-07T16:00:00',
+      }),
     })
     const calls: CallRecord[] = []
     const r = await bgpLookup('193.0.6.139', calls)
@@ -69,15 +139,40 @@ describe('bgpLookup', () => {
         },
       ],
       moreOrigins: 0,
+      visibility: { seeing: 324, total: 324 },
+      history: [{ asn: 3333, prefix: '193.0.0.0/21', firstSeen: '2000-10-26T00:00:00', lastSeen: '2026-12-07T16:00:00', current: true, brief: false }],
+      moreHistory: 0,
+      historySince: '2000-08-01T00:00:00',
+      historyUntil: '2026-12-07T16:00:00',
     })
-    expect(asked.sort()).toEqual(['as-overview resource=AS3333', 'network-info resource=193.0.6.139', 'rpki-validation resource=3333&prefix=193.0.0.0%2F21'])
+    expect(asked.sort()).toEqual([
+      'as-overview resource=AS3333',
+      'network-info resource=193.0.6.139',
+      'routing-history resource=193.0.6.139',
+      'routing-status resource=193.0.0.0%2F21',
+      'rpki-validation resource=3333&prefix=193.0.0.0%2F21',
+    ])
     expect(calls.map((c) => [c.provider, c.host, c.sent])).toContainEqual(['bgp', 'stat.ripe.net', 'AS3333 193.0.0.0/21'])
   })
 
-  it('stops after the first call when the address is not announced', async () => {
-    const asked = stubRipestat({ 'network-info': () => ({ asns: [], prefix: '' }) })
-    expect(await bgpLookup('192.0.2.1', [])).toEqual({ source: 'RIPEstat', announced: false, origins: [] })
-    expect(asked).toHaveLength(1)
+  it('for an address nobody announces, asks only for its history: when it was last announced, and by whom', async () => {
+    const asked = stubRipestat({ 'network-info': () => ({ asns: [], prefix: '' }), 'routing-history': () => HISTORY_8888 })
+    const r = await bgpLookup('8.8.8.8', [])
+    expect(r).toMatchObject({ announced: false, origins: [] })
+    expect(r.history![0]).toMatchObject({ asn: 15169, current: true })
+    expect(new Set(asked.map((a) => a.split(' ')[0]))).toEqual(new Set(['network-info', 'routing-history']))
+  })
+
+  it('keeps the routing result when the visibility and history calls fail', async () => {
+    stubRipestat({
+      'network-info': () => ({ asns: ['3333'], prefix: '193.0.0.0/21' }),
+      'as-overview': () => ({ holder: 'RIPE-NCC-AS' }),
+      'rpki-validation': () => ({ status: 'valid', validating_roas: [] }),
+    })
+    const r = await bgpLookup('193.0.6.139', [])
+    expect(r).toMatchObject({ announced: true, prefix: '193.0.0.0/21', historyError: 'RIPEstat routing-status answered "error"' })
+    expect(r.origins[0]!.rpki).toBe('valid')
+    expect(r.history).toBeUndefined()
   })
 
   it('keeps the origin when its RPKI check or holder lookup fails', async () => {

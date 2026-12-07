@@ -1,4 +1,4 @@
-import type { BgpResult, CallRecord, RpkiStatus } from '../../src/core/online/api'
+import type { BgpHistoryEntry, BgpResult, CallRecord, RpkiStatus } from '../../src/core/online/api'
 import { recordedFetch } from '../calls'
 
 /**
@@ -12,6 +12,9 @@ const STAT = 'https://stat.ripe.net/data'
 /** An address announced by more origins than this is unusual (anycast, a hijack); the rest are listed without details. */
 const MAX_ORIGINS = 4
 const RPKI: readonly RpkiStatus[] = ['valid', 'invalid_asn', 'invalid_length', 'unknown']
+/** History entries returned; the rest are counted. */
+const MAX_HISTORY = 15
+const DAY = 86_400_000
 
 interface Envelope<T> {
   status?: string
@@ -25,6 +28,16 @@ interface NetworkInfo {
 
 interface AsOverview {
   holder?: string | null
+}
+
+interface RoutingStatus {
+  visibility?: Record<'v4' | 'v6', { ris_peers_seeing?: number; total_ris_peers?: number } | undefined>
+}
+
+interface RoutingHistory {
+  by_origin?: { origin?: string; prefixes?: { prefix?: string; timelines?: { starttime?: string; endtime?: string }[] }[] }[]
+  query_starttime?: string
+  query_endtime?: string
 }
 
 interface RpkiValidation {
@@ -54,12 +67,62 @@ export function parseRpki(d: RpkiValidation): Pick<BgpResult['origins'][number],
   }
 }
 
+export function parseStatus(d: RoutingStatus, version: 4 | 6): Pick<BgpResult, 'visibility'> {
+  const v = d.visibility?.[version === 4 ? 'v4' : 'v6']
+  return v?.total_ris_peers ? { visibility: { seeing: v.ris_peers_seeing ?? 0, total: v.total_ris_peers } } : {}
+}
+
 /**
- * RIPEstat's RPKI check is usually quick but sometimes stalls for many seconds;
- * the stalled request still fills its cache, so one retry nearly always answers.
+ * One entry per origin AS and prefix, spanning all its timelines, most
+ * recently seen first. An entry still seen at the end of the history is current.
  */
-async function rpkiCheck(calls: CallRecord[], asn: number, prefix: string): Promise<RpkiValidation> {
-  const ask = () => stat<RpkiValidation>(calls, 'rpki-validation', { resource: String(asn), prefix }, `AS${asn} ${prefix}`)
+export function parseHistory(d: RoutingHistory): Pick<BgpResult, 'history' | 'moreHistory' | 'historySince' | 'historyUntil'> {
+  const until = d.query_endtime
+  const entries: BgpHistoryEntry[] = []
+  for (const o of d.by_origin ?? [])
+    for (const p of o.prefixes ?? []) {
+      const times = (p.timelines ?? []).filter((t) => t.starttime && t.endtime)
+      if (!o.origin || !p.prefix || !times.length) continue
+      const firstSeen = times.map((t) => t.starttime!).sort()[0]!
+      const lastSeen = times
+        .map((t) => t.endtime!)
+        .sort()
+        .at(-1)!
+      // Timelines come in blocks of hours to days, so "current" allows a day's slack.
+      const current = !!until && Date.parse(lastSeen) >= Date.parse(until) - DAY
+      const seenDays = times.reduce((n, t) => n + (Date.parse(t.endtime!) - Date.parse(t.starttime!)) / DAY, 0)
+      entries.push({ asn: Number(o.origin), prefix: p.prefix, firstSeen, lastSeen, current, brief: seenDays < 30 })
+    }
+  entries.sort((a, b) => Number(b.current) - Number(a.current) || b.lastSeen.localeCompare(a.lastSeen))
+  return {
+    history: entries.slice(0, MAX_HISTORY),
+    moreHistory: Math.max(0, entries.length - MAX_HISTORY),
+    ...(d.query_starttime && { historySince: d.query_starttime }),
+    ...(until && { historyUntil: until }),
+  }
+}
+
+/** Visibility of the announced prefix and the address's history; their failure leaves the rest standing. */
+async function context(calls: CallRecord[], ip: string, prefix: string | undefined): Promise<Partial<BgpResult>> {
+  const version = ip.includes(':') ? 6 : 4
+  const [status, history] = await Promise.allSettled([
+    prefix ? stat<RoutingStatus>(calls, 'routing-status', { resource: prefix }, prefix).then((d) => parseStatus(d, version)) : Promise.resolve({}),
+    twice(() => stat<RoutingHistory>(calls, 'routing-history', { resource: ip }, ip)).then(parseHistory),
+  ])
+  const failed = [status, history].find((r) => r.status === 'rejected')
+  return {
+    ...(status.status === 'fulfilled' ? status.value : {}),
+    ...(history.status === 'fulfilled' ? history.value : {}),
+    ...(failed && { historyError: (failed.reason as Error).message }),
+  }
+}
+
+/**
+ * RIPEstat sometimes stalls on a call that is usually quick (RPKI checks,
+ * routing history); the stalled request still fills its cache, so one retry
+ * nearly always answers.
+ */
+async function twice<T>(ask: () => Promise<T>): Promise<T> {
   try {
     return await ask()
   } catch {
@@ -67,11 +130,15 @@ async function rpkiCheck(calls: CallRecord[], asn: number, prefix: string): Prom
   }
 }
 
+const rpkiCheck = (calls: CallRecord[], asn: number, prefix: string) =>
+  twice(() => stat<RpkiValidation>(calls, 'rpki-validation', { resource: String(asn), prefix }, `AS${asn} ${prefix}`))
+
 /** ip must already be validated and formatted. */
 export async function bgpLookup(ip: string, calls: CallRecord[]): Promise<BgpResult> {
   const info = parseNetworkInfo(await stat<NetworkInfo>(calls, 'network-info', { resource: ip }, ip))
-  if (!info.prefix || !info.asns.length) return { source: 'RIPEstat', announced: false, origins: [] }
+  if (!info.prefix || !info.asns.length) return { source: 'RIPEstat', announced: false, origins: [], ...(await context(calls, ip, undefined)) }
   const prefix = info.prefix
+  const more = context(calls, ip, prefix)
   const origins = await Promise.all(
     info.asns.slice(0, MAX_ORIGINS).map(async (asn) => {
       const [overview, rpki] = await Promise.all([
@@ -85,5 +152,5 @@ export async function bgpLookup(ip: string, calls: CallRecord[]): Promise<BgpRes
       return { asn, holder: overview?.holder || undefined, ...rpki }
     }),
   )
-  return { source: 'RIPEstat', announced: true, prefix, origins, moreOrigins: Math.max(0, info.asns.length - MAX_ORIGINS) }
+  return { source: 'RIPEstat', announced: true, prefix, origins, moreOrigins: Math.max(0, info.asns.length - MAX_ORIGINS), ...(await more) }
 }

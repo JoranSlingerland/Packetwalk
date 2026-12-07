@@ -41,7 +41,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
   bgp: {
     id: 'bgp',
     name: 'Routing (BGP and RPKI)',
-    sends: 'The IP address, then the origin AS numbers and the announced prefix it finds',
+    sends: 'The IP address, then the origin AS numbers and the announced prefix it finds (for their holders, RPKI validity, visibility and routing history)',
     to: 'stat.ripe.net (RIPEstat, run by RIPE NCC), which answers from its BGP route collectors and RPKI validator',
   },
   rdap: {
@@ -213,6 +213,28 @@ export interface BgpResult {
   }[]
   /** Origins beyond the ones looked up. */
   moreOrigins?: number
+  /** For an announced prefix: how many of RIPE's full-feed route collector peers see it. */
+  visibility?: { seeing: number; total: number }
+  /** Every origin AS and prefix that covered the address, most recently seen first. */
+  history?: BgpHistoryEntry[]
+  /** Entries left out after the first ones. */
+  moreHistory?: number
+  /** The period the history covers. */
+  historySince?: string
+  historyUntil?: string
+  /** Set when the visibility or history calls failed; the rest of the result still stands. */
+  historyError?: string
+}
+
+export interface BgpHistoryEntry {
+  asn: number
+  prefix: string
+  firstSeen: string
+  lastSeen: string
+  /** Still announced at the end of the history. */
+  current: boolean
+  /** Seen for less than 30 days in all: often a leak, a hijack or a test. */
+  brief: boolean
 }
 
 export interface DnsblResult {
