@@ -5,6 +5,7 @@ import { Resolver } from '../dns/resolver'
 import { resolverCalls } from '../dns/trace'
 import type { DnsTransport } from '../dns/transport'
 import { abuseIpdbLookup } from './abuseipdb'
+import { bgpLookup } from './bgp'
 import type { CloudRanges } from './cloud'
 import { dnsblLookup } from './dnsbl'
 import type { GeoDatabase } from './geo'
@@ -35,9 +36,10 @@ export async function ipLookup(ip: string, providers: ProviderId[], deps: IpLook
   const wanted = (p: ProviderId) => providers.includes(p) && deps.enabled.has(p)
   const calls: Record<string, CallRecord[]> = Object.fromEntries(IP_PROVIDERS.map((p) => [p, []]))
 
-  const [geo, cloud, ptr, rdap, dnsbl, abuseipdb] = await Promise.all([
+  const [geo, cloud, bgp, ptr, rdap, dnsbl, abuseipdb] = await Promise.all([
     wanted('geo') ? settle(() => deps.geo.lookup(ip, calls.geo!)) : undefined,
     wanted('cloud') ? settle(() => deps.cloud.lookup(addr, calls.cloud!)) : undefined,
+    wanted('bgp') ? settle(() => bgpLookup(ip, calls.bgp!)) : undefined,
     wanted('ptr')
       ? settle(async () => {
           const resolver = new Resolver(deps.transport, deps.cache, { maxQueries: 30, timeMs: 10_000 })
@@ -51,5 +53,5 @@ export async function ipLookup(ip: string, providers: ProviderId[], deps: IpLook
     wanted('dnsbl') ? settle(() => dnsblLookup(addr, deps.transport, deps.cache, calls.dnsbl!)) : undefined,
     wanted('abuseipdb') && deps.abuseIpdbKey ? settle(() => abuseIpdbLookup(ip, deps.abuseIpdbKey!, calls.abuseipdb!)) : undefined,
   ])
-  return { ip, geo, cloud, ptr, rdap, dnsbl, abuseipdb, calls: IP_PROVIDERS.flatMap((p) => calls[p]!) }
+  return { ip, geo, cloud, bgp, ptr, rdap, dnsbl, abuseipdb, calls: IP_PROVIDERS.flatMap((p) => calls[p]!) }
 }
