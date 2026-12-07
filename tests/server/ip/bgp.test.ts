@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { bgpLookup, parseHistory, parseNetworkInfo, parseRpki, parseStatus, tooWide } from '../../../server/ip/bgp'
+import { bgpLookup, parseHistory, parseNetworkInfo, parseRpki, parseStatus, registryOf, tooWide } from '../../../server/ip/bgp'
 import type { CallRecord } from '../../../src/core/online/api'
 
 /** Replies in RIPEstat's shape (checked against the live API on 2026-12-07), keyed by data call. */
@@ -23,6 +23,13 @@ describe('RIPEstat replies', () => {
   it('reads an announced prefix and its origins, and an address nobody announces', () => {
     expect(parseNetworkInfo({ asns: ['3333'], prefix: '193.0.0.0/21' })).toEqual({ prefix: '193.0.0.0/21', asns: [3333] })
     expect(parseNetworkInfo({ asns: [], prefix: '' })).toEqual({ prefix: undefined, asns: [] })
+  })
+
+  it('reads which registry assigned an AS number', () => {
+    expect(registryOf({ holder: 'X', block: { desc: 'Assigned by RIPE NCC' } })).toBe('RIPE NCC')
+    expect(registryOf({ block: { desc: 'Assigned by ARIN' } })).toBe('ARIN')
+    expect(registryOf({ block: { desc: 'Reserved for Private Use (Reference: RFC 6996)' } })).toBeUndefined()
+    expect(registryOf(undefined)).toBeUndefined()
   })
 
   it('reads the RPKI outcome and the ROAs behind it', () => {

@@ -206,6 +206,8 @@ export interface BgpResult {
   origins: {
     asn: number
     holder?: string
+    /** The registry that assigned the AS number, e.g. "RIPE NCC" or "ARIN". */
+    registry?: string
     rpki: RpkiStatus | 'error'
     /** The ROAs the validator weighed: which AS may announce which prefix, up to which length. */
     roas: { asn: number; prefix: string; maxLength: number }[]

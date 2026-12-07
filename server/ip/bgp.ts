@@ -34,7 +34,12 @@ interface NetworkInfo {
 
 interface AsOverview {
   holder?: string | null
+  /** IANA's block the number is in, e.g. desc "Assigned by RIPE NCC". */
+  block?: { desc?: string } | null
 }
+
+/** "Assigned by RIPE NCC" -> "RIPE NCC". */
+export const registryOf = (o: AsOverview | undefined): string | undefined => /^Assigned by (.+)$/.exec(o?.block?.desc ?? '')?.[1]
 
 interface RoutingStatus {
   visibility?: Record<'v4' | 'v6', { ris_peers_seeing?: number; total_ris_peers?: number } | undefined>
@@ -156,7 +161,7 @@ export async function bgpLookup(ip: string, calls: CallRecord[]): Promise<BgpRes
           error: e.message,
         })),
       ])
-      return { asn, holder: overview?.holder || undefined, ...rpki }
+      return { asn, holder: overview?.holder || undefined, ...(registryOf(overview) && { registry: registryOf(overview) }), ...rpki }
     }),
   )
   return { source: 'RIPEstat', announced: true, prefix, origins, moreOrigins: Math.max(0, info.asns.length - MAX_ORIGINS), ...(await more) }
