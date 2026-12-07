@@ -3,7 +3,7 @@
  * the resources and the reason. A check runs only when the imports it needs
  * are there; without them it is skipped, never passed.
  */
-import { containsIp, formatCidr, overlaps, tryParseIp, usableHosts, type Cidr } from '../ip'
+import { containsIp, formatCidr, lastAddress, overlaps, tryParseIp, usableHosts, type Cidr } from '../ip'
 import { vnetOf, type Estate } from './estate'
 import { DNS_CHECKS } from './dns'
 import { NSG_CHECKS } from './nsg'
@@ -49,6 +49,26 @@ interface Owner {
   blocks: Cidr[]
 }
 
+/**
+ * The pairs of owners (by index, lower first, in order) with at least one
+ * overlapping block. CIDR blocks are nested or disjoint, so sorted by start a
+ * block can only overlap the blocks still open when it starts: a sweep, not a
+ * comparison of every pair, which matters with thousands of VNets.
+ */
+function overlappingPairs(owners: Owner[]): [number, number][] {
+  const blocks = owners
+    .flatMap((o, i) => o.blocks.map((c) => ({ i, c, end: lastAddress(c).value })))
+    .sort((x, y) => x.c.version - y.c.version || (x.c.network < y.c.network ? -1 : x.c.network > y.c.network ? 1 : x.c.prefix - y.c.prefix))
+  const found = new Set<string>()
+  let open: typeof blocks = []
+  for (const b of blocks) {
+    open = open.filter((o) => o.c.version === b.c.version && o.end >= b.c.network)
+    for (const o of open) if (o.i !== b.i) found.add(o.i < b.i ? `${o.i}|${b.i}` : `${b.i}|${o.i}`)
+    open.push(b)
+  }
+  return [...found].map((k) => k.split('|').map(Number) as [number, number]).sort((x, y) => x[0] - y[0] || x[1] - y[1])
+}
+
 const overlapCheck: Check = {
   id: 'overlaps',
   area: 'Addressing',
@@ -68,29 +88,27 @@ const overlapCheck: Check = {
       })),
       ...e.hubs.map((h) => ({ key: h.id, label: `vWAN hub ${h.name}`, kind: 'hub' as const, blocks: h.prefixes })),
     ]
-    const peered = (a: string, b: string) => e.peerings.some((p) => (p.vnetId === a && p.remoteVnetId === b) || (p.vnetId === b && p.remoteVnetId === a))
+    const peerings = new Set(e.peerings.map((p) => `${p.vnetId}|${p.remoteVnetId}`))
+    const peered = (a: string, b: string) => peerings.has(`${a}|${b}`) || peerings.has(`${b}|${a}`)
     const findings: Finding[] = []
-    owners.forEach((a, i) => {
-      for (const b of owners.slice(i + 1)) {
-        const pairs = a.blocks.flatMap((x) =>
-          b.blocks.filter((y) => x.version === y.version && overlaps(x, y)).map((y) => `${formatCidr(x)} and ${formatCidr(y)}`),
-        )
-        if (!pairs.length) continue
-        const kinds = new Set([a.kind, b.kind])
-        let severity: Severity = 'error'
-        let why = ''
-        if (a.kind === 'vnet' && b.kind === 'vnet') {
-          severity = peered(a.key, b.key) ? 'error' : 'warning'
-          why = peered(a.key, b.key)
-            ? 'They are peered, which Azure does not allow with overlapping space.'
-            : 'They can never be peered or routed to each other.'
-        } else if (kinds.has('site') && kinds.size === 1) {
-          severity = 'warning'
-          why = 'Both on-prem ranges are reached through Azure; routes to one of them shadow the other.'
-        } else why = 'Routes to one of them shadow the other: some addresses become unreachable.'
-        findings.push({ severity, message: `${a.label} and ${b.label} overlap: ${pairs.join('; ')}. ${why}` })
-      }
-    })
+    for (const [i, j] of overlappingPairs(owners)) {
+      const [a, b] = [owners[i]!, owners[j]!]
+      const pairs = a.blocks.flatMap((x) =>
+        b.blocks.filter((y) => x.version === y.version && overlaps(x, y)).map((y) => `${formatCidr(x)} and ${formatCidr(y)}`),
+      )
+      if (!pairs.length) continue
+      const kinds = new Set([a.kind, b.kind])
+      let severity: Severity = 'error'
+      let why = ''
+      if (a.kind === 'vnet' && b.kind === 'vnet') {
+        severity = peered(a.key, b.key) ? 'error' : 'warning'
+        why = peered(a.key, b.key) ? 'They are peered, which Azure does not allow with overlapping space.' : 'They can never be peered or routed to each other.'
+      } else if (kinds.has('site') && kinds.size === 1) {
+        severity = 'warning'
+        why = 'Both on-prem ranges are reached through Azure; routes to one of them shadow the other.'
+      } else why = 'Routes to one of them shadow the other: some addresses become unreachable.'
+      findings.push({ severity, message: `${a.label} and ${b.label} overlap: ${pairs.join('; ')}. ${why}` })
+    }
     return findings
   },
 }
@@ -165,6 +183,7 @@ const peeringConnectedCheck: Check = {
   needs: ['peerings'],
   run(e) {
     const known = new Set([...e.vnets.map((v) => v.id), ...e.peerings.map((p) => p.vnetId)])
+    const sides = new Set(e.peerings.map((p) => `${p.vnetId}|${p.remoteVnetId}`))
     const findings: Finding[] = []
     for (const p of e.peerings) {
       if (p.state && p.state !== 'Connected') {
@@ -172,7 +191,7 @@ const peeringConnectedCheck: Check = {
         continue
       }
       // Only judge the other side when it was imported: a vWAN hub's VNet, or one in another tenant, never is.
-      if (known.has(p.remoteVnetId) && !e.peerings.some((b) => b.vnetId === p.remoteVnetId && b.remoteVnetId === p.vnetId))
+      if (known.has(p.remoteVnetId) && !sides.has(`${p.remoteVnetId}|${p.vnetId}`))
         findings.push({ severity: 'error', message: `${p.name} on ${p.vnet} has no peering back from the other VNet, so traffic can't flow.` })
     }
     return findings
@@ -207,8 +226,9 @@ const peeringGatewayCheck: Check = {
     const findings: Finding[] = []
     const withGateway = new Set(e.gateways.map((g) => g.vnetId))
     const using = e.peerings.filter((p) => p.useRemoteGateways)
+    const sides = new Map(e.peerings.map((p) => [`${p.vnetId}|${p.remoteVnetId}`, p]))
     for (const p of using) {
-      const back = e.peerings.find((b) => b.vnetId === p.remoteVnetId && b.remoteVnetId === p.vnetId)
+      const back = sides.get(`${p.remoteVnetId}|${p.vnetId}`)
       if (back && !back.allowGatewayTransit)
         findings.push({
           severity: 'error',
@@ -220,7 +240,11 @@ const peeringGatewayCheck: Check = {
         findings.push({ severity: 'error', message: `${p.vnet} uses remote gateways over ${p.name} while it has a gateway of its own.` })
     }
     const byVnet = new Map<string, typeof using>()
-    for (const p of using) byVnet.set(p.vnetId, [...(byVnet.get(p.vnetId) ?? []), p])
+    for (const p of using) {
+      const list = byVnet.get(p.vnetId) ?? []
+      list.push(p)
+      byVnet.set(p.vnetId, list)
+    }
     for (const ps of byVnet.values())
       if (ps.length > 1)
         findings.push({

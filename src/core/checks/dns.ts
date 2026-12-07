@@ -101,13 +101,20 @@ const reachCheck: Check = {
     'A VNet resolves private zones through its DNS server. With Azure-provided DNS that is the VNet itself, so the zones have to be linked to it. With a custom DNS server in Azure (such as a DNS Private Resolver in the hub), the zones have to be linked to the VNet the server is in. Otherwise private endpoint names resolve to public addresses. Only VNets with a peering are checked, and only zones that hold records; DNS servers outside Azure are not.',
   needs: ['vnets', 'private-dns-zones', 'private-dns-records', 'peerings'],
   run(e) {
-    const used = e.zones.filter((z) => isPrivateLink(z.name) && e.records.some((r) => r.zone.toLowerCase() === z.name.toLowerCase()))
+    const withRecords = new Set(e.records.map((r) => r.zone.toLowerCase()))
+    const used = e.zones.filter((z) => isPrivateLink(z.name) && withRecords.has(z.name.toLowerCase()))
+    const peered = new Set(e.peerings.map((p) => p.vnetId))
+    // Spokes usually share a DNS server: look each one up once.
+    const holding = new Map<string, Vnet | undefined>()
     const vnetHolding = (ip: string): Vnet | undefined => {
-      const a = tryParseIp(ip)
-      return a ? e.vnets.find((v) => v.spaces.some((s) => containsIp(s, a))) : undefined
+      if (!holding.has(ip)) {
+        const a = tryParseIp(ip)
+        holding.set(ip, a ? e.vnets.find((v) => v.spaces.some((s) => containsIp(s, a))) : undefined)
+      }
+      return holding.get(ip)
     }
     const findings: Finding[] = []
-    for (const v of e.vnets.filter((x) => e.peerings.some((p) => p.vnetId === x.id))) {
+    for (const v of e.vnets.filter((x) => peered.has(x.id))) {
       const resolver = v.dnsServers.length ? vnetHolding(v.dnsServers[0]!) : v
       if (!resolver) continue
       const missing = used.filter((z) => !z.links.includes(resolver.id))

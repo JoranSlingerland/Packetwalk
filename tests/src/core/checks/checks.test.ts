@@ -34,6 +34,12 @@ describe('estate checks on the sample estate', () => {
     expect(estate().problems).toEqual([])
   })
 
+  it("reads each vWAN hub's WAN and firewall, and which VPN sites its gateway connects", () => {
+    const e = estate()
+    expect(e.hubs.map((h) => [h.name, h.wan, h.wanType, h.firewallId.split('/').pop()])).toEqual([['vhub-neu', 'vwan-corp', 'Standard', 'afw-vhub-neu']])
+    expect(e.vwanSiteLinks.map((l) => [l.hubId.split('/').pop(), l.siteId.split('/').pop(), l.status])).toEqual([['vhub-neu', 'site-branch1', 'Connected']])
+  })
+
   it('runs every check', () => {
     expect(results.every((r) => r.missing.length === 0 && r.notCovered.length === 0)).toBe(true)
   })
