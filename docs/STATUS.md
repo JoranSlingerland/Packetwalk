@@ -4,11 +4,11 @@ Where v3 (Scope C in `docs/PLAN.md`) stands. Delete this file when v3 is release
 
 ## Done
 
-| PR   | What                                                                                                         | State  |
-| ---- | ------------------------------------------------------------------------------------------------------------ | ------ |
-| #41  | Query library: 14 queries in `queries/`, the "Resource Graph queries" page; synthetic estate and its exports | Merged |
-| #42  | Importer: the Imports page, reading JSON and CSV, recognizing the query, IndexedDB storage                   | Open   |
-| next | Estate checks: addressing and peering; the plan turned from packet walk to Azure-only checks                 | Open   |
+| PR  | What                                                                                                         | State  |
+| --- | ------------------------------------------------------------------------------------------------------------ | ------ |
+| #41 | Query library: 14 queries in `queries/`, the "Resource Graph queries" page; synthetic estate and its exports | Merged |
+| #42 | Importer: the Imports page, reading JSON and CSV, recognizing the query, IndexedDB storage                   | Open   |
+| #43 | Estate checks: addressing and peering; the plan turned from packet walk to Azure-only checks                 | Open   |
 
 - **Queries** (`queries/*.kql`): VNets and subnets, peerings, NSGs, route tables, NICs, private endpoints, private DNS zones and links, private DNS A records (`dnsresources`), gateways and connections, Azure Firewalls, firewall rule collections (`networkresources`). Virtual WAN: hubs with their WAN (`vwan-hubs`), hub VPN, ExpressRoute and point-to-site gateways with their connections nested (`vwan-gateways`), VPN sites per link (`vwan-sites`); `firewalls` also covers secured-hub firewalls (`hubId`, IP from `hubIPAddresses`).
 - **Not in Resource Graph:** hub VNet connections, hub route tables and routing intent. Connected spokes show in `peerings` as a peering to the hub's managed VNet (`HV_<hub>_<guid>`, in a Microsoft subscription). `route-tables.kql` keeps its columns, so route lookup still reads it.
