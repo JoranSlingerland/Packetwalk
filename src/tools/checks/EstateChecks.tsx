@@ -7,7 +7,7 @@ import { useImports } from '@/lib/import-store'
 import { cn } from '@/lib/utils'
 import { QUERIES } from '../queries/library'
 
-const AREAS: Area[] = ['Addressing', 'Peering']
+const AREAS: Area[] = ['Addressing', 'Peering', 'Routing']
 
 const SEVERITY: Record<Severity, { icon: typeof XCircle; className: string; label: string }> = {
   error: { icon: XCircle, className: 'text-destructive', label: 'Error' },
@@ -49,12 +49,14 @@ function Status({ r }: { r: CheckResult }) {
         Passed
       </span>
     )
-  const errors = r.findings.filter((f) => f.severity === 'error').length
-  const others = r.findings.length - errors
+  const n = (s: Severity) => r.findings.filter((f) => f.severity === s).length
+  const worst = SEVERITY[r.findings[0]!.severity]
   return (
-    <span className={cn('flex items-center gap-1.5 text-sm', errors ? SEVERITY.error.className : SEVERITY.warning.className)}>
-      {errors ? <XCircle className="size-4" aria-hidden /> : <AlertTriangle className="size-4" aria-hidden />}
-      {[errors && plural(errors, 'error'), others && plural(others, 'warning')].filter(Boolean).join(', ')}
+    <span className={cn('flex items-center gap-1.5 text-sm', worst.className)}>
+      <worst.icon className="size-4" aria-hidden />
+      {[n('error') && plural(n('error'), 'error'), n('warning') && plural(n('warning'), 'warning'), n('info') && plural(n('info'), 'note')]
+        .filter(Boolean)
+        .join(', ')}
     </span>
   )
 }
@@ -133,8 +135,9 @@ export default function EstateChecks() {
             <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-live="polite">
               <span className={SEVERITY.error.className}>{plural(count('error'), 'error')}</span>
               <span className={SEVERITY.warning.className}>{plural(count('warning'), 'warning')}</span>
+              {count('info') > 0 && <span className="text-muted-foreground">{plural(count('info'), 'note')}</span>}
               <span className="text-muted-foreground">
-                {ran.filter((r) => !r.findings.length).length} of {results.length} checks passed
+                {ran.filter((r) => !r.findings.some((f) => f.severity !== 'info')).length} of {results.length} checks passed
                 {results.length > ran.length && `, ${results.length - ran.length} skipped`}
               </span>
             </p>

@@ -115,7 +115,7 @@
         "10.100.4.0/24"
       ],
       "nsgId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/networksecuritygroups/nsg-hub-shared",
-      "routeTableId": "",
+      "routeTableId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/routetables/rt-hub-shared",
       "natGatewayId": "",
       "delegations": []
     },

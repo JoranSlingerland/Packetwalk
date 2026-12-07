@@ -17,6 +17,7 @@ describe('query library', () => {
       'vwan-gateways',
       'vwan-sites',
       'firewalls',
+      'load-balancers',
       'firewall-rules',
     ])
   })

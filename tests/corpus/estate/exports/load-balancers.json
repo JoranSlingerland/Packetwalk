@@ -1,0 +1,56 @@
+{
+  "count": 1,
+  "data": [
+    {
+      "loadBalancer": "lb-hub-nva",
+      "loadBalancerId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/loadbalancers/lb-hub-nva",
+      "resourceGroup": "rg-hub-network",
+      "subscriptionId": "00000000-0000-0000-0000-000000000001",
+      "location": "westeurope",
+      "sku": "Standard",
+      "frontend": "fe-nva",
+      "frontendId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/loadbalancers/lb-hub-nva/frontendipconfigurations/fe-nva",
+      "privateIp": "10.100.5.10",
+      "subnetId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourcegroups/rg-hub-network/providers/microsoft.network/virtualnetworks/vnet-hub/subnets/snet-nva",
+      "publicIpId": "",
+      "backendPools": [
+        {
+          "name": "pool-nva",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/loadBalancers/lb-hub-nva/backendAddressPools/pool-nva",
+          "properties": {
+            "backendIPConfigurations": [
+              {
+                "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/networkInterfaces/nic-hub-nva01/ipConfigurations/ipconfig-v4"
+              },
+              {
+                "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/networkInterfaces/nic-hub-nva02/ipConfigurations/ipconfig-v4"
+              }
+            ]
+          }
+        }
+      ],
+      "rules": [
+        {
+          "name": "ha-ports",
+          "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/loadBalancers/lb-hub-nva/loadBalancingRules/ha-ports",
+          "properties": {
+            "frontendIPConfiguration": {
+              "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/loadBalancers/lb-hub-nva/frontendIPConfigurations/fe-nva"
+            },
+            "backendAddressPool": {
+              "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg-hub-network/providers/Microsoft.Network/loadBalancers/lb-hub-nva/backendAddressPools/pool-nva"
+            },
+            "protocol": "All",
+            "frontendPort": 0,
+            "backendPort": 0,
+            "enableFloatingIP": false,
+            "idleTimeoutInMinutes": 4,
+            "loadDistribution": "Default"
+          }
+        }
+      ]
+    }
+  ],
+  "skip_token": null,
+  "total_records": 1
+}

@@ -4,11 +4,12 @@ Where v3 (Scope C in `docs/PLAN.md`) stands. Delete this file when v3 is release
 
 ## Done
 
-| PR  | What                                                                                                         | State  |
-| --- | ------------------------------------------------------------------------------------------------------------ | ------ |
-| #41 | Query library: 14 queries in `queries/`, the "Resource Graph queries" page; synthetic estate and its exports | Merged |
-| #42 | Importer: the Imports page, reading JSON and CSV, recognizing the query, IndexedDB storage                   | Merged |
-| #43 | Estate checks: addressing and peering; the plan turned from packet walk to Azure-only checks                 | Open   |
+| PR   | What                                                                                                         | State  |
+| ---- | ------------------------------------------------------------------------------------------------------------ | ------ |
+| #41  | Query library: 14 queries in `queries/`, the "Resource Graph queries" page; synthetic estate and its exports | Merged |
+| #42  | Importer: the Imports page, reading JSON and CSV, recognizing the query, IndexedDB storage                   | Merged |
+| #43  | Estate checks: addressing and peering; the plan turned from packet walk to Azure-only checks                 | Open   |
+| next | Routing checks; load balancer query; NVA pair behind an internal load balancer in the estate                 | Open   |
 
 - **Queries** (`queries/*.kql`): VNets and subnets, peerings, NSGs, route tables, NICs, private endpoints, private DNS zones and links, private DNS A records (`dnsresources`), gateways and connections, Azure Firewalls, firewall rule collections (`networkresources`). Virtual WAN: hubs with their WAN (`vwan-hubs`), hub VPN, ExpressRoute and point-to-site gateways with their connections nested (`vwan-gateways`), VPN sites per link (`vwan-sites`); `firewalls` also covers secured-hub firewalls (`hubId`, IP from `hubIPAddresses`).
 - **Not in Resource Graph:** hub VNet connections, hub route tables and routing intent. Connected spokes show in `peerings` as a peering to the hub's managed VNet (`HV_<hub>_<guid>`, in a Microsoft subscription). `route-tables.kql` keeps its columns, so route lookup still reads it.
@@ -20,13 +21,13 @@ Where v3 (Scope C in `docs/PLAN.md`) stands. Delete this file when v3 is release
 - **Direction** _(2026-12-07)_: no packet walk. In a hub and spoke the firewall, nearly always an NVA, decides, and its config isn't in Azure; Packetwalk stays with Azure-only checks. `docs/PLAN.md` says so (analyzers, milestones, out of scope); the UDR linter and Packet walk menu entries are gone.
 - **Estate checks** (`src/core/checks/`, `src/tools/checks/`): `buildEstate` turns the imports into VNets with subnets, peerings, NIC addresses, sites, vWAN hubs, gateways and firewalls (one copy of each resource, however often imported); `runChecks` runs each check whose needed imports are there and lists the optional ones that weren't. Addressing: overlaps, subnets nearly full, DNS servers nothing holds. Peering: not connected or one-sided, out of sync, remote gateways not offered or missing or used twice, forwarded traffic refused from a VNet with an NVA or firewall. On the sample estate: dc2 against spoke2 (error), legacy against spoke1 (warning), spoke2-to-hub out of sync (warning), nothing else.
 - **Imports**: importing a file with the same name for the same query replaces the earlier copy.
+- **Routing checks** (`src/core/checks/routing.ts`): next hops that nothing holds (or a NIC with IP forwarding off, a load balancer frontend without rules, HA ports or forwarding backends); one-way routes through an appliance (the replying subnet's routes worked out from its route table, peerings, Azure's default routes and BGP from the gateway, as Azure picks them); subnets left out of routing; GatewaySubnet route tables with propagation off or a default route; route tables without a default route (a note); route tables attached to nothing (a note). New `load-balancers` query (one row per frontend, pools and rules nested). The estate gains `lb-hub-nva` (HA ports) in front of `nic-hub-nva01`/`02`, `rt-hub-shared` with a stale next hop, and spoke2 now uses the hub gateway, as the older effective-routes case shows. On the sample estate the routing checks find the stale next hop, three one-way routes (spoke2 and on-prem to spoke1's snet-pe, on-prem to spoke2 over BGP), snet-pe left out and rt-unused.
 
 ## Next
 
-1. **Routing checks:** needs a load balancer query first (NVAs sit behind an internal load balancer, whose frontend is the UDR next hop) and an NVA pattern in the sample estate. Then: next hops that hold nothing, one-way routes through the firewall, spoke subnets without their siblings' route table, no default route, BGP propagation off on a gateway subnet, route tables attached to nothing.
-2. **NSG checks**, then **private endpoint and DNS checks** (see the plan).
-3. **Service tag lookup** (registered, not built).
-4. Release; run the queries once against a real subscription (portal CSV and CLI JSON) and import them.
+1. **NSG checks**, then **private endpoint and DNS checks** (see the plan; v4 in the milestones).
+2. **Service tag lookup** (registered, not built).
+3. Release v3; run the queries once against a real subscription (portal CSV and CLI JSON) and import them.
 
 ## Not verified against Azure yet
 
@@ -35,4 +36,5 @@ Written from the ARM REST reference and the Resource Graph table list, not run:
 - whether `dnsresources` rows carry `properties.aRecords` and `fqdn` as the ARM record set does;
 - the exact shape of the portal's CSV download;
 - the names of a vWAN spoke's peering (`RemoteVnetToHubPeering_<guid>`) and the hub's managed VNet, which the estate models from memory, not from the docs;
+- that a user 0.0.0.0/0 route turns Azure's private-range None routes Invalid (the older effective-routes case shows it, the docs only for 0.0.0.0/0 itself);
 - the point-to-site gateway's `p2SConnectionConfigurations` (the estate has no P2S gateway).

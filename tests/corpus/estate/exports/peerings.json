@@ -69,7 +69,7 @@
       "allowVnetAccess": true,
       "allowForwardedTraffic": true,
       "allowGatewayTransit": false,
-      "useRemoteGateways": false
+      "useRemoteGateways": true
     },
     {
       "vnet": "vnet-spoke3",

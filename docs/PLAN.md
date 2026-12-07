@@ -97,7 +97,7 @@ The app ships a library of Azure Resource Graph queries with Copy buttons. I run
 
 Effective routes are not in Resource Graph. They keep coming from the portal CSV download, which route lookup already reads.
 
-**Built so far:** the query library. Fourteen queries in `queries/` (the table above, with the VPN and ExpressRoute side, private DNS records and firewall rule collections split out, plus Virtual WAN hubs, hub gateways with their connections, and VPN sites), each with a comment header giving its title, what it feeds and what one row is, on the "Resource Graph queries" page with Copy and CLI buttons. Two live outside the `resources` table: firewall rule collection groups in `networkresources` and private DNS records in `dnsresources`. The importer recognizes a result by the columns of the query's last `project`. Hub VNet connections, hub route tables and routing intent are child resources Resource Graph doesn't index, so their routing settings can't be imported; a spoke connected to a hub still shows as a peering to the hub's managed VNet.
+**Built so far:** the query library. Fifteen queries in `queries/` (the table above, with the VPN and ExpressRoute side, private DNS records and firewall rule collections split out, plus Virtual WAN hubs, hub gateways with their connections, VPN sites, and load balancer frontends for NVAs behind an internal load balancer), each with a comment header giving its title, what it feeds and what one row is, on the "Resource Graph queries" page with Copy and CLI buttons. Two live outside the `resources` table: firewall rule collection groups in `networkresources` and private DNS records in `dnsresources`. The importer recognizes a result by the columns of the query's last `project`. Hub VNet connections, hub route tables and routing intent are child resources Resource Graph doesn't index, so their routing settings can't be imported; a spoke connected to a hub still shows as a peering to the hub's managed VNet.
 
 **Importer** _(built)_: the Imports page takes dropped, chosen or pasted results, as `az graph query` JSON, a bare JSON array or the portal's CSV (nested values as JSON text in a cell). Each column's kind (text, bool, number, nested JSON) is read from the query's own KQL, so CSV values are turned back without a second list of columns. Files are kept in IndexedDB, grouped by query, with remove per file and a two-step Forget everything; a "Load the sample estate" button imports the synthetic estate's exports.
 
@@ -196,12 +196,12 @@ Coolify: a Docker Compose resource runs `docker-compose.yml` from `main`: the we
 
 Four releases: basics first, estate checks last.
 
-| Release           | Contents                                                                                     | Done when             |
-| ----------------- | -------------------------------------------------------------------------------------------- | --------------------- |
-| v1 Basics         | Subnet calc, VLSM; summarize, overlaps; converters, IP info; route lookup ported             | Auto-deploy works ✓   |
-| v2 Azure planning | VNet planner; hub-spoke designer; workload sizing; private endpoint DNS                      | A real VNet planned ✓ |
-| v3 Imports        | KQL query library; drop-in importer; estate checks (addressing, peering); service tag lookup | Exports load cleanly  |
-| v4 Analysis       | Estate checks (routing, NSGs, DNS); NSG evaluator; topology view                             | Explains a real case  |
+| Release           | Contents                                                                                              | Done when             |
+| ----------------- | ----------------------------------------------------------------------------------------------------- | --------------------- |
+| v1 Basics         | Subnet calc, VLSM; summarize, overlaps; converters, IP info; route lookup ported                      | Auto-deploy works ✓   |
+| v2 Azure planning | VNet planner; hub-spoke designer; workload sizing; private endpoint DNS                               | A real VNet planned ✓ |
+| v3 Imports        | KQL query library; drop-in importer; estate checks (addressing, peering, routing); service tag lookup | Exports load cleanly  |
+| v4 Analysis       | Estate checks (NSGs, DNS); NSG evaluator; topology view                                               | Explains a real case  |
 
 Each release deploys to Coolify on its own and is useful by itself. The milestone names are not version numbers: the tags count up as features land.
 

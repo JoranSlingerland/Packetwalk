@@ -303,6 +303,25 @@ export const PROJECTIONS: Record<string, () => Row[]> = {
       })),
     ),
 
+  'load-balancers': () =>
+    ofType(RESOURCES, 'microsoft.network/loadbalancers').flatMap((r) =>
+      mvExpand(r.properties.frontendIPConfigurations).map((fe) => ({
+        loadBalancer: r.name,
+        loadBalancerId: tolower(r.id),
+        resourceGroup: r.resourceGroup,
+        subscriptionId: r.subscriptionId,
+        location: r.location,
+        sku: tostring(get(r.sku, 'name')),
+        frontend: tostring(get(fe, 'name')),
+        frontendId: tolower(get(fe, 'id')),
+        privateIp: tostring(get(fe, 'properties.privateIPAddress')),
+        subnetId: tolower(get(fe, 'properties.subnet.id')),
+        publicIpId: tolower(get(fe, 'properties.publicIPAddress.id')),
+        backendPools: dynamic(r.properties.backendAddressPools),
+        rules: dynamic(r.properties.loadBalancingRules),
+      })),
+    ),
+
   'firewall-rules': () =>
     ofType(NETWORK_RESOURCES, 'microsoft.network/firewallpolicies/rulecollectiongroups').flatMap((r) =>
       mvExpand(r.properties.ruleCollections).map((c) => {

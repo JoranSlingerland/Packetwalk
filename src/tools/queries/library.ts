@@ -17,6 +17,7 @@ const ORDER = [
   'vwan-gateways',
   'vwan-sites',
   'firewalls',
+  'load-balancers',
   'firewall-rules',
 ]
 

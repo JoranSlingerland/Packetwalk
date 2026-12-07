@@ -1,0 +1,16 @@
+// Title: Load balancers
+// Feeds: Estate checks (routing next hops)
+// One row per frontend IP configuration. An NVA pair usually sits behind an internal load balancer whose frontend is the next hop in the route tables.
+// Backend pools (with the NIC IP configurations in them) and load-balancing rules stay nested; an HA ports rule has protocol All and port 0.
+resources
+| where type =~ 'microsoft.network/loadbalancers'
+| mv-expand fe = properties.frontendIPConfigurations
+| project loadBalancer = name, loadBalancerId = tolower(id), resourceGroup, subscriptionId, location,
+    sku = tostring(sku.name),
+    frontend = tostring(fe.name),
+    frontendId = tolower(tostring(fe.id)),
+    privateIp = tostring(fe.properties.privateIPAddress),
+    subnetId = tolower(tostring(fe.properties.subnet.id)),
+    publicIpId = tolower(tostring(fe.properties.publicIPAddress.id)),
+    backendPools = properties.backendAddressPools,
+    rules = properties.loadBalancingRules
