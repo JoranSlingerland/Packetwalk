@@ -56,12 +56,16 @@ const RPKI_TEXT: Record<BgpResult['origins'][number]['rpki'], { badge: string; t
 const day = (iso?: string) => iso?.slice(0, 10) ?? '?'
 
 function History({ b }: { b: BgpResult }) {
+  const [showWide, setShowWide] = useState(false)
   if (b.historyError) return <Muted>Routing history not available: {b.historyError}.</Muted>
   if (!b.history?.length) return null
+  const real = b.history.filter((h) => !h.wide)
+  const wide = b.history.filter((h) => h.wide)
+  const rows = showWide ? b.history : real
   const now = new Set(b.origins.map((o) => o.asn))
   const until = Date.parse(b.historyUntil ?? '')
-  const recentOther = b.history.filter((h) => !h.current && !now.has(h.asn) && until - Date.parse(h.lastSeen) < 90 * 86_400_000)
-  const total = b.history.length + (b.moreHistory ?? 0)
+  const recentOther = real.filter((h) => !h.current && !now.has(h.asn) && until - Date.parse(h.lastSeen) < 90 * 86_400_000)
+  const total = real.length + (b.moreHistory ?? 0)
   return (
     <details open={!b.announced || recentOther.length > 0} className="space-y-2">
       <summary className="cursor-pointer text-sm font-medium">
@@ -73,38 +77,57 @@ function History({ b }: { b: BgpResult }) {
           a leak or a hijack.
         </ErrorText>
       )}
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Prefix</TableHead>
-            <TableHead>Origin</TableHead>
-            <TableHead>First seen</TableHead>
-            <TableHead>Last seen</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {b.history.map((h) => (
-            <TableRow key={`${h.asn} ${h.prefix}`} className={h.current ? undefined : 'text-muted-foreground'}>
-              <TableCell className="font-mono">{h.prefix}</TableCell>
-              <TableCell className="font-mono">AS{h.asn}</TableCell>
-              <TableCell className="font-mono">{day(h.firstSeen)}</TableCell>
-              <TableCell>
-                <span className="font-mono">{h.current ? 'now' : day(h.lastSeen)}</span>
-                {h.brief && (
-                  <Tip content="Seen for under 30 days in all: often a leak, a hijack or a test">
-                    <Badge variant="outline" className="ml-2">
-                      brief
-                    </Badge>
-                  </Tip>
-                )}
-              </TableCell>
+      {rows.length > 0 && (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Prefix</TableHead>
+              <TableHead>Origin</TableHead>
+              <TableHead>First seen</TableHead>
+              <TableHead>Last seen</TableHead>
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHeader>
+          <TableBody>
+            {rows.map((h) => (
+              <TableRow key={`${h.asn} ${h.prefix}`} className={h.current && !h.wide ? undefined : 'text-muted-foreground'}>
+                <TableCell className="font-mono">{h.prefix}</TableCell>
+                <TableCell className="font-mono">AS{h.asn}</TableCell>
+                <TableCell className="font-mono">{day(h.firstSeen)}</TableCell>
+                <TableCell>
+                  <span className="font-mono">{h.current ? 'now' : day(h.lastSeen)}</span>
+                  {h.wide ? (
+                    <Tip content="Wider than any real allocation: a leaked aggregate, not a route for this network">
+                      <Badge variant="outline" className="ml-2">
+                        leak
+                      </Badge>
+                    </Tip>
+                  ) : (
+                    h.brief && (
+                      <Tip content="Seen for under 30 days in all: often a leak, a hijack or a test">
+                        <Badge variant="outline" className="ml-2">
+                          brief
+                        </Badge>
+                      </Tip>
+                    )
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+      {wide.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {showWide ? 'Including' : 'Hidden:'} {wide.length} very wide {wide.length === 1 ? 'announcement' : 'announcements'} (IPv4 wider than /8, IPv6 wider
+          than /16). No network holds a block that size: these are leaked aggregates that happened to cover this address.{' '}
+          <button type="button" className="underline underline-offset-2" onClick={() => setShowWide(!showWide)}>
+            {showWide ? 'Hide them' : 'Show them'}
+          </button>
+        </p>
+      )}
       {!!b.moreHistory && <Muted>{b.moreHistory} older entries left out.</Muted>}
       <Muted>
-        Covering prefixes count too, so a /8 or wider announced by someone else shows here. Routes seen by fewer than 10 of RIPE's peers are left out.
+        Covering prefixes count too, so an older or larger announcement of this space shows here. Routes seen by fewer than 10 of RIPE's peers are left out.
       </Muted>
     </details>
   )
@@ -112,7 +135,7 @@ function History({ b }: { b: BgpResult }) {
 
 function Routing({ b }: { b: BgpResult }) {
   if (!b.announced) {
-    const last = b.history?.[0]
+    const last = b.history?.find((h) => !h.wide)
     return (
       <div className="space-y-3">
         <p className="text-sm">

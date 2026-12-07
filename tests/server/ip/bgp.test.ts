@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { bgpLookup, parseHistory, parseNetworkInfo, parseRpki, parseStatus } from '../../../server/ip/bgp'
+import { bgpLookup, parseHistory, parseNetworkInfo, parseRpki, parseStatus, tooWide } from '../../../server/ip/bgp'
 import type { CallRecord } from '../../../src/core/online/api'
 
 /** Replies in RIPEstat's shape (checked against the live API on 2026-12-07), keyed by data call. */
@@ -86,6 +86,29 @@ describe('visibility and history', () => {
     expect(h).toMatchObject({ moreHistory: 0, historySince: '2000-08-01T00:00:00', historyUntil: '2026-12-07T16:00:00' })
   })
 
+  it('marks announcements wider than any allocation as leaks and puts them last', () => {
+    // 145.219.32.10's history as RIPEstat gave it on 2026-12-07.
+    const h = parseHistory({
+      by_origin: [
+        { origin: '7029', prefixes: [{ prefix: '128.0.0.0/3', timelines: [{ starttime: '2019-06-13T00:00:00', endtime: '2019-06-24T23:59:59' }] }] },
+        { origin: '1103', prefixes: [{ prefix: '145.192.0.0/11', timelines: [{ starttime: '2000-08-15T00:00:00', endtime: '2002-06-05T23:59:59' }] }] },
+        { origin: '3352', prefixes: [{ prefix: '144.0.0.0/7', timelines: [{ starttime: '2007-08-15T00:00:00', endtime: '2007-08-26T23:59:59' }] }] },
+        { origin: '8075', prefixes: [{ prefix: '145.219.32.0/24', timelines: [{ starttime: '2025-08-28T00:00:00', endtime: '2026-12-07T16:00:00' }] }] },
+      ],
+      query_endtime: '2026-12-07T16:00:00',
+    })
+    expect(h.history!.map((e) => [e.prefix, e.current, e.wide])).toEqual([
+      ['145.219.32.0/24', true, false],
+      ['145.192.0.0/11', false, false],
+      ['128.0.0.0/3', false, true],
+      ['144.0.0.0/7', false, true],
+    ])
+  })
+
+  it('draws the line at /8 for IPv4 and /16 for IPv6', () => {
+    expect([tooWide('8.0.0.0/8'), tooWide('8.0.0.0/7'), tooWide('2001::/16'), tooWide('2000::/12')]).toEqual([false, true, false, true])
+  })
+
   it('keeps the 15 most recent entries and counts the rest', () => {
     const by_origin = Array.from({ length: 20 }, (_, i) => ({
       origin: String(64500 + i),
@@ -140,7 +163,9 @@ describe('bgpLookup', () => {
       ],
       moreOrigins: 0,
       visibility: { seeing: 324, total: 324 },
-      history: [{ asn: 3333, prefix: '193.0.0.0/21', firstSeen: '2000-10-26T00:00:00', lastSeen: '2026-12-07T16:00:00', current: true, brief: false }],
+      history: [
+        { asn: 3333, prefix: '193.0.0.0/21', firstSeen: '2000-10-26T00:00:00', lastSeen: '2026-12-07T16:00:00', current: true, brief: false, wide: false },
+      ],
       moreHistory: 0,
       historySince: '2000-08-01T00:00:00',
       historyUntil: '2026-12-07T16:00:00',

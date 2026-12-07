@@ -16,6 +16,12 @@ const RPKI: readonly RpkiStatus[] = ['valid', 'invalid_asn', 'invalid_length', '
 const MAX_HISTORY = 15
 const DAY = 86_400_000
 
+/** Wider than networks accept or registries allocate: IPv4 shorter than /8, IPv6 shorter than /16. */
+export function tooWide(prefix: string): boolean {
+  const length = Number(prefix.split('/')[1])
+  return prefix.includes(':') ? length < 16 : length < 8
+}
+
 interface Envelope<T> {
   status?: string
   data?: T
@@ -91,9 +97,10 @@ export function parseHistory(d: RoutingHistory): Pick<BgpResult, 'history' | 'mo
       // Timelines come in blocks of hours to days, so "current" allows a day's slack.
       const current = !!until && Date.parse(lastSeen) >= Date.parse(until) - DAY
       const seenDays = times.reduce((n, t) => n + (Date.parse(t.endtime!) - Date.parse(t.starttime!)) / DAY, 0)
-      entries.push({ asn: Number(o.origin), prefix: p.prefix, firstSeen, lastSeen, current, brief: seenDays < 30 })
+      entries.push({ asn: Number(o.origin), prefix: p.prefix, firstSeen, lastSeen, current, brief: seenDays < 30, wide: tooWide(p.prefix) })
     }
-  entries.sort((a, b) => Number(b.current) - Number(a.current) || b.lastSeen.localeCompare(a.lastSeen))
+  // Real routes first; leaked aggregates last, so the cap keeps the entries that say something about this address.
+  entries.sort((a, b) => Number(a.wide) - Number(b.wide) || Number(b.current) - Number(a.current) || b.lastSeen.localeCompare(a.lastSeen))
   return {
     history: entries.slice(0, MAX_HISTORY),
     moreHistory: Math.max(0, entries.length - MAX_HISTORY),

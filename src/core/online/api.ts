@@ -235,6 +235,8 @@ export interface BgpHistoryEntry {
   current: boolean
   /** Seen for less than 30 days in all: often a leak, a hijack or a test. */
   brief: boolean
+  /** Wider than any real allocation (IPv4 shorter than /8, IPv6 shorter than /16): a leaked aggregate, not a network's route. */
+  wide: boolean
 }
 
 export interface DnsblResult {
