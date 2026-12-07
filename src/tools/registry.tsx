@@ -173,7 +173,16 @@ export const tools: ToolDef[] = [
     keywords: 'service tag azure ip range prefix servicetags microsoft',
     component: lazy(() => import('./service-tags/ServiceTags')),
   },
-  { slug: 'nsg', title: 'NSG evaluator', group: 'Azure analysis', release: 4, description: 'Which rule allows or denies a flow, and why.' },
+  {
+    slug: 'nsg',
+    title: 'NSG evaluator',
+    group: 'Azure analysis',
+    release: 4,
+    description: 'Which rule allows or denies a flow, and why.',
+    keywords: 'nsg network security group rule flow allow deny evaluate',
+    component: lazy(() => import('./nsg/NsgEvaluator')),
+  },
+  { slug: 'topology', title: 'Topology', group: 'Azure analysis', release: 4, description: 'VNets and peerings, with mismatched peering flags highlighted.' },
 ]
 
 export const toolGroups: ToolGroup[] = ['Basics', 'Online lookups', 'Azure planning', 'Azure analysis']

@@ -12,7 +12,8 @@ Where v3 (Scope C in `docs/PLAN.md`) stands. Delete this file when v3 is release
 | #44  | Routing checks; load balancer query; NVA pair behind an internal load balancer in the estate                 | Merged |
 | #45  | NSG checks                                                                                                   | Merged |
 | #46  | Private endpoint and DNS checks                                                                              | Merged |
-| #47  | Service tag lookup                                                                                           | Open   |
+| #47  | Service tag lookup                                                                                           | Merged |
+| #48  | v4: NSG evaluator                                                                                            | Open   |
 | next | NSG checks                                                                                                   | Open   |
 
 - **Queries** (`queries/*.kql`): VNets and subnets, peerings, NSGs, route tables, NICs, private endpoints, private DNS zones and links, private DNS A records (`dnsresources`), gateways and connections, Azure Firewalls, firewall rule collections (`networkresources`). Virtual WAN: hubs with their WAN (`vwan-hubs`), hub VPN, ExpressRoute and point-to-site gateways with their connections nested (`vwan-gateways`), VPN sites per link (`vwan-sites`); `firewalls` also covers secured-hub firewalls (`hubId`, IP from `hubIPAddresses`).
@@ -30,9 +31,14 @@ Where v3 (Scope C in `docs/PLAN.md`) stands. Delete this file when v3 is release
 - **Private endpoint and DNS checks** (`src/core/checks/dns.ts`): A records whose address inside an imported VNet nothing holds; private endpoints whose address is in no privatelink zone; endpoint connections not Approved (Pending a warning, Rejected or Disconnected an error); VNets that can't resolve the privatelink zones that hold records (with Azure-provided DNS the VNet itself must be linked, with a custom DNS server in Azure the server's VNet; only VNets with a peering); zones linked to no VNet (a note when empty). The estate already had these problems; spoke3 (vWAN) is also found on Azure-provided DNS without the zones.
 - **Service tag lookup** (`src/core/azure/service-tags.ts`, `src/tools/service-tags/`, `src/lib/service-tag-store.ts`): the Azure list from the lookup server's new `GET /api/service-tags` (the copy the cloud lookups keep, so at most one download every 6 hours, calls shown) or a `ServiceTags_Public_*.json` dropped in by hand, kept in its own IndexedDB database. An address gives the tags holding it, most specific first; a prefix the tags overlapping it (marking those holding only part of it); text searches names, services and regions; a tag shows its IPv4 and IPv6 prefixes with copy buttons. Tried in Chrome with the real list (change 428, 3,398 tags, 70,810 prefixes).
 
+## v4 Analysis (started 2026-12-07)
+
+- **NSG evaluator** (`src/core/analyze/nsg-eval.ts`, `src/tools/nsg/`): a flow (source, destination, protocol, port) against the NSGs on its way, in Azure's order: outbound NIC then subnet at the source, inbound subnet then NIC at the destination. Each NSG's rules by priority, the first match decides, every NSG must allow. Each rule checked says why it didn't match. `VirtualNetwork` is the VNet's space, connected peerings, on-prem ranges when it has or uses a gateway, and the prefixes of its user-defined routes (so a 0.0.0.0/0 route widens it, as in Azure); `Internet` is public space outside the VNet's networks; `AzureLoadBalancer` is 168.63.129.16; other tags come from the list on Service tag lookup. A rule with application security groups, an unknown service tag, or a source-port limit with no source port given makes the verdict "can't tell". Firewalls and NVAs between VNets are named in a note, not evaluated.
+
 ## Next
 
-1. Release v3; run the queries once against a real subscription (portal CSV and CLI JSON) and import them.
+1. **Topology view** (v4): VNets and peerings, mismatched peering flags highlighted.
+2. Release v3; run the queries once against a real subscription (portal CSV and CLI JSON) and import them.
 
 ## Not verified against Azure yet
 
