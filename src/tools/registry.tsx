@@ -94,17 +94,11 @@ export const tools: ToolDef[] = [
     title: 'Network planner',
     group: 'Azure design',
     release: 2,
-    description: 'Plan networks and subnets as text or with controls: host counts, supernets, hub and spokes, Azure rules.',
-    keywords: 'vlsm subnetting split equal vnet planner hub spoke designer supernet bicep cli',
+    description:
+      "Plan networks and subnets as text or with controls, size subnets for AKS and other Azure services, check them against Azure's rules, and export.",
+    keywords:
+      'vlsm subnetting split equal vnet planner hub spoke designer supernet bicep cli workload sizing aks app service container apps sql managed instance postgresql pods nodes azure subnets subnet rules gateway bastion firewall reserved',
     component: lazy(() => import('./planner/NetworkPlanner')),
-  },
-  {
-    slug: 'sizing',
-    title: 'Workload sizing',
-    group: 'Azure design',
-    release: 2,
-    description: 'Subnet size for AKS and other delegated subnets.',
-    component: lazy(() => import('./sizing/WorkloadSizing')),
   },
   {
     slug: 'private-endpoints',
@@ -253,6 +247,16 @@ export const redirects: ToolRedirect[] = [
     },
   },
   { from: 'overlap', to: 'lists', map: (old) => ({ params: withMode(old, 'overlap', ['q']) }) },
+  // Workload sizing is a panel in the planner now; its inputs keep their names.
+  {
+    from: 'sizing',
+    to: 'network-planner',
+    map: (old) => {
+      const p = new URLSearchParams(old)
+      p.delete('w')
+      return { params: new URLSearchParams([['rules', 'azure'], ['sizing', old.get('w') ?? 'aks-overlay'], ...p]) }
+    },
+  },
 ]
 
 export const toolForPath = (pathname: string) => tools.find((t) => pathname === `/${t.slug}`)

@@ -57,6 +57,8 @@ describe('tool registry', () => {
     expect(go('summarize', 'mode=compare')).toBe('lists?mode=compare')
     expect(go('summarize', 'mode=range&range=10.0.0.1-10.0.0.9')).toBe('subnet?cidr=10.0.0.1-10.0.0.9')
     expect(go('overlap', 'q=10.1.2.3')).toBe('lists?mode=overlap&q=10.1.2.3')
+    expect(go('sizing', 'w=aks-cni&nodes=12')).toBe('network-planner?rules=azure&sizing=aks-cni&nodes=12')
+    expect(go('sizing')).toBe('network-planner?rules=azure&sizing=aks-overlay')
   })
 
   it('marks exactly the tools that can use online lookups', () => {
