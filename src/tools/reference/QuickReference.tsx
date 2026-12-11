@@ -1,10 +1,12 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Segmented } from '@/components/segmented'
 import { ErrorText, FactList, Muted, Section, ToolPage } from '@/components/tool-page'
+import { TOPIC_BY_PROTOCOL } from '@/core/learn/numbers'
 import { computeMtu, ENCAPSULATIONS } from '@/core/net/mtu'
 import { IP_PROTOCOLS, parsePortQuery, PORTS } from '@/core/net/ports'
 import { AZURE_DEFAULT_MTU, AZURE_RULES_SOURCES, AZURE_VPN_MSS_CLAMP, AZURE_VPN_ONPREM_ADVICE } from '@/core/azure/subnet-rules'
@@ -78,7 +80,19 @@ function Ports() {
             {protocols.map((p) => (
               <TableRow key={p.number}>
                 <TableCell className="font-mono">{p.number}</TableCell>
-                <TableCell>{p.name}</TableCell>
+                <TableCell>
+                  {TOPIC_BY_PROTOCOL[p.number] ? (
+                    <Link
+                      className="underline-offset-2 hover:underline"
+                      to={`/protocols?topic=${TOPIC_BY_PROTOCOL[p.number]}`}
+                      title="How it works, step by step"
+                    >
+                      {p.name}
+                    </Link>
+                  ) : (
+                    p.name
+                  )}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
