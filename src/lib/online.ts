@@ -72,7 +72,9 @@ async function call<R extends ClientResponse<unknown>>(send: () => Promise<R>): 
   let res: R
   try {
     res = await send()
-  } catch {
+  } catch (e) {
+    // Stopped by the page (Stop, or leaving it): not a failure to report.
+    if ((e as Error).name === 'AbortError') throw e
     throw new ApiCallError('Could not reach the lookup server', 0)
   }
   const body: unknown = await res.json().catch(() => undefined)
@@ -92,12 +94,12 @@ export const api = {
   status: () => call(() => client.api.status.$get()),
   whoami: () => call(() => client.api.whoami.$get()),
   release: () => call(() => client.api.release.$get()),
-  trace: (json: TraceRequest) => call(() => client.api.dns.trace.$post({ json })),
-  ip: (json: IpRequest) => call(() => client.api.ip.$post({ json })),
-  tls: (json: TlsRequest) => call(() => client.api.tls.$post({ json })),
-  tlsProbe: (json: TlsRequest) => call(() => client.api.tls.probe.$post({ json })),
-  ports: (json: PortsRequest) => call(() => client.api.ports.$post({ json })),
-  serviceTags: () => call(() => client.api['service-tags'].$get()),
+  trace: (json: TraceRequest, signal?: AbortSignal) => call(() => client.api.dns.trace.$post({ json }, { init: { signal } })),
+  ip: (json: IpRequest, signal?: AbortSignal) => call(() => client.api.ip.$post({ json }, { init: { signal } })),
+  tls: (json: TlsRequest, signal?: AbortSignal) => call(() => client.api.tls.$post({ json }, { init: { signal } })),
+  tlsProbe: (json: TlsRequest, signal?: AbortSignal) => call(() => client.api.tls.probe.$post({ json }, { init: { signal } })),
+  ports: (json: PortsRequest, signal?: AbortSignal) => call(() => client.api.ports.$post({ json }, { init: { signal } })),
+  serviceTags: (signal?: AbortSignal) => call(() => client.api['service-tags'].$get(undefined, { init: { signal } })),
 }
 
 type StatusResponse = Awaited<ReturnType<typeof api.status>>

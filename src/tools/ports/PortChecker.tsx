@@ -13,6 +13,8 @@ import { parsePortList, tcpServiceName } from '@/core/net/ports'
 import { MAX_PORTS_PER_CHECK, PROVIDERS, type PortCheckResponse, type PortResult } from '@/core/online/api'
 import { api, useOnlineLookups } from '@/lib/online'
 import { useRunRequest, useUrlState } from '@/lib/use-url-state'
+import { useRequest } from '@/lib/use-request'
+import { Pending, Spinner, Stale } from '@/components/pending'
 
 const PRESETS: { label: string; ports: string }[] = [
   { label: 'Web', ports: '80, 443' },
@@ -83,22 +85,12 @@ function Results({ r }: { r: PortCheckResponse }) {
 }
 
 function CheckForm({ host, ports, run: runToken }: { host?: string; ports: number[]; run?: string }) {
-  const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<PortCheckResponse>()
-  const [error, setError] = useState<string>()
+  const request = useRequest<PortCheckResponse>()
+  const { result, error, busy } = request
   const ready = !!host && ports.length > 0 && ports.length <= MAX_PORTS_PER_CHECK
   const check = async () => {
     if (!ready) return
-    setBusy(true)
-    setError(undefined)
-    try {
-      setResult(await api.ports({ host, ports }))
-    } catch (e) {
-      setResult(undefined)
-      setError((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
+    await request.run((signal) => api.ports({ host, ports }, signal))
   }
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -120,6 +112,7 @@ function CheckForm({ host, ports, run: runToken }: { host?: string; ports: numbe
     <>
       <form id="port-check" onSubmit={submit} className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={busy || !ready}>
+          {busy && <Spinner />}
           {busy ? 'Checking…' : 'Check ports'}
         </Button>
         <Muted>
@@ -133,8 +126,20 @@ function CheckForm({ host, ports, run: runToken }: { host?: string; ports: numbe
           )}
         </Muted>
       </form>
+      {busy && (
+        <Pending
+          label={`Connecting to ${host} from the lookup server:`}
+          items={ports.length <= 12 ? ports.map(String) : [`${ports.length} ports`]}
+          hints={[{ after: 2, text: 'A port that answers nothing (filtered) is given up on after 3 s; the ports are tried together.' }]}
+          onStop={request.stop}
+        />
+      )}
       {error && <ErrorText>{error}</ErrorText>}
-      {result && <Results r={result} />}
+      {result && (
+        <Stale busy={busy}>
+          <Results r={result} />
+        </Stale>
+      )}
     </>
   )
 }
@@ -188,6 +193,7 @@ export default function PortChecker() {
             >
               <span className="shrink-0">
                 <Button type="button" variant="outline" onClick={() => void fillMyIp()} disabled={!online || me.busy}>
+                  {me.busy && <Spinner />}
                   {me.busy ? 'Asking…' : 'My IP'}
                 </Button>
               </span>
