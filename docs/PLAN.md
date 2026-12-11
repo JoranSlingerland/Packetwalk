@@ -255,6 +255,13 @@ Sanitizing: keep the structure and columns, replace IPs and names with fake ones
   - A deploy job in CI that publishes `dist/` on each release, and Pages switched on in the repo settings.
   - Service tags would be fetched at build time, since there is no nginx pass-through.
   - It makes Packetwalk public, where today it sits behind the IP whitelist and Tailscale. Safe for a browser-only build (no server to abuse), but a deliberate change.
+- **Maybe:** sign-in for the online lookups, so the lookup server can be reached from outside the IP whitelist and Tailscale. _(Options noted 2026-12-07; nothing picked yet.)_ Today the lookup server only answers the page it is served with (the `X-Packetwalk` header, and `Sec-Fetch-Site: same-origin` when the browser sends it); that stops other sites and casual use, not a determined caller. Sign-in would sit on top of that check, not replace it. The options:
+  - **oauth2-proxy (preferred):** a third container in `docker-compose.yml`. nginx asks it about every `/api/` request (`auth_request`) and passes `/oauth2/` through to it; pages and offline tools stay public. Providers: GitHub, Google, Microsoft/Entra and others. Needs a client ID and secret, a cookie secret, and an OAuth app registered at the provider with the callback `https://<domain>/oauth2/callback`; the provider app and the secrets in Coolify are Joran's to set up. App change: on a 401 the online lookups section shows "Sign in with …" (a link to `/oauth2/start`) instead of an error. About one PR, mostly nginx config and a local Docker test.
+  - **Who may sign in** decides the provider. Social login alone lets anyone with an account in (still useful for per-user limits and seeing who calls), so add an allowlist: email addresses, an email domain, or a GitHub org or team. GitHub for a person or org, Entra ID for a work tenant.
+  - **Login in the Hono server** (`@hono/oauth-providers`): works, but then Packetwalk owns session cookies, CSRF and signing keys. More security-sensitive code for the same result; skip.
+  - **Cloudflare Access** on `/api/*`: no code, but only if the domain's DNS is on Cloudflare.
+  - **Coolify basic auth:** one shared password, for the whole site including the offline tools.
+  - **Scripts:** with sign-in on, curl needs the session cookie. oauth2-proxy can also accept the provider's bearer tokens (`skip_jwt_bearer_tokens`); extra setup, only worth it to script the API.
 
 ## Next session checklist
 

@@ -114,32 +114,34 @@ jobs:
           manifest=$(curl -fsSI localhost:8080/manifest.webmanifest); grep -qi 'content-type: application/manifest+json' <<<"$manifest"; grep -qi 'cache-control: no-cache' <<<"$manifest"
           sw=$(curl -fsSI localhost:8080/sw.js); grep -qi 'content-type: application/javascript' <<<"$sw"; grep -qi 'cache-control: no-cache' <<<"$sw"
           echo "web forwards /api to the lookup server, which has its geo database"
-          status=$(curl -fsS localhost:8080/api/status); echo "$status"; grep -q '{"id":"geo","enabled":true' <<<"$status"
+          status=$(curl -fsS -H 'X-Packetwalk: 1' localhost:8080/api/status); echo "$status"; grep -q '{"id":"geo","enabled":true' <<<"$status"
+          # Only the page's own requests are answered: a plain curl is refused.
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/api/status)" = 403
           echo "geo lookup works (on-server database, no outside call)"
-          geo=$(curl -fsS -X POST localhost:8080/api/ip -H 'Content-Type: application/json' -d '{"ip":"8.8.8.8","providers":["geo"]}'); grep -q '"code":"US"' <<<"$geo"
+          geo=$(curl -fsS -H 'X-Packetwalk: 1' -X POST localhost:8080/api/ip -H 'Content-Type: application/json' -d '{"ip":"8.8.8.8","providers":["geo"]}'); grep -q '"code":"US"' <<<"$geo"
           echo "private addresses are refused"
-          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST localhost:8080/api/ip -H 'Content-Type: application/json' -d '{"ip":"10.0.0.1","providers":["geo"]}')" = 400
+          test "$(curl -s -H 'X-Packetwalk: 1' -o /dev/null -w '%{http_code}' -X POST localhost:8080/api/ip -H 'Content-Type: application/json' -d '{"ip":"10.0.0.1","providers":["geo"]}')" = 400
           echo "web without a lookup server answers /api with 503"
-          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8081/api/status)" = 503
+          test "$(curl -s -H 'X-Packetwalk: 1' -o /dev/null -w '%{http_code}' localhost:8081/api/status)" = 503
 
       # Needs outbound DNS from the runner; informative, not a gate.
       - name: Smoke test live DNS trace
         continue-on-error: true
         run: |
-          trace=$(curl -fsS -X POST localhost:8080/api/dns/trace -H 'Content-Type: application/json' -d '{"name":"example.com","type":"A"}'); grep -q '"status":"ok"' <<<"$trace"
+          trace=$(curl -fsS -H 'X-Packetwalk: 1' -X POST localhost:8080/api/dns/trace -H 'Content-Type: application/json' -d '{"name":"example.com","type":"A"}'); grep -q '"status":"ok"' <<<"$trace"
 
       # Downloads the Azure, AWS and Google range lists; informative, not a gate.
       - name: Smoke test live cloud ranges
         continue-on-error: true
         run: |
-          cloud=$(curl -fsS -X POST localhost:8080/api/ip -H 'Content-Type: application/json' -d '{"ip":"8.8.8.8","providers":["cloud"]}'); grep -q '"cloud":"google"' <<<"$cloud"
+          cloud=$(curl -fsS -H 'X-Packetwalk: 1' -X POST localhost:8080/api/ip -H 'Content-Type: application/json' -d '{"ip":"8.8.8.8","providers":["cloud"]}'); grep -q '"cloud":"google"' <<<"$cloud"
 
       # Needs outbound HTTPS from the runner; informative, not a gate. The log shows whether
       # the image's OpenSSL can still offer TLS 1.0 and 1.1 (example.com accepts them).
       - name: Smoke test live TLS probe
         continue-on-error: true
         run: |
-          probe=$(curl -fsS -X POST localhost:8080/api/tls/probe -H 'Content-Type: application/json' -d '{"host":"example.com","port":443}'); echo "$probe"
+          probe=$(curl -fsS -H 'X-Packetwalk: 1' -X POST localhost:8080/api/tls/probe -H 'Content-Type: application/json' -d '{"host":"example.com","port":443}'); echo "$probe"
           grep -q '"name":"TLSv1.2","state":"accepted"' <<<"$probe"
 
       - name: Container logs

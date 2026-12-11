@@ -39,6 +39,31 @@ export function clientAddress(c: Context<Env>): string | undefined {
   )
 }
 
+/** The header the Packetwalk page sends on every call to this server. */
+export const PAGE_HEADER = 'X-Packetwalk'
+
+/**
+ * Only the Packetwalk page served alongside this server may call it.
+ *
+ * - The page sends X-Packetwalk on every call. Another site's page can't: a
+ *   custom header needs a CORS preflight, and this server allows none.
+ * - Browsers also mark requests with Sec-Fetch-Site (over HTTPS and on
+ *   localhost), which a page can't change. When it is there, it must say
+ *   same-origin.
+ *
+ * Scripts and curl can send both headers, so this keeps out other sites and
+ * casual direct use, not a determined caller; the rate limits and the
+ * public-targets-only rule still apply to everyone. Health stays open for the
+ * container's health check.
+ */
+export const sameOriginOnly: MiddlewareHandler = async (c, next) => {
+  const site = c.req.header('Sec-Fetch-Site')
+  if (c.req.path !== '/api/health' && (!c.req.header(PAGE_HEADER) || (site !== undefined && site !== 'same-origin'))) {
+    return c.json({ error: 'This lookup server only answers the Packetwalk page it is served with' } satisfies ApiError, 403)
+  }
+  await next()
+}
+
 const error = <S extends ContentfulStatusCode>(c: Context, status: S, message: string) => c.json({ error: message } satisfies ApiError, status)
 
 /** Validates a JSON body; the first problem becomes the error message. */
@@ -99,6 +124,7 @@ export function createApp(services: Services, options: AppOptions) {
       await next()
       c.header('Cache-Control', 'no-store')
     })
+    .use(sameOriginOnly)
     .get('/api/health', (c) => c.json({ ok: true }))
     .get('/api/status', (c) => c.json(services.status(), 200))
     // The address this request came from. Nothing is contacted and nothing is logged, so it

@@ -51,7 +51,8 @@ export class ApiCallError extends Error {
 
 // Paths, request bodies and replies all come from the server's routes, so a
 // change on one side that the other doesn't match fails the typecheck.
-const client = hc<AppType>('/')
+// The lookup server answers only requests carrying this header (see sameOriginOnly in server/app.ts).
+const client = hc<AppType>('/', { headers: { 'X-Packetwalk': '1' } })
 
 /** The body of a route's 200 reply. */
 type Ok<R> = R extends ClientResponse<infer T, infer S> ? (S extends 200 ? T : never) : never
