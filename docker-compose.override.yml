@@ -4,3 +4,9 @@ services:
   web:
     ports:
       - '8080:80'
+    environment:
+      # No GitHub sign-in locally; the lookup server is open as before.
+      OAUTH2_PROXY_URL: ''
+  oauth2-proxy:
+    # Not started by a plain `docker compose up`.
+    profiles: ['sign-in']

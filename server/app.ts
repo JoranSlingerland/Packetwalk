@@ -22,6 +22,8 @@ export interface AppOptions {
   rateLimitPerMinute: number
   /** Port checks per client per minute, on top of the general limit. Default 5. */
   portChecksPerMinute?: number
+  /** Emails that may use the server, as the sign-in proxy reports them; empty or left out: no sign-in. */
+  allowedEmails?: string[]
 }
 
 /** Port checks across all clients per minute, and per target address. */
@@ -63,6 +65,34 @@ export const sameOriginOnly: MiddlewareHandler = async (c, next) => {
   }
   await next()
 }
+
+/**
+ * The signed-in account, set by nginx from the sign-in proxy's answer (oauth2-proxy's
+ * X-Auth-Request-Email). nginx always sets or clears it, so a caller can't supply its own; this
+ * server is only reachable through nginx.
+ */
+export const USER_HEADER = 'X-Packetwalk-User'
+
+/**
+ * With an allowlist, every route but health needs a signed-in account on it: no account is 401
+ * (the page offers sign-in), an account not on the list is 403. Without one, requests with no
+ * account pass as before; one that arrives with an account means nginx has sign-in on, and
+ * with no list to check it against it is refused, so a missing ALLOWED_EMAILS never lets every
+ * GitHub account in.
+ */
+export const signedIn =
+  (allowed: string[]): MiddlewareHandler =>
+  async (c, next) => {
+    if (c.req.path === '/api/health') return next()
+    const user = c.req.header(USER_HEADER)?.trim().toLowerCase()
+    if (!allowed.length) {
+      if (user) return c.json({ error: 'Sign-in is on, but the lookup server has no ALLOWED_EMAILS: nobody may use it yet', user } satisfies ApiError, 403)
+      return next()
+    }
+    if (!user) return c.json({ error: 'Sign in to use online lookups', signIn: true } satisfies ApiError, 401)
+    if (!allowed.includes(user)) return c.json({ error: `${user} may not use online lookups on this server`, user } satisfies ApiError, 403)
+    await next()
+  }
 
 const error = <S extends ContentfulStatusCode>(c: Context, status: S, message: string) => c.json({ error: message } satisfies ApiError, status)
 
@@ -126,8 +156,12 @@ export function createApp(services: Services, options: AppOptions) {
       c.header('Cache-Control', 'no-store')
     })
     .use(sameOriginOnly)
+    .use(signedIn(options.allowedEmails ?? []))
     .get('/api/health', (c) => c.json({ ok: true }))
-    .get('/api/status', (c) => c.json(services.status(), 200))
+    .get('/api/status', (c) => {
+      const user = options.allowedEmails?.length ? c.req.header(USER_HEADER)?.trim().toLowerCase() : undefined
+      return c.json({ ...services.status(), ...(user ? { user } : {}) }, 200)
+    })
     // The address this request came from. Nothing is contacted and nothing is logged, so it
     // doesn't count against the lookup rate limit.
     .get('/api/whoami', (c) => {

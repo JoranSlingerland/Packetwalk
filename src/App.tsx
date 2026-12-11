@@ -4,7 +4,7 @@ import { ArrowUpRight, Menu, Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { InstallPrompt } from '@/components/install-prompt'
 import { OnlineMark } from '@/components/online-mark'
-import { OnlineIndicator } from '@/components/online'
+import { OnlineControls } from '@/components/online'
 import { ThemePicker } from '@/components/theme-picker'
 import { UpdatePrompt } from '@/components/update-prompt'
 import { releaseNotesUrl, versionLabel } from '@/core/app/version'
@@ -114,7 +114,7 @@ function Sidebar() {
       <InstallPrompt />
       {/* Two rows, so nothing is squeezed: the lookups switch on its own, then the source link and the theme. */}
       <div className="space-y-1 border-t pt-3">
-        <OnlineIndicator />
+        <OnlineControls />
         <div className="flex items-center justify-between gap-2">
           <a
             href="https://github.com/JoranSlingerland/Packetwalk"

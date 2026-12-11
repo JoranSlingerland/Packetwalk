@@ -113,6 +113,8 @@ export interface ProviderStatus {
 
 export interface StatusResponse {
   providers: ProviderStatus[]
+  /** Set when this server needs sign-in: the signed-in account's email. */
+  user?: string
 }
 
 /** One outbound call the server made, so the page can show what went where. */
@@ -329,6 +331,10 @@ export interface ServiceTagsResponse {
 
 export interface ApiError {
   error: string
+  /** 401: the server needs sign-in and there is no session. */
+  signIn?: boolean
+  /** 403 after sign-in: the account that may not use this server. */
+  user?: string
 }
 
 // --- TLS ---
