@@ -191,7 +191,7 @@ The sidebar, Home and the command palette group the tools by job, each group wit
 - **Azure estate** (brown), in the order they are used: Resource Graph queries, Imported data, Estate checks, Topology, NSG flow check, Service tags.
 - **Reference** (slate): Quick reference, How protocols work.
 
-Tools that can use online lookups carry a globe; going online is a property of a tool, not a group. Renamed tools keep their URLs, and their old names still find them in the command palette. Merged pages' old addresses redirect, keeping their query string: `/clean`, `/summarize` and `/overlap` go to IP lists in the matching mode, `/convert` and Summarize's range mode to Subnet calculator, `/sizing` to the Network planner with its sizing panel open. The Azure subnet rules moved from Quick reference to the planner, under "All Azure subnets" next to the rules for the plan's own subnets.
+Tools that can use online lookups carry a globe; going online is a property of a tool, not a group. Renamed tools keep their URLs, and their old names still find them in the command palette. Merged pages' old addresses (`/clean`, `/summarize`, `/overlap`, `/convert`, `/sizing`) are gone, not redirected. The Azure subnet rules moved from Quick reference to the planner, under "All Azure subnets" next to the rules for the plan's own subnets.
 
 ## Container and deployment
 

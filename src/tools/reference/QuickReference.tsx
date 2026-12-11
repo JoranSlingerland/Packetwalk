@@ -237,15 +237,6 @@ export default function QuickReference() {
       {topic === 'ports' && <Ports />}
       {topic === 'mtu' && <Mtu />}
       {topic === 'sizes' && <SubnetSizes />}
-      {topic === 'azure' && (
-        <Muted>
-          The subnets Azure services need, with their sizes and rules, are now in the{' '}
-          <Link to="/network-planner?rules=azure&azure-rules=open" className="underline underline-offset-2 hover:text-foreground">
-            Network planner
-          </Link>
-          , next to the checks that use them.
-        </Muted>
-      )}
       {topic === 'ranges' && <SpecialRanges />}
       {topic === 'icmp' && <Icmp />}
     </ToolPage>
