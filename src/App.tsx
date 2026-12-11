@@ -1,8 +1,9 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router'
+import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router'
 import { ArrowUpRight, Menu, Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { InstallPrompt } from '@/components/install-prompt'
+import { OnlineMark } from '@/components/online-mark'
 import { OnlineIndicator } from '@/components/online'
 import { ThemePicker } from '@/components/theme-picker'
 import { UpdatePrompt } from '@/components/update-prompt'
@@ -14,7 +15,7 @@ import { openCommandPalette } from '@/lib/command-palette'
 import { useToolArrowKeys } from '@/lib/tool-keys'
 import Home from './tools/home/Home'
 import { Placeholder } from './tools/placeholder/Placeholder'
-import { groupColor, toolForPath, toolGroups, tools } from './tools/registry'
+import { groupColor, redirects, toolForPath, toolGroups, tools, type ToolRedirect } from './tools/registry'
 
 function Wordmark() {
   return (
@@ -42,7 +43,7 @@ function Nav() {
                 to={`/${t.slug}`}
                 className={({ isActive }) =>
                   cn(
-                    'relative block rounded-md py-1.5 pr-2 pl-3 transition-colors hover:bg-accent',
+                    'relative flex items-center justify-between gap-2 rounded-md py-1.5 pr-2 pl-3 transition-colors hover:bg-accent',
                     'before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-(--group) before:opacity-0',
                     isActive && 'bg-accent font-semibold before:opacity-100',
                     !t.component && 'text-muted-foreground',
@@ -50,6 +51,7 @@ function Nav() {
                 }
               >
                 {t.title}
+                {t.online && <OnlineMark />}
               </NavLink>
             ))}
         </div>
@@ -223,6 +225,14 @@ function Layout() {
   )
 }
 
+/** An old tool address: on to the tool that took it over, with its query string and state. */
+function Redirect({ redirect }: { redirect: ToolRedirect }) {
+  const { search, state, hash } = useLocation()
+  const params = new URLSearchParams(search)
+  const query = (redirect.params ? redirect.params(params) : params).toString()
+  return <Navigate replace to={{ pathname: `/${redirect.to}`, search: query ? `?${query}` : '', hash }} state={state} />
+}
+
 export default function App() {
   return (
     <Routes>
@@ -230,6 +240,9 @@ export default function App() {
         <Route index element={<Home />} />
         {tools.map((t) => (
           <Route key={t.slug} path={t.slug} element={t.component ? <t.component /> : <Placeholder tool={t} />} />
+        ))}
+        {redirects.map((r) => (
+          <Route key={r.from} path={r.from} element={<Redirect redirect={r} />} />
         ))}
         <Route path="*" element={<p>Unknown page.</p>} />
       </Route>

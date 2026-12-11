@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { PinMark } from '@/components/brand'
+import { OnlineMark } from '@/components/online-mark'
 import { quickOpen } from '@/lib/quick-open'
 import { cn } from '@/lib/utils'
 import { groupColor, toolGroups, tools } from '../registry'
@@ -85,7 +86,10 @@ export default function Home() {
                     t.component ? 'border-l-[3px] border-l-(--group) bg-card hover:border-(--group)' : 'border-dashed',
                   )}
                 >
-                  <span className={cn('block font-semibold', !t.component && 'text-muted-foreground')}>{t.title}</span>
+                  <span className={cn('flex items-center justify-between gap-2 font-semibold', !t.component && 'text-muted-foreground')}>
+                    {t.title}
+                    {t.online && <OnlineMark />}
+                  </span>
                   <span className="mt-1 block text-sm leading-snug text-muted-foreground">{t.description}</span>
                   {!t.component && <span className="mt-2 block text-xs text-muted-foreground">Planned for v{t.release}</span>}
                 </Link>

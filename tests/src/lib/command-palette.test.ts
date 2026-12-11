@@ -16,6 +16,16 @@ describe('matchTools', () => {
     expect(matchTools('subnet')[0]?.slug).toBe('subnet')
   })
 
+  it('still finds renamed tools by their old names', () => {
+    const first = (q: string) => matchTools(q)[0]?.slug
+    expect(first('what is this ip')).toBe('what-is')
+    expect(first('port checker')).toBe('port-check')
+    expect(first('private endpoint helper')).toBe('private-endpoints')
+    expect(first('service tag lookup')).toBe('service-tags')
+    expect(first('nsg evaluator')).toBe('nsg')
+    expect(matchTools('imports').map((t) => t.slug)).toContain('imports')
+  })
+
   it('needs every word, in any field', () => {
     expect(matchTools('route lookup').map((t) => t.slug)).toContain('route-lookup')
     expect(matchTools('zzz')).toEqual([])

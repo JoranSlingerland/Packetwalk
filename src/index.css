@@ -15,6 +15,7 @@
   --pair-orange: #c96512;
   --pair-green: #23875a;
   --pair-brown: #8f5a33;
+  --pair-slate: #6b7686;
 
   --background: #f6f7f9;
   --foreground: #161a20;
@@ -42,6 +43,7 @@
   --pair-orange: #ef9443;
   --pair-green: #4cbb88;
   --pair-brown: #c48d62;
+  --pair-slate: #a3adbb;
 
   --background: #14181e;
   --foreground: #e8ebf0;
@@ -71,6 +73,7 @@
   --color-pair-orange: var(--pair-orange);
   --color-pair-green: var(--pair-green);
   --color-pair-brown: var(--pair-brown);
+  --color-pair-slate: var(--pair-slate);
   --color-sidebar: var(--sidebar);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

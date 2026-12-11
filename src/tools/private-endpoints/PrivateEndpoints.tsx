@@ -75,7 +75,7 @@ export default function PrivateEndpoints() {
 
   return (
     <ToolPage
-      title="Private endpoint helper"
+      title="Private endpoint DNS"
       description="The private DNS zone and sub-resource for each Azure service, from Microsoft's table for the public cloud. Add the services you use to get the zones to create, the names to forward from on-premises DNS, and the CLI to set it up."
     >
       <div className="flex flex-wrap items-end gap-3">

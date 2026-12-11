@@ -73,7 +73,7 @@ function CheckCard({ r }: { r: CheckResult }) {
         <p className="text-sm text-muted-foreground">
           Needs: <QueryLinks ids={r.missing} />. Import {r.missing.length === 1 ? 'it' : 'them'} on the{' '}
           <Link to="/imports" className="underline underline-offset-2 hover:text-foreground">
-            Imports
+            Imported data
           </Link>{' '}
           page.
         </p>
@@ -125,7 +125,7 @@ export default function EstateChecks() {
           </Link>{' '}
           and bring the results in on the{' '}
           <Link to="/imports" className="underline underline-offset-2 hover:text-foreground">
-            Imports
+            Imported data
           </Link>{' '}
           page, or load the sample estate there.
         </Muted>

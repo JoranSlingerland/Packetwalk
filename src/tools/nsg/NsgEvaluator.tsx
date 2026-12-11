@@ -106,7 +106,7 @@ export default function NsgEvaluator() {
 
   return (
     <ToolPage
-      title="NSG evaluator"
+      title="NSG flow check"
       description="Which NSG rule decides a flow between two addresses, from the imported config: the NSGs on the way out of the source (NIC, then subnet) and on the way in at the destination (subnet, then NIC), each rule by priority, with the reason each earlier rule didn't match. Firewalls and NVAs in between are not part of it."
     >
       {error && <ErrorText>Could not read the browser database: {error}</ErrorText>}
@@ -121,7 +121,7 @@ export default function NsgEvaluator() {
           ))}{' '}
           results. Bring them in on the{' '}
           <Link to="/imports" className="underline underline-offset-2 hover:text-foreground">
-            Imports
+            Imported data
           </Link>{' '}
           page, or load the sample estate there.
         </Muted>
@@ -186,7 +186,7 @@ export default function NsgEvaluator() {
               ? 'Service tags in rules are resolved with the list loaded on '
               : 'Rules with service tags other than VirtualNetwork, Internet and AzureLoadBalancer need the list from '}
             <Link to="/service-tags" className="underline underline-offset-2 hover:text-foreground">
-              Service tag lookup
+              Service tags
             </Link>
             .{notCovered.length > 0 && ` Without ${notCovered.map(titleOf).join(', ')}, VirtualNetwork covers less than it does in Azure.`}
           </Muted>

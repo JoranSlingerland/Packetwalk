@@ -161,7 +161,7 @@ export default function PortChecker() {
 
   return (
     <ToolPage
-      title="Port checker"
+      title="Port check"
       description="Is a TCP port reachable from the internet? The lookup server tries to connect to each port and reports open, closed or filtered. Useful to check your own firewall or port forward: use My IP, then check from outside."
     >
       <div className="flex flex-wrap items-end gap-3">

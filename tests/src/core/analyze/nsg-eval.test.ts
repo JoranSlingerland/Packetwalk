@@ -38,7 +38,7 @@ function summary(r: Evaluation) {
   return [head, ...passes]
 }
 
-describe('NSG evaluator on the sample estate', () => {
+describe('NSG flow check on the sample estate', () => {
   it('allows spoke2 web to spoke1 app on 8080, by the rule meant for it', () => {
     expect(summary(evaluateFlow(sample, flow('10.102.1.4', '10.101.1.4', 8080)))).toEqual([
       'allowed',

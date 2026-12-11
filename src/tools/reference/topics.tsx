@@ -165,7 +165,7 @@ export function SpecialRanges() {
         ]}
       />
       <RangeTable ranges={SPECIAL_RANGES.filter((r) => r.cidr.version === Number(version))} />
-      <Muted>The same list What is this IP? checks an address against.</Muted>
+      <Muted>The same list IP lookup checks an address against.</Muted>
     </Section>
   )
 }

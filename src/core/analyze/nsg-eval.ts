@@ -1,5 +1,5 @@
 /**
- * NSG evaluator: which NSG rule decides a flow between two addresses, read
+ * NSG flow check: which NSG rule decides a flow between two addresses, read
  * from the imported estate. Azure checks the NSGs on the way out of the
  * source (its NIC's, then its subnet's) and on the way in at the destination
  * (its subnet's, then its NIC's); each NSG's rules go by priority and the
