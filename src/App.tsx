@@ -15,6 +15,7 @@ import { openCommandPalette } from '@/lib/command-palette'
 import { useToolArrowKeys } from '@/lib/tool-keys'
 import Home from './tools/home/Home'
 import { Placeholder } from './tools/placeholder/Placeholder'
+import SignInMissing from './tools/placeholder/SignInMissing'
 import { groupColor, toolForPath, toolGroups, tools } from './tools/registry'
 
 function Wordmark() {
@@ -233,6 +234,7 @@ export default function App() {
         {tools.map((t) => (
           <Route key={t.slug} path={t.slug} element={t.component ? <t.component /> : <Placeholder tool={t} />} />
         ))}
+        <Route path="oauth2/*" element={<SignInMissing />} />
         <Route path="*" element={<p>Unknown page.</p>} />
       </Route>
     </Routes>
