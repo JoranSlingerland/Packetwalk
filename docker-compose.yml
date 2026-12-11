@@ -1,6 +1,6 @@
 # Packetwalk with online lookups behind a GitHub sign-in, e.g. as a Coolify "Docker Compose" resource.
 # Without online lookups, run only the web service and leave PACKETWALK_API_URL out.
-# Without sign-in, set OAUTH2_PROXY_URL to "" and leave the oauth2-proxy service out.
+# Without sign-in, remove the web service's OAUTH2_PROXY_URL line and the oauth2-proxy service.
 #
 # No host port is published: on Coolify, give the web service a domain and the
 # proxy routes to port 80. Locally, docker-compose.override.yml (picked up by
@@ -10,8 +10,9 @@ services:
     image: ${PACKETWALK_IMAGE:-ghcr.io/joranslingerland/packetwalk}:${PACKETWALK_TAG:-latest}
     environment:
       PACKETWALK_API_URL: http://packetwalk-api:8787
-      # Online lookups need a GitHub sign-in (see oauth2-proxy below). Set to "" to turn sign-in off.
-      OAUTH2_PROXY_URL: ${OAUTH2_PROXY_URL-http://oauth2-proxy:4180}
+      # Online lookups need a GitHub sign-in (see oauth2-proxy below). Empty or unset keeps it on;
+      # to run without sign-in, remove this line and the oauth2-proxy service.
+      OAUTH2_PROXY_URL: ${OAUTH2_PROXY_URL:-http://oauth2-proxy:4180}
     expose:
       - '80'
     # Not on oauth2-proxy: nginx finds it per request, and answers 503 while it's down.
@@ -60,6 +61,8 @@ services:
       OAUTH2_PROXY_UPSTREAMS: static://202
       OAUTH2_PROXY_COOKIE_SAMESITE: lax
       OAUTH2_PROXY_COOKIE_EXPIRE: 168h
+      # Only for trying it over plain http locally; keep true behind HTTPS.
+      OAUTH2_PROXY_COOKIE_SECURE: ${OAUTH2_PROXY_COOKIE_SECURE:-true}
       OAUTH2_PROXY_COOKIE_REFRESH: 1h
     expose:
       - '4180'

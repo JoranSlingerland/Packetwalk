@@ -1,5 +1,6 @@
 // Local lookup server: rebuilds server/ on change and restarts it.
 // The Vite dev server and `npm run preview` forward /api to it (port 8787).
+// Settings come from .env when there is one (see .env.example), then the shell.
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 
@@ -9,7 +10,7 @@ const build = run('npx', ['vite', 'build', '--config', 'vite.server.config.ts', 
 const wait = setInterval(() => {
   if (!existsSync('dist-server/server.mjs')) return
   clearInterval(wait)
-  const server = run('node', ['--watch', 'dist-server/server.mjs'])
+  const server = run('node', ['--env-file-if-exists=.env', '--watch', 'dist-server/server.mjs'])
   const stop = () => {
     build.kill()
     server.kill()
