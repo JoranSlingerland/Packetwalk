@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react'
 import { EditorState, RangeSetBuilder, StateEffect, StateField, type Extension } from '@codemirror/state'
 import { Decoration, EditorView, highlightActiveLine, keymap, lineNumbers, placeholder, type DecorationSet } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
@@ -133,7 +133,12 @@ export const PlanEditor = forwardRef<PlanEditorHandle, Props>(function PlanEdito
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
   const callbacks = useRef({ onChange, onCursorLine })
-  callbacks.current = { onChange, onCursorLine }
+  // Kept current after each commit, never during render; runs before the editor can fire again.
+  useLayoutEffect(() => {
+    callbacks.current = { onChange, onCursorLine }
+  })
+  // The editor is made once, with the text it starts with; later values arrive through the effect below.
+  const initial = useRef(value)
 
   useEffect(() => {
     const extensions: Extension[] = [
@@ -158,14 +163,12 @@ export const PlanEditor = forwardRef<PlanEditorHandle, Props>(function PlanEdito
     const parent = document.createElement('div')
     parent.className = 'pw-editor'
     shadow.replaceChildren(parent)
-    const v = new EditorView({ parent, root: shadow, state: EditorState.create({ doc: value, extensions }) })
+    const v = new EditorView({ parent, root: shadow, state: EditorState.create({ doc: initial.current, extensions }) })
     view.current = v
     return () => {
       v.destroy()
       view.current = null
     }
-    // The editor is made once; later values arrive through the effect below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Text changed outside the editor (a link, Back, the page's controls): one undoable change.
