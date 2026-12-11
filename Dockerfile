@@ -8,6 +8,10 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
+# The release this is (CI passes the tag's version, or "edge" for main) and its commit: shown in
+# the app and written to /version.json. Left out, a build calls itself "dev".
+ARG APP_VERSION=dev
+ARG APP_COMMIT=
 RUN npm test && npm run build && npm run build:server
 
 # DB-IP Lite city and ASN databases (CC BY 4.0) for the lookup server.

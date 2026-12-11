@@ -109,6 +109,7 @@ export function createApp(services: Services, options: AppOptions) {
     dns: 'DNS lookups are turned off on this server',
     tls: 'Certificate checks are turned off on this server',
     ports: 'Port checks are turned off on this server',
+    releases: 'The release check is turned off on this server',
   } as const
   const ifEnabled =
     (id: keyof typeof OFF_TEXT): MiddlewareHandler<Env> =>
@@ -150,6 +151,9 @@ export function createApp(services: Services, options: AppOptions) {
       const { host, port } = c.req.valid('json')
       return c.json(await probeTls(host, port, services), 200)
     })
+    // The latest Packetwalk release on GitHub, so the page can say when this deployment is behind.
+    // Asked at most every 6 hours; in between, the cached answer.
+    .get('/api/release', rateLimit, ifEnabled('releases'), async (c) => c.json(await services.releases.get([]), 200))
     // The whole Azure service tags list, from the copy the cloud lookups keep (downloaded on first use).
     .get('/api/service-tags', rateLimit, async (c) => {
       if (!services.enabled.has('cloud')) return error(c, 403, 'Cloud range lookups are turned off on this server')

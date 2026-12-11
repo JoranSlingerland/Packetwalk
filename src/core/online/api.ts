@@ -5,7 +5,7 @@
 import type { CloudMatch } from '../cloud/match'
 import type { CloudId, CloudRangeFile, RangeFeed } from '../cloud/feeds'
 
-export type ProviderId = 'dns' | 'geo' | 'cloud' | 'bgp' | 'rdap' | 'ptr' | 'dnsbl' | 'abuseipdb' | 'tls' | 'ports'
+export type ProviderId = 'dns' | 'geo' | 'cloud' | 'bgp' | 'rdap' | 'ptr' | 'dnsbl' | 'abuseipdb' | 'tls' | 'ports' | 'releases'
 
 export interface ProviderInfo {
   id: ProviderId
@@ -81,7 +81,17 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     sends: 'A TCP connection attempt to each port you list (closed again at once; no data is sent), after a DNS lookup of the name',
     to: 'That host, plus the name servers needed to find its address',
   },
+  releases: {
+    id: 'releases',
+    name: 'New release check',
+    sends:
+      'Nothing about you or your lookups: the server asks for the latest Packetwalk release, at most every 6 hours, so the page can say when this deployment is behind',
+    to: 'api.github.com (GitHub)',
+  },
 }
+
+/** Every provider, in display order. */
+export const ALL_PROVIDERS: ProviderId[] = ['dns', 'geo', 'cloud', 'bgp', 'ptr', 'rdap', 'dnsbl', 'abuseipdb', 'tls', 'ports', 'releases']
 
 /** The lookups the IP endpoint can run, in display order. */
 export const IP_PROVIDERS: ProviderId[] = ['geo', 'cloud', 'bgp', 'ptr', 'rdap', 'dnsbl', 'abuseipdb']
@@ -120,6 +130,18 @@ export interface CallRecord {
   detail?: string
   /** Answered from the lookup server's cache rather than a new request. */
   cached?: boolean
+}
+
+// --- Releases ---
+
+/** The latest Packetwalk release on GitHub, as the lookup server last saw it. */
+export interface ReleaseResponse {
+  /** "1.6.2"; missing when GitHub couldn't be asked and nothing is cached. */
+  version?: string
+  url?: string
+  publishedAt?: string
+  calls: CallRecord[]
+  error?: string
 }
 
 // --- DNS ---

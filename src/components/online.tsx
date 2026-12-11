@@ -268,13 +268,16 @@ export function OnlineIndicator() {
       content={
         on ? (
           <>
-            <p>Lookup pages may call the lookup server when you press Look up. Click to turn off.</p>
+            <p>
+              Lookup pages may call the lookup server when you press Look up. The page also asks it, now and then, whether a newer Packetwalk release is out
+              (the server asks GitHub). Click to turn off.
+            </p>
             <div className="border-t pt-2">
               <ServerState live={live} />
             </div>
           </>
         ) : (
-          <p>Nothing leaves this browser. Click to allow online lookups.</p>
+          <p>Nothing leaves this browser. Click to allow online lookups, and a check for new Packetwalk releases.</p>
         )
       }
     >
