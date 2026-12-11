@@ -1,14 +1,17 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Segmented } from '@/components/segmented'
 import { ErrorText, FactList, Muted, Section, ToolPage } from '@/components/tool-page'
+import { TOPIC_BY_PROTOCOL } from '@/core/learn/numbers'
 import { computeMtu, ENCAPSULATIONS } from '@/core/net/mtu'
 import { IP_PROTOCOLS, parsePortQuery, PORTS } from '@/core/net/ports'
 import { AZURE_DEFAULT_MTU, AZURE_RULES_SOURCES, AZURE_VPN_MSS_CLAMP, AZURE_VPN_ONPREM_ADVICE } from '@/core/azure/subnet-rules'
 import { useUrlState } from '@/lib/use-url-state'
+import { AzureSubnets, Icmp, SpecialRanges, SubnetSizes } from './topics'
 
 function Ports() {
   const [filter, setFilter] = useUrlState('port', '')
@@ -77,7 +80,19 @@ function Ports() {
             {protocols.map((p) => (
               <TableRow key={p.number}>
                 <TableCell className="font-mono">{p.number}</TableCell>
-                <TableCell>{p.name}</TableCell>
+                <TableCell>
+                  {TOPIC_BY_PROTOCOL[p.number] ? (
+                    <Link
+                      className="underline-offset-2 hover:underline"
+                      to={`/protocols?topic=${TOPIC_BY_PROTOCOL[p.number]}`}
+                      title="How it works, step by step"
+                    >
+                      {p.name}
+                    </Link>
+                  ) : (
+                    p.name
+                  )}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -198,13 +213,34 @@ function Mtu() {
   )
 }
 
+type Topic = 'ports' | 'mtu' | 'sizes' | 'azure' | 'ranges' | 'icmp'
+
 export default function QuickReference() {
+  const [topic, setTopic] = useUrlState('topic', 'ports')
   return (
-    <ToolPage title="Quick reference" description="Common ports and IP protocols, and an MTU and MSS calculator for tunnels.">
-      <div className="space-y-10">
-        <Mtu />
-        <Ports />
-      </div>
+    <ToolPage
+      title="Quick reference"
+      description="Ports and IP protocols, an MTU and MSS calculator for tunnels, subnet sizes, the subnets Azure services need, special-purpose ranges and ICMP types."
+    >
+      <Segmented<Topic>
+        aria-label="Topic"
+        value={topic as Topic}
+        onChange={setTopic}
+        options={[
+          { value: 'ports', label: 'Ports' },
+          { value: 'mtu', label: 'MTU and MSS' },
+          { value: 'sizes', label: 'Subnet sizes' },
+          { value: 'azure', label: 'Azure subnets' },
+          { value: 'ranges', label: 'Special ranges' },
+          { value: 'icmp', label: 'ICMP' },
+        ]}
+      />
+      {topic === 'ports' && <Ports />}
+      {topic === 'mtu' && <Mtu />}
+      {topic === 'sizes' && <SubnetSizes />}
+      {topic === 'azure' && <AzureSubnets />}
+      {topic === 'ranges' && <SpecialRanges />}
+      {topic === 'icmp' && <Icmp />}
     </ToolPage>
   )
 }

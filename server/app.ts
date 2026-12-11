@@ -12,6 +12,7 @@ import { RateLimiter } from './rate-limit'
 import { checkPorts } from './ports/check'
 import { ipRequest, portsRequest, tlsRequest, traceRequest } from './schemas'
 import { fetchCertificate } from './tls/certificate'
+import { probeTls } from './tls/probe'
 import type { Services } from './services'
 
 type Env = { Bindings: HttpBindings }
@@ -36,6 +37,31 @@ export function clientAddress(c: Context<Env>): string | undefined {
       .replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/i, '')
       .replace(/%.*$/, '') || undefined
   )
+}
+
+/** The header the Packetwalk page sends on every call to this server. */
+export const PAGE_HEADER = 'X-Packetwalk'
+
+/**
+ * Only the Packetwalk page served alongside this server may call it.
+ *
+ * - The page sends X-Packetwalk on every call. Another site's page can't: a
+ *   custom header needs a CORS preflight, and this server allows none.
+ * - Browsers also mark requests with Sec-Fetch-Site (over HTTPS and on
+ *   localhost), which a page can't change. When it is there, it must say
+ *   same-origin.
+ *
+ * Scripts and curl can send both headers, so this keeps out other sites and
+ * casual direct use, not a determined caller; the rate limits and the
+ * public-targets-only rule still apply to everyone. Health stays open for the
+ * container's health check.
+ */
+export const sameOriginOnly: MiddlewareHandler = async (c, next) => {
+  const site = c.req.header('Sec-Fetch-Site')
+  if (c.req.path !== '/api/health' && (!c.req.header(PAGE_HEADER) || (site !== undefined && site !== 'same-origin'))) {
+    return c.json({ error: 'This lookup server only answers the Packetwalk page it is served with' } satisfies ApiError, 403)
+  }
+  await next()
 }
 
 const error = <S extends ContentfulStatusCode>(c: Context, status: S, message: string) => c.json({ error: message } satisfies ApiError, status)
@@ -98,6 +124,7 @@ export function createApp(services: Services, options: AppOptions) {
       await next()
       c.header('Cache-Control', 'no-store')
     })
+    .use(sameOriginOnly)
     .get('/api/health', (c) => c.json({ ok: true }))
     .get('/api/status', (c) => c.json(services.status(), 200))
     // The address this request came from. Nothing is contacted and nothing is logged, so it
@@ -117,6 +144,11 @@ export function createApp(services: Services, options: AppOptions) {
     .post('/api/tls', rateLimit, ifEnabled('tls'), smallBody, json(tlsRequest), async (c) => {
       const { host, port } = c.req.valid('json')
       return c.json(await fetchCertificate(host, port, services), 200)
+    })
+    // Which TLS versions and application protocols the site accepts: six handshakes, one request against the rate limit.
+    .post('/api/tls/probe', rateLimit, ifEnabled('tls'), smallBody, json(tlsRequest), async (c) => {
+      const { host, port } = c.req.valid('json')
+      return c.json(await probeTls(host, port, services), 200)
     })
     // The whole Azure service tags list, from the copy the cloud lookups keep (downloaded on first use).
     .get('/api/service-tags', rateLimit, async (c) => {
@@ -138,6 +170,7 @@ export function createApp(services: Services, options: AppOptions) {
   app.all('/api/dns/trace', usePost)
   app.all('/api/ip', usePost)
   app.all('/api/tls', usePost)
+  app.all('/api/tls/probe', usePost)
   app.all('/api/ports', usePost)
   app.notFound((c) => error(c, 404, 'Not found'))
   app.onError((e, c) => {

@@ -77,6 +77,14 @@ servers (so a hostile referral can't point it into a private network), caps
 each lookup's queries and time, rate-limits per client, sends a generic
 `Packetwalk/1.0` user agent and never logs what is looked up.
 
+It also only answers the Packetwalk page it is served with: every call needs
+the `X-Packetwalk` header the page sends, and when the browser marks the request
+with `Sec-Fetch-Site`, that must say `same-origin`. Other sites' pages can't
+send that header, and a plain `curl` or a typed address gets 403. A script can
+still add the header, so this keeps out casual direct use, not a determined
+caller; the limits above apply either way. `/api/health` stays open for the
+container health check. To call the API yourself, add `-H 'X-Packetwalk: 1'`.
+
 Deploy it next to the web image, see `docker-compose.yml`. It publishes no host
 port: on Coolify, give the `web` service a domain and the proxy reaches port 80.
 Locally, `docker compose up` also reads `docker-compose.override.yml`, which

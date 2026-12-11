@@ -71,7 +71,8 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
   tls: {
     id: 'tls',
     name: 'Live certificate',
-    sends: 'A TLS handshake to the host and port you enter (with the host name as SNI), after a DNS lookup of the name; no HTTP request is made',
+    sends:
+      'A TLS handshake to the host and port you enter (with the host name as SNI), after a DNS lookup of the name; to test versions and ALPN, six more: one per TLS version and one per protocol. No HTTP request is made',
     to: 'That host, plus the name servers needed to find its address',
   },
   ports: {
@@ -111,7 +112,7 @@ export interface CallRecord {
   host: string
   /** Name of the host when known, e.g. a.root-servers.net. */
   hostName?: string
-  protocol: 'dns-udp' | 'dns-tcp' | 'https' | 'tls' | 'tcp' | 'local'
+  protocol: 'dns-udp' | 'dns-tcp' | 'https' | 'tls' | 'tcp' | 'quic' | 'local'
   /** Exactly what was sent, e.g. "www.example.com A" or "8.8.8.8". */
   sent: string
   ok: boolean
@@ -328,6 +329,34 @@ export interface TlsResponse {
   trustError?: string
   /** The certificates, leaf first, as PEM. */
   chain: string[]
+  ms: number
+  calls: CallRecord[]
+}
+
+export interface TlsProbeResult {
+  /** A TLS version (TLSv1 … TLSv1.3) or an ALPN protocol (h2, http/1.1). */
+  name: string
+  /** accepted: the handshake worked; refused: the server turned it down; no-answer: timed out; error: anything else. */
+  state: 'accepted' | 'refused' | 'no-answer' | 'error'
+  /** The version agreed, when accepted. */
+  protocol?: string
+  cipher?: string
+  detail?: string
+  ms: number
+}
+
+export interface TlsProbeResponse {
+  host: string
+  port: number
+  address?: string
+  status: 'ok' | 'error'
+  error?: string
+  /** One handshake per version, each offering only that version. */
+  versions: TlsProbeResult[]
+  /** One handshake per application protocol, each offering only that one. */
+  alpn: TlsProbeResult[]
+  /** Whether a QUIC server answers on the same port over UDP, as HTTP/3 needs; protocol lists its QUIC versions. */
+  http3?: TlsProbeResult
   ms: number
   calls: CallRecord[]
 }
