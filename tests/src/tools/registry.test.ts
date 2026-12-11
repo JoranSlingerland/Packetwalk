@@ -42,6 +42,23 @@ describe('tool registry', () => {
     expect(new Set(redirects.map((r) => r.from)).size).toBe(redirects.length)
   })
 
+  it("maps the merged tools' old addresses onto the new pages", () => {
+    const go = (from: string, query = '') => {
+      const r = redirects.find((x) => x.from === from)!
+      const mapped = r.map?.(new URLSearchParams(query))
+      return `${mapped?.to ?? r.to}?${(mapped?.params ?? new URLSearchParams(query)).toString()}`
+    }
+    expect(go('convert', 'mask=255.255.240.0')).toBe('subnet?cidr=255.255.240.0')
+    expect(go('convert', 'ip=2001%3Adb8%3A%3A1')).toBe('subnet?cidr=2001%3Adb8%3A%3A1')
+    expect(go('convert')).toBe('subnet?')
+    expect(go('clean', 'sep=comma&bare=no&out=sorted')).toBe('lists?mode=clean&sep=comma&bare=no')
+    expect(go('clean', 'out=summarized')).toBe('lists?mode=summarize')
+    expect(go('summarize')).toBe('lists?mode=summarize')
+    expect(go('summarize', 'mode=compare')).toBe('lists?mode=compare')
+    expect(go('summarize', 'mode=range&range=10.0.0.1-10.0.0.9')).toBe('subnet?cidr=10.0.0.1-10.0.0.9')
+    expect(go('overlap', 'q=10.1.2.3')).toBe('lists?mode=overlap&q=10.1.2.3')
+  })
+
   it('marks exactly the tools that can use online lookups', () => {
     const where = folders()
     expect(where.size).toBe(tools.length)

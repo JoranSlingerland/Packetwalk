@@ -1,30 +1,36 @@
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ErrorText, FactList, Muted, Section, ToolPage } from '@/components/tool-page'
-import { parseCidrDetailed, subnetInfo } from '@/core/ip'
+import { subnetInfo } from '@/core/ip'
 import { azureSubnetInfo } from '@/core/azure/subnet'
 import { AZURE_RULES_SOURCES } from '@/core/azure/subnet-rules'
 import { useUrlState } from '@/lib/use-url-state'
 import { BitRibbon } from '@/components/bit-ribbon'
+import { AddressForms, MaskFacts, RangeCidrs } from './forms'
+import { readAddressInput, type AddressInput } from './read-input'
 
 export default function SubnetCalculator() {
   const [input, setInput] = useUrlState('cidr', '10.101.1.0/24')
 
   let error: string | undefined
-  let parsed: ReturnType<typeof parseCidrDetailed> | undefined
+  let read: AddressInput | undefined
   try {
-    parsed = parseCidrDetailed(input)
+    read = readAddressInput(input)
   } catch (e) {
     error = (e as Error).message
   }
 
+  const parsed = read?.kind === 'prefix' ? read.parsed : undefined
   const info = parsed && subnetInfo(parsed.cidr)
   const azure = parsed && azureSubnetInfo(parsed.cidr)
 
   return (
-    <ToolPage title="Subnet calculator" description="Network facts for an IPv4 or IPv6 prefix, and how Azure would use it as a subnet.">
-      <div className="max-w-md space-y-2">
-        <Label htmlFor="cidr">Prefix</Label>
+    <ToolPage
+      title="Subnet calculator"
+      description="Network facts for an IPv4 or IPv6 prefix and how Azure would use it as a subnet; a mask, prefix length or wildcard in all forms; an address in binary, hex and reverse DNS; a range as prefixes."
+    >
+      <div className="max-w-xl space-y-2">
+        <Label htmlFor="cidr">Prefix, address, mask or range</Label>
         <Input
           id="cidr"
           value={input}
@@ -32,11 +38,30 @@ export default function SubnetCalculator() {
           aria-invalid={!!error}
           onChange={(e) => setInput(e.target.value)}
           className="font-mono"
-          placeholder="10.0.0.0/24 or 2001:db8::/64"
+          placeholder="10.0.0.0/24, 2001:db8::1, 255.255.240.0 or 10.0.0.10-10.0.0.100"
         />
         {error && <ErrorText>{error}</ErrorText>}
         {parsed?.hostBitsSet && info && <Muted>Host bits were set; showing {info.cidr}.</Muted>}
+        {read?.kind === 'address' && <Muted>Add a prefix length, such as /24, for the subnet it sits in.</Muted>}
+        {read?.kind === 'mask' && read.address && <Muted>Read as a {read.mask.inputKind}; it is also a valid address, shown below.</Muted>}
       </div>
+
+      {read?.kind === 'mask' && (
+        <div className="grid gap-x-12 gap-y-8 md:grid-cols-2 2xl:max-w-[75rem]">
+          <MaskFacts m={read.mask} />
+          {read.address && <AddressForms addr={read.address} />}
+        </div>
+      )}
+      {read?.kind === 'address' && (
+        <div className="2xl:max-w-[75rem]">
+          <AddressForms addr={read.address} />
+        </div>
+      )}
+      {read?.kind === 'range' && (
+        <div className="max-w-xl">
+          <RangeCidrs range={read.range} />
+        </div>
+      )}
 
       {parsed && <BitRibbon cidr={parsed.cidr} />}
 
@@ -96,6 +121,7 @@ export default function SubnetCalculator() {
               .
             </p>
           </Section>
+          <AddressForms addr={parsed.address} />
         </div>
       )}
     </ToolPage>

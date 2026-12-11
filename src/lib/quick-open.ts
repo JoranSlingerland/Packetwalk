@@ -1,4 +1,4 @@
-import { tryParseCidr, tryParseIp } from '@/core/ip'
+import { parseRange, tryParseCidr, tryParseIp } from '@/core/ip'
 import { findPorts, parsePortQuery } from '@/core/net/ports'
 
 export interface QuickOpen {
@@ -35,7 +35,8 @@ export function quickActions(raw: string): QuickOpen[] {
   }
   // Pasted PEM goes to the decoder as page state, never the URL: it may hold a private key.
   if (/-----BEGIN [A-Z0-9 ]+-----/.test(text)) return [{ slug: 'certificates', state: { text }, label: 'Decode these certificates or keys (in this browser)' }]
-  if (/[\s,;]/.test(text)) return [{ slug: 'clean', state: { text }, label: 'Clean up this list' }]
+  if (isRange(text)) return [{ slug: 'subnet', params: { cidr: text.replace(/\s+/g, '') }, label: `Prefixes that cover ${text}` }]
+  if (/[\s,;]/.test(text)) return [{ slug: 'lists', state: { text }, label: 'Clean up this list' }]
   if (text.includes('/') && tryParseCidr(text)) {
     return [
       { slug: 'subnet', params: { cidr: text }, label: `Subnet facts for ${text}` },
@@ -59,6 +60,15 @@ export function quickActions(raw: string): QuickOpen[] {
     ]
   }
   return []
+}
+
+function isRange(text: string): boolean {
+  try {
+    parseRange(text)
+    return true
+  } catch {
+    return false
+  }
 }
 
 /** The best fit for a pasted value. */

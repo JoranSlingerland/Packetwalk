@@ -7,7 +7,7 @@ import { Muted, Section } from '@/components/tool-page'
 import { findTag, prefixList, serviceTagData, type ServiceTagData } from '@/core/azure/service-tags'
 import { addressCount, compareLists, formatCidr, parseIpList, type Cidr, type Coverage, type EntryChange } from '@/core/ip'
 import { useStoredServiceTags } from '@/lib/service-tag-store'
-import { InvalidList, ListInput } from './lists'
+import { InvalidList, ListInput } from './list-input'
 
 const REMOVED: Record<Coverage, string> = { none: 'gone', part: 'narrowed: B covers part of it', all: 'still covered by B, written differently' }
 const ADDED: Record<Coverage, string> = { none: 'new', part: 'widened: A covered part of it', all: 'already covered by A, written differently' }

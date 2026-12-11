@@ -228,9 +228,10 @@ function Layout() {
 /** An old tool address: on to the tool that took it over, with its query string and state. */
 function Redirect({ redirect }: { redirect: ToolRedirect }) {
   const { search, state, hash } = useLocation()
-  const params = new URLSearchParams(search)
-  const query = (redirect.params ? redirect.params(params) : params).toString()
-  return <Navigate replace to={{ pathname: `/${redirect.to}`, search: query ? `?${query}` : '', hash }} state={state} />
+  const old = new URLSearchParams(search)
+  const mapped = redirect.map?.(old)
+  const query = (mapped?.params ?? old).toString()
+  return <Navigate replace to={{ pathname: `/${mapped?.to ?? redirect.to}`, search: query ? `?${query}` : '', hash }} state={state} />
 }
 
 export default function App() {

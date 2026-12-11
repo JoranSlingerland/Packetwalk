@@ -6,7 +6,7 @@ import { Tip } from '@/components/ui/tooltip'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { ErrorText, Muted, Section, ToolPage } from '@/components/tool-page'
-import { classifyIp, formatIp, parseIp, SPECIAL_RANGES, type IpCategory } from '@/core/ip'
+import { classifyIp, formatIp, parseIp, type IpCategory } from '@/core/ip'
 import { AZURE_RULES_SOURCES } from '@/core/azure/subnet-rules'
 import { useRunRequest, useUrlState } from '@/lib/use-url-state'
 import { HOST } from '@/lib/quick-open'
@@ -163,9 +163,13 @@ export default function WhatIsThisIp() {
 
       {result && <OnlineIpLookup ip={formatted} isPublic={isPublic} category={CATEGORY_TEXT[result.category]} run={run} />}
 
-      <Section title="All special-purpose ranges">
-        <RangeTable ranges={SPECIAL_RANGES} />
-      </Section>
+      <Muted>
+        Every special-purpose range it checks against is listed in the{' '}
+        <Link to="/reference?topic=ranges" className="underline underline-offset-2 hover:text-foreground">
+          Quick reference
+        </Link>
+        .
+      </Muted>
     </ToolPage>
   )
 }
