@@ -12,6 +12,7 @@ const NAMES: Record<string, string> = {
   'TLSv1.3': 'TLS 1.3',
   h2: 'HTTP/2 (h2)',
   'http/1.1': 'HTTP/1.1',
+  h3: 'HTTP/3 (QUIC)',
 }
 
 function State({ r, legacy }: { r: TlsProbeResult; legacy?: boolean }) {
@@ -40,7 +41,9 @@ function Rows({ title, rows, legacyWarning }: { title: string; rows: TlsProbeRes
             <TableCell className="whitespace-normal">
               {r.state === 'accepted' ? (
                 <span className="font-mono text-xs">
-                  {[r.protocol !== r.name && legacyWarning ? r.protocol : undefined, r.cipher].filter(Boolean).join(', ')}
+                  {r.name === 'h3'
+                    ? `Speaks ${r.protocol}`
+                    : [r.protocol !== r.name && legacyWarning ? r.protocol : undefined, r.cipher].filter(Boolean).join(', ')}
                 </span>
               ) : (
                 <span className="text-muted-foreground">{r.detail}</span>
@@ -55,7 +58,9 @@ function Rows({ title, rows, legacyWarning }: { title: string; rows: TlsProbeRes
 
 export function ProbeResult({ r }: { r: TlsProbeResponse }) {
   const legacy = r.versions.filter((v) => LEGACY.has(v.name) && v.state === 'accepted')
+  // Silence over UDP is the usual answer from a site without HTTP/3, so the QUIC check isn't counted here.
   const unclear = [...r.versions, ...r.alpn].some((x) => x.state === 'no-answer' || x.state === 'error')
+  const protocols = r.http3 ? [...r.alpn, r.http3] : r.alpn
   return (
     <div className="space-y-6">
       <Section title={`TLS versions and ALPN at ${r.host}:${r.port}`}>
@@ -74,10 +79,11 @@ export function ProbeResult({ r }: { r: TlsProbeResponse }) {
                 old client still needs them.
               </ErrorText>
             )}
-            <Rows title="Application protocol" rows={r.alpn} />
+            <Rows title="Application protocol" rows={protocols} />
             <Muted>
-              ALPN is how client and server agree on HTTP/2 during the handshake. HTTP/3 runs over QUIC (UDP) and is announced in an Alt-Svc header, so a TLS
-              handshake can't show it.
+              ALPN is how client and server agree on HTTP/2 during the handshake. HTTP/3 runs over QUIC on UDP instead, so it gets its own check: a packet with
+              a version no server speaks, sent to UDP port {r.port}, which any QUIC server answers with the versions it does speak. That shows QUIC is there,
+              not that it would agree h3; browsers find HTTP/3 through an Alt-Svc header or an HTTPS DNS record.
             </Muted>
             {unclear && (
               <Muted>Some handshakes got no clear answer: a firewall or rate limit may be dropping them. Try again before drawing conclusions.</Muted>
