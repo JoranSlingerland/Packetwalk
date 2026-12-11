@@ -50,6 +50,9 @@ services:
       # https://<your domain>/oauth2/callback, the same as in the GitHub OAuth app.
       OAUTH2_PROXY_REDIRECT_URL: ${OAUTH2_PROXY_REDIRECT_URL:-}
       OAUTH2_PROXY_EMAIL_DOMAINS: '*'
+      # Only the account's email: no org membership, which an email allowlist doesn't need.
+      OAUTH2_PROXY_SCOPE: user:email
+      OAUTH2_PROXY_APPROVAL_PROMPT: auto
       OAUTH2_PROXY_HTTP_ADDRESS: 0.0.0.0:4180
       OAUTH2_PROXY_REVERSE_PROXY: 'true'
       OAUTH2_PROXY_SET_XAUTHREQUEST: 'true'
