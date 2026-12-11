@@ -53,11 +53,21 @@ export function useOnlineLookups(): boolean {
 
 export class ApiCallError extends Error {
   status: number
-  constructor(message: string, status: number) {
+  /** The server needs sign-in and there is no session. */
+  signIn: boolean
+  /** Signed in, but this account may not use the server. */
+  user?: string
+  constructor(message: string, status: number, extra: { signIn?: boolean; user?: string } = {}) {
     super(message)
     this.status = status
+    this.signIn = !!extra.signIn
+    this.user = extra.user
   }
 }
+
+/** Starts GitHub sign-in and comes back to this page. A full page load: the sign-in proxy answers it, not the app. */
+export const signInHref = () => `/oauth2/start?${new URLSearchParams({ rd: window.location.pathname + window.location.search })}`
+export const SIGN_OUT_HREF = '/oauth2/sign_out?rd=%2F'
 
 // Paths, request bodies and replies all come from the server's routes, so a
 // change on one side that the other doesn't match fails the typecheck.
@@ -80,6 +90,10 @@ async function call<R extends ClientResponse<unknown>>(send: () => Promise<R>): 
   const body: unknown = await res.json().catch(() => undefined)
   if (res.ok && body) return body as Ok<R>
   const message = (body as ApiError | undefined)?.error
+  if (res.status === 401 || (body as ApiError | undefined)?.user) {
+    const b = body as ApiError | undefined
+    throw new ApiCallError(message ?? 'Sign in to use online lookups', res.status, { signIn: res.status === 401, user: b?.user })
+  }
   if (res.status === 503 || res.status === 502 || res.status === 504) throw new ApiCallError(message ?? 'This deployment has no lookup server', res.status)
   throw new ApiCallError(message ?? `Lookup failed (HTTP ${res.status})`, res.status)
 }
@@ -104,7 +118,13 @@ export const api = {
 
 type StatusResponse = Awaited<ReturnType<typeof api.status>>
 
-export type ApiStatus = { state: 'off' } | { state: 'loading' } | { state: 'unavailable'; error: string } | { state: 'ready'; status: StatusResponse }
+export type ApiStatus =
+  | { state: 'off' }
+  | { state: 'loading' }
+  | { state: 'unavailable'; error: string }
+  | { state: 'sign-in' }
+  | { state: 'refused'; error: string; user?: string }
+  | { state: 'ready'; status: StatusResponse }
 
 let statusRequest: Promise<StatusResponse> | undefined
 
@@ -120,7 +140,10 @@ export function useApiStatus(): ApiStatus {
       (status) => live && setResult({ state: 'ready', status }),
       (e: Error) => {
         statusRequest = undefined // try again next time
-        if (live) setResult({ state: 'unavailable', error: e.message })
+        if (!live) return
+        if (e instanceof ApiCallError && e.signIn) setResult({ state: 'sign-in' })
+        else if (e instanceof ApiCallError && e.user) setResult({ state: 'refused', error: e.message, user: e.user })
+        else setResult({ state: 'unavailable', error: e.message })
       },
     )
     return () => {

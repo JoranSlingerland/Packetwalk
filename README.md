@@ -97,8 +97,51 @@ serves it on http://localhost:8080.
 | `DISABLED_PROVIDERS`     | api | Comma list of lookups to switch off: `dns,geo,cloud,bgp,ptr,rdap,dnsbl,abuseipdb,tls,ports`                                                            |
 | `RATE_LIMIT_PER_MINUTE`  | api | Lookups per client per minute (default 30)                                                                                                             |
 | `PORT_CHECKS_PER_MINUTE` | api | Port checks per client per minute, on top of the above (default 5). Also fixed: 3 per target address and 60 server-wide per minute, 10 ports per check |
+| `OAUTH2_PROXY_URL`       | web | Sign-in proxy URL; `docker-compose.yml` sets `http://oauth2-proxy:4180`. Not set on the image: no sign-in.                                             |
+| `ALLOWED_EMAILS`         | api | Who may use online lookups after signing in, e.g. `me@example.com, you@example.org`. With sign-in on and this empty, nobody may.                       |
 
-Don't publish the lookup server's port: it trusts nginx's `X-Real-IP`.
+Don't publish the lookup server's port: it trusts nginx's `X-Real-IP` and `X-Packetwalk-User`.
+
+### Sign-in
+
+`docker-compose.yml` puts online lookups behind a GitHub sign-in, so they work
+from anywhere for the people on a list. Pages and offline tools need no
+sign-in. An `oauth2-proxy` container handles the sign-in; nginx asks it about
+every `/api` request and passes the account's email to the lookup server, which
+lets only `ALLOWED_EMAILS` through. A missing list or a stopped `oauth2-proxy`
+means no lookups, never open ones.
+
+1. On GitHub: Settings → Developer settings → OAuth Apps → New OAuth App.
+   Homepage `https://<your domain>`, callback `https://<your domain>/oauth2/callback`.
+   Generate a client secret.
+2. In Coolify, set:
+
+   | Variable                     | Value                                                  |
+   | ---------------------------- | ------------------------------------------------------ |
+   | `GITHUB_CLIENT_ID`           | The OAuth app's client ID                              |
+   | `GITHUB_CLIENT_SECRET`       | Its client secret                                      |
+   | `OAUTH2_PROXY_COOKIE_SECRET` | `openssl rand -base64 32 \| tr -- '+/' '-_'`           |
+   | `OAUTH2_PROXY_REDIRECT_URL`  | `https://<your domain>/oauth2/callback`                |
+   | `ALLOWED_EMAILS`             | Your GitHub account's primary email, and anyone else's |
+
+3. Redeploy. Turning on online lookups now offers "Sign in with GitHub"; the
+   session lasts a week. The sidebar's lookups tooltip shows who is signed in,
+   with a sign-out link.
+
+Without sign-in, remove the web service's `OAUTH2_PROXY_URL` line and the
+`oauth2-proxy` service from `docker-compose.yml`. Locally,
+`docker-compose.override.yml` leaves sign-in off. With sign-in on, a script
+needs the session cookie to call the API.
+
+### Settings in a `.env` file
+
+For local runs, copy `.env.example` to `.env` and fill in what you need; it is
+never committed. `npm run dev:api` and `docker compose` both read it. Setting
+`ALLOWED_EMAILS` there shows the sign-in screen with `npm run dev`; the sign-in
+itself needs the Docker setup: set the GitHub app's callback to
+`http://localhost:8080/oauth2/callback`, `OAUTH2_PROXY_URL=http://oauth2-proxy:4180`
+and `OAUTH2_PROXY_COOKIE_SECURE=false`, then `docker compose --profile sign-in up`.
+On Coolify, set the same variables in the resource's environment instead.
 
 ## CI and releases
 

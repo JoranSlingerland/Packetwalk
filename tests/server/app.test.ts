@@ -5,13 +5,13 @@ import { providerStatus, type Services } from '../../server/services'
 
 const geoOff = { status: () => ({ id: 'geo' as const, enabled: false, reason: 'No database' }) }
 
-function app({ disabled = [] as ProviderId[], rateLimitPerMinute = 30 } = {}) {
+function app({ disabled = [] as ProviderId[], rateLimitPerMinute = 30, allowedEmails = [] as string[] } = {}) {
   const status = providerStatus({ disabled: new Set(disabled), abuseIpdbKey: undefined }, { geo: geoOff })
   const services = {
     status: () => status,
     enabled: new Set(status.providers.filter((p) => p.enabled).map((p) => p.id)),
   } as unknown as Services
-  return createApp(services, { rateLimitPerMinute })
+  return createApp(services, { rateLimitPerMinute, allowedEmails })
 }
 
 /** What a browser sends on the Packetwalk page's own requests. */
@@ -41,6 +41,38 @@ describe('lookup server routes', () => {
     // The page: over HTTPS or localhost the browser adds same-origin; over plain HTTP elsewhere, nothing.
     expect(await refused({ 'X-Packetwalk': '1', 'Sec-Fetch-Site': 'same-origin' })).toBe(false)
     expect((await a.request('/api/status', same)).status).toBe(200)
+  })
+
+  it('with an allowlist, needs a signed-in account on it for everything but health', async () => {
+    const a = app({ allowedEmails: ['me@example.com'] })
+    const as = (user?: string) => ({ headers: { ...same.headers, ...(user ? { 'X-Packetwalk-User': user } : {}) } })
+    expect((await a.request('/api/health', same)).status).toBe(200)
+
+    const none = await a.request('/api/status', same)
+    expect(none.status).toBe(401)
+    expect(await none.json()).toEqual({ error: 'Sign in to use online lookups', signIn: true })
+    expect((await a.request(post('/api/ip', { ip: '8.8.8.8', providers: [] }))).status).toBe(401)
+
+    const other = await a.request('/api/status', as('someone@example.org'))
+    expect(other.status).toBe(403)
+    expect(await other.json()).toEqual({ error: 'someone@example.org may not use online lookups on this server', user: 'someone@example.org' })
+
+    // The proxy may report the address in any case.
+    const me = await a.request('/api/status', as('Me@Example.com'))
+    expect(me.status).toBe(200)
+    expect(await me.json()).toMatchObject({ user: 'me@example.com' })
+    expect((await a.request(post('/api/ip', { ip: '8.8.8.8', providers: [] }, { 'X-Packetwalk-User': 'me@example.com' }))).status).toBe(200)
+  })
+
+  it('without an allowlist, needs no sign-in, but refuses a signed-in account it has no list for', async () => {
+    const a = app()
+    const r = await a.request('/api/status', same)
+    expect(r.status).toBe(200)
+    expect(await r.json()).not.toHaveProperty('user')
+    // nginx only sends an account when sign-in is on: then a missing list must not mean everyone.
+    const signed = await a.request('/api/status', { headers: { ...same.headers, 'X-Packetwalk-User': 'anyone@example.com' } })
+    expect(signed.status).toBe(403)
+    expect(((await signed.json()) as { error: string }).error).toMatch(/no ALLOWED_EMAILS/)
   })
 
   it('answers health and status, never cached', async () => {

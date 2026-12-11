@@ -34,8 +34,9 @@ CMD ["node", "server.mjs"]
 
 # Web (default target). Set PACKETWALK_API_URL (e.g. http://packetwalk-api:8787)
 # to forward /api to the lookup server; left empty, /api answers 503.
+# Set OAUTH2_PROXY_URL (e.g. http://oauth2-proxy:4180) to make /api need sign-in.
 FROM nginx:1.31-alpine AS web
-ENV PACKETWALK_API_URL="" NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
+ENV PACKETWALK_API_URL="" OAUTH2_PROXY_URL="" NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html

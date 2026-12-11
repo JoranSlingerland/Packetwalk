@@ -5,9 +5,10 @@ import { Button } from '@/components/ui/button'
 import { Tip } from '@/components/ui/tooltip'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { PROVIDERS, type CallRecord, type ProviderId, type ProviderStatus, type StatusResponse } from '@/core/online/api'
-import { api, setOnlineLookups, useApiStatus, useOnlineLookups } from '@/lib/online'
+import { api, SIGN_OUT_HREF, setOnlineLookups, signInHref, useApiStatus, useOnlineLookups } from '@/lib/online'
 import { timeAgo } from '@/lib/time'
 import { cn } from '@/lib/utils'
+import { GitHubMark } from '@/components/brand'
 
 function ProviderTable({ ids }: { ids: ProviderId[] }) {
   return (
@@ -58,6 +59,51 @@ export function OnlineGate({ providers, children }: { providers: ProviderId[]; c
     )
   }
   if (server.state === 'loading') return <p className="text-sm text-muted-foreground">Checking the lookup server…</p>
+  if (server.state === 'sign-in') {
+    return (
+      <div className="space-y-3 rounded-lg border border-dashed p-4 text-sm">
+        <div className="flex items-start gap-3">
+          <GlobeLock className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
+          <div className="space-y-1">
+            <p className="font-medium">Sign in to use online lookups</p>
+            <p className="text-muted-foreground">
+              This site&apos;s lookup server is only for the people on its list. Sign in with GitHub to use it; everything else in Packetwalk works without
+              signing in.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild size="sm">
+            <a href={signInHref()}>
+              <GitHubMark className="size-4 shrink-0" />
+              Sign in with GitHub
+            </a>
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setOnlineLookups(false)}>
+            Turn online lookups off
+          </Button>
+        </div>
+      </div>
+    )
+  }
+  if (server.state === 'refused') {
+    return (
+      <div className="space-y-2 rounded-lg border border-dashed p-4 text-sm">
+        <p className="font-medium">Signed in, but not allowed</p>
+        <p className="text-muted-foreground">
+          {server.error}. Ask whoever runs this site to add your GitHub account&apos;s email, or sign in with another account.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline" size="sm">
+            <a href={SIGN_OUT_HREF}>Sign out</a>
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setOnlineLookups(false)}>
+            Turn online lookups off
+          </Button>
+        </div>
+      </div>
+    )
+  }
   if (server.state === 'unavailable') {
     return (
       <div className="space-y-2 rounded-lg border border-dashed p-4 text-sm">
@@ -272,6 +318,14 @@ export function OnlineIndicator() {
               Lookup pages may call the lookup server when you press Look up. The page also asks it, now and then, whether a newer Packetwalk release is out
               (the server asks GitHub). Click to turn off.
             </p>
+            {live.state === 'ready' && live.status.user && (
+              <p className="border-t pt-2">
+                Signed in as <span className="font-medium">{live.status.user}</span>.{' '}
+                <a href={SIGN_OUT_HREF} className="underline underline-offset-2">
+                  Sign out
+                </a>
+              </p>
+            )}
             <div className="border-t pt-2">
               <ServerState live={live} />
             </div>
@@ -293,5 +347,21 @@ export function OnlineIndicator() {
         </span>
       </button>
     </Tip>
+  )
+}
+
+/** The sidebar switch, and under it a sign-in link while the lookup server wants one. */
+export function OnlineControls() {
+  const server = useApiStatus()
+  return (
+    <div>
+      <OnlineIndicator />
+      {server.state === 'sign-in' && (
+        <a href={signInHref()} className="flex items-center gap-2 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">
+          <GitHubMark className="size-4 shrink-0" />
+          Sign in to use them
+        </a>
+      )}
+    </div>
   )
 }

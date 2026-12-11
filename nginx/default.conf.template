@@ -1,5 +1,6 @@
 # Rendered at container start by the nginx image (envsubst on /etc/nginx/templates):
 # ${PACKETWALK_API_URL} is the optional lookup server, empty when there is none;
+# ${OAUTH2_PROXY_URL} is the optional sign-in proxy for it, empty for no sign-in;
 # ${NGINX_LOCAL_RESOLVERS} is the container's DNS, found by the entrypoint.
 
 server {
@@ -47,6 +48,16 @@ server {
             return 503 '{"error":"This deployment has no lookup server"}';
         }
 
+        # Sign-in: every request is checked with the sign-in proxy first (a no-op without one).
+        # The account it reports goes to the lookup server, which checks it against
+        # ALLOWED_EMAILS. Set here on every request, so a caller's own header never gets through.
+        auth_request /_signed_in;
+        auth_request_set $packetwalk_user $upstream_http_x_auth_request_email;
+        proxy_set_header X-Packetwalk-User $packetwalk_user;
+        error_page 401 = @api_sign_in;
+        # The sign-in proxy didn't answer: no lookups rather than open ones.
+        error_page 500 = @api_sign_in_down;
+
         # A variable upstream is resolved per request, so nginx starts even
         # when the lookup server is down or not deployed.
         resolver ${NGINX_LOCAL_RESOLVERS} valid=30s ipv6=off;
@@ -58,6 +69,57 @@ server {
         client_max_body_size 8k;
         proxy_intercept_errors off;
         error_page 502 504 = @api_down;
+    }
+
+    # Asked by auth_request above: 202 with the account's email when signed in, 401 when not.
+    location = /_signed_in {
+        internal;
+        set $oauth2_proxy "${OAUTH2_PROXY_URL}";
+        if ($oauth2_proxy = "") {
+            return 204;
+        }
+        resolver ${NGINX_LOCAL_RESOLVERS} valid=30s ipv6=off;
+        proxy_pass $oauth2_proxy/oauth2/auth;
+        proxy_pass_request_body off;
+        proxy_set_header Content-Length "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+        proxy_set_header X-Forwarded-Host $host;
+    }
+
+    # The page reads this and offers sign-in; a fetch can't follow the proxy's redirect to GitHub.
+    location @api_sign_in {
+        default_type application/json;
+        add_header Cache-Control "no-store" always;
+        return 401 '{"error":"Sign in to use online lookups","signIn":true}';
+    }
+
+    location @api_sign_in_down {
+        default_type application/json;
+        add_header Cache-Control "no-store" always;
+        return 503 '{"error":"The sign-in service is not responding"}';
+    }
+
+    # The sign-in proxy's own pages: /oauth2/start, /oauth2/callback, /oauth2/sign_out.
+    location /oauth2/ {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-store" always;
+        set $oauth2_proxy "${OAUTH2_PROXY_URL}";
+        if ($oauth2_proxy = "") {
+            return 404;
+        }
+        resolver ${NGINX_LOCAL_RESOLVERS} valid=30s ipv6=off;
+        proxy_pass $oauth2_proxy;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        error_page 502 504 = @sign_in_down;
+    }
+
+    location @sign_in_down {
+        default_type text/plain;
+        return 503 'The sign-in service is not responding';
     }
 
     location @api_down {

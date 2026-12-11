@@ -13,6 +13,19 @@ const envSchema = z.object({
   RATE_LIMIT_PER_MINUTE: optional(z.coerce.number().int().positive().default(30)),
   // Port checks get their own, much tighter limit on top of the general one.
   PORT_CHECKS_PER_MINUTE: optional(z.coerce.number().int().positive().default(5)),
+  // Who may use the lookup server once signed in (comma-separated emails). Unset: no sign-in needed.
+  ALLOWED_EMAILS: optional(
+    z
+      .string()
+      .default('')
+      .transform((s) =>
+        s
+          .split(/[,\s]+/)
+          .map((e) => e.trim().toLowerCase())
+          .filter(Boolean),
+      )
+      .pipe(z.array(z.string().regex(/^[^@\s]+@[^@\s]+$/, { error: 'ALLOWED_EMAILS takes email addresses, separated by commas' }))),
+  ),
   // Comma-separated provider ids to switch off, e.g. "rdap,dnsbl".
   DISABLED_PROVIDERS: optional(
     z
@@ -35,6 +48,8 @@ export interface Config {
   rateLimitPerMinute: number
   portChecksPerMinute: number
   disabled: Set<ProviderId>
+  /** Emails that may use the server once signed in; empty means no sign-in. */
+  allowedEmails: string[]
 }
 
 /** Reads the server's settings from the environment; a bad value stops the server at start-up. */
@@ -52,5 +67,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     rateLimitPerMinute: e.RATE_LIMIT_PER_MINUTE,
     portChecksPerMinute: e.PORT_CHECKS_PER_MINUTE,
     disabled: new Set(e.DISABLED_PROVIDERS),
+    allowedEmails: e.ALLOWED_EMAILS,
   }
 }

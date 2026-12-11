@@ -4,3 +4,9 @@ services:
   web:
     ports:
       - '8080:80'
+    environment:
+      # No GitHub sign-in locally unless .env sets OAUTH2_PROXY_URL (and you start the sign-in profile).
+      OAUTH2_PROXY_URL: ${OAUTH2_PROXY_URL-}
+  oauth2-proxy:
+    # Not started by a plain `docker compose up`; `docker compose --profile sign-in up` starts it.
+    profiles: ['sign-in']

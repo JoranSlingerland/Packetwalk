@@ -65,7 +65,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//],
+        // The sign-in pages must reach the server: /oauth2/callback finishes signing in.
+        navigateFallbackDenylist: [/^\/api\//, /^\/oauth2\//],
         cleanupOutdatedCaches: true,
       },
     }),
