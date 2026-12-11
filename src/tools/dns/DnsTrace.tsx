@@ -26,11 +26,11 @@ const linkClass = 'underline decoration-muted-foreground/50 underline-offset-2 h
 const whatIsHref = (ip: string) => `/what-is?${new URLSearchParams({ ip, lookup: '1' })}`
 const traceHref = (name: string, type?: string) => `/dns?${new URLSearchParams({ name: name.replace(/\.$/, ''), ...(type ? { type } : {}), run: '1' })}`
 
-/** Addresses open in What is this IP? (with the online lookups); names that point elsewhere trace onward. */
+/** Addresses open in IP lookup (with the online lookups); names that point elsewhere trace onward. */
 function RecordData({ r }: { r: DnsRecord }) {
   if (r.type === 'A' || r.type === 'AAAA') {
     return (
-      <Tip content={`Look up ${r.data} in What is this IP?`}>
+      <Tip content={`Look up ${r.data} in IP lookup`}>
         <Link className={linkClass} to={whatIsHref(r.data)}>
           {r.data}
         </Link>

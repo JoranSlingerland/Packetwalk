@@ -319,7 +319,7 @@ export interface IpResponse {
   calls: CallRecord[]
 }
 
-/** Microsoft's Azure service tags as the lookup server holds them, for the Service tag lookup page. */
+/** Microsoft's Azure service tags as the lookup server holds them, for the Service tags page. */
 export interface ServiceTagsResponse {
   file: CloudRangeFile
   calls: CallRecord[]

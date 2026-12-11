@@ -1,6 +1,6 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
 
-export type ToolGroup = 'Basics' | 'Online lookups' | 'Azure planning' | 'Azure analysis'
+export type ToolGroup = 'Addresses' | 'Troubleshoot' | 'Azure design' | 'Azure estate' | 'Reference'
 
 export interface ToolDef {
   /** URL path segment; one URL per tool. */
@@ -10,35 +10,28 @@ export interface ToolDef {
   group: ToolGroup
   /** Release the tool lands in, from the build plan. */
   release: 1 | 2 | 3 | 4
-  /** Other words the command palette finds it by, such as the names of tools it replaced. */
+  /** Other words the command palette finds it by, such as the tool's old names. */
   keywords?: string
+  /** Can call the lookup server (with online lookups on); marked with a globe in the menus. */
+  online?: true
   /** Absent until the tool is built; the page then shows a placeholder. */
   component?: LazyExoticComponent<ComponentType>
 }
 
 export const tools: ToolDef[] = [
-  // v1: the basics
+  // Addresses: one address, prefix or list
   {
     slug: 'subnet',
     title: 'Subnet calculator',
-    group: 'Basics',
+    group: 'Addresses',
     release: 1,
     description: 'Network, broadcast, usable range, mask, wildcard and host count.',
     component: lazy(() => import('./subnet/SubnetCalculator')),
   },
   {
-    slug: 'network-planner',
-    title: 'Network planner',
-    group: 'Basics',
-    release: 2,
-    description: 'Plan networks and subnets as text or with controls: host counts, supernets, hub and spokes, Azure rules.',
-    keywords: 'vlsm subnetting split equal vnet planner hub spoke designer supernet bicep cli',
-    component: lazy(() => import('./planner/NetworkPlanner')),
-  },
-  {
     slug: 'summarize',
     title: 'Summarize and set operations',
-    group: 'Basics',
+    group: 'Addresses',
     release: 1,
     description: 'Merge into the fewest CIDRs, range to CIDRs, subtract to find free space.',
     component: lazy(() => import('./summarize/Summarize')),
@@ -46,111 +39,109 @@ export const tools: ToolDef[] = [
   {
     slug: 'overlap',
     title: 'Contains and overlap',
-    group: 'Basics',
+    group: 'Addresses',
     release: 1,
     description: 'Is an IP in a range; which prefixes in a list overlap.',
     component: lazy(() => import('./overlap/Overlap')),
   },
   {
-    slug: 'convert',
-    title: 'Converters',
-    group: 'Basics',
-    release: 1,
-    description: 'Mask, CIDR and wildcard; binary view; IPv6 expand and compress.',
-    component: lazy(() => import('./convert/Converters')),
-  },
-  {
     slug: 'clean',
     title: 'IP list cleaner',
-    group: 'Basics',
+    group: 'Addresses',
     release: 1,
     description: 'Paste a messy list: sort, dedupe, validate, summarize.',
     component: lazy(() => import('./clean/ListCleaner')),
   },
   {
-    slug: 'what-is',
-    title: 'What is this IP?',
-    group: 'Basics',
+    slug: 'convert',
+    title: 'Converters',
+    group: 'Addresses',
     release: 1,
-    description: 'RFC 1918, CGNAT, link-local, documentation ranges, Azure special IPs.',
+    description: 'Mask, CIDR and wildcard; binary view; IPv6 expand and compress.',
+    component: lazy(() => import('./convert/Converters')),
+  },
+  {
+    slug: 'what-is',
+    title: 'IP lookup',
+    group: 'Addresses',
+    release: 1,
+    description: 'What an address is: private, CGNAT, documentation or Azure special; with online lookups, its network, location and reputation.',
+    keywords: 'what is this ip what is my ip whois geo asn bgp rpki rdap reverse dns blocklist abuseipdb rfc1918 private cgnat',
+    online: true,
     component: lazy(() => import('./what-is/WhatIsThisIp')),
   },
-  {
-    slug: 'route-lookup',
-    title: 'Route lookup',
-    group: 'Basics',
-    release: 1,
-    description: 'Longest-prefix match across route tables, including Azure effective routes.',
-    component: lazy(() => import('./route-lookup/RouteLookup')),
-  },
-  {
-    slug: 'certificates',
-    title: 'Certificates',
-    group: 'Basics',
-    release: 1,
-    description: 'Decode certificates, chains, requests and keys; read the certificate a site serves.',
-    component: lazy(() => import('./certs/Certificates')),
-  },
-  {
-    slug: 'reference',
-    title: 'Quick reference',
-    group: 'Basics',
-    release: 1,
-    description: 'Ports and protocols; MTU and MSS; subnet sizes; Azure subnet rules; special ranges; ICMP types.',
-    component: lazy(() => import('./reference/QuickReference')),
-  },
-  {
-    slug: 'protocols',
-    title: 'How protocols work',
-    group: 'Basics',
-    release: 1,
-    description: 'The OSI model, and click-through explainers of IPv4, IPv6, TCP, UDP, ICMP, IPsec and more.',
-    keywords:
-      'osi model layers learn explain encapsulation tcp handshake syn udp icmp ping traceroute ipv4 ipv6 arp neighbor discovery ndp gre ipsec esp ah ospf vrrp sctp 6in4 fragmentation mtu',
-    component: lazy(() => import('./learn/HowProtocolsWork')),
-  },
 
-  // Optional: needs the lookup server and the user's opt-in
+  // Troubleshoot: a name, port, certificate or route that misbehaves
   {
     slug: 'dns',
     title: 'DNS trace',
-    group: 'Online lookups',
+    group: 'Troubleshoot',
     release: 1,
     description: 'Resolve a name from the root down: every referral and CNAME step.',
+    online: true,
     component: lazy(() => import('./dns/DnsTrace')),
   },
   {
     slug: 'port-check',
-    title: 'Port checker',
-    group: 'Online lookups',
+    title: 'Port check',
+    group: 'Troubleshoot',
     release: 1,
     description: 'Is a TCP port reachable from the internet: open, closed or filtered.',
+    keywords: 'port checker tcp open closed filtered reachable firewall',
+    online: true,
     component: lazy(() => import('./ports/PortChecker')),
   },
+  {
+    slug: 'certificates',
+    title: 'Certificates',
+    group: 'Troubleshoot',
+    release: 1,
+    description: 'Decode certificates, chains, requests and keys; read the certificate a site serves.',
+    online: true,
+    component: lazy(() => import('./certs/Certificates')),
+  },
+  {
+    slug: 'route-lookup',
+    title: 'Route lookup',
+    group: 'Troubleshoot',
+    release: 1,
+    description: 'Longest-prefix match across route tables, including Azure effective routes.',
+    component: lazy(() => import('./route-lookup/RouteLookup')),
+  },
 
-  // v2: Azure planning
+  // Azure design: plan new networks
+  {
+    slug: 'network-planner',
+    title: 'Network planner',
+    group: 'Azure design',
+    release: 2,
+    description: 'Plan networks and subnets as text or with controls: host counts, supernets, hub and spokes, Azure rules.',
+    keywords: 'vlsm subnetting split equal vnet planner hub spoke designer supernet bicep cli',
+    component: lazy(() => import('./planner/NetworkPlanner')),
+  },
   {
     slug: 'sizing',
     title: 'Workload sizing',
-    group: 'Azure planning',
+    group: 'Azure design',
     release: 2,
     description: 'Subnet size for AKS and other delegated subnets.',
     component: lazy(() => import('./sizing/WorkloadSizing')),
   },
   {
     slug: 'private-endpoints',
-    title: 'Private endpoint helper',
-    group: 'Azure planning',
+    title: 'Private endpoint DNS',
+    group: 'Azure design',
     release: 2,
     description: 'Privatelink DNS zone and sub-resource per service.',
+    keywords: 'private endpoint helper privatelink dns zone sub-resource',
     component: lazy(() => import('./private-endpoints/PrivateEndpoints')),
   },
 
-  // v3 and v4: imports and analysis
+  // Azure estate: export, import, then analyse, in that order
   {
     slug: 'queries',
     title: 'Resource Graph queries',
-    group: 'Azure analysis',
+    group: 'Azure estate',
     release: 3,
     description: 'KQL to export VNets, peerings, NSGs, routes, NICs, private endpoints, gateways and firewalls.',
     keywords: 'kql arg resource graph export import az graph query',
@@ -158,59 +149,95 @@ export const tools: ToolDef[] = [
   },
   {
     slug: 'imports',
-    title: 'Imports',
-    group: 'Azure analysis',
+    title: 'Imported data',
+    group: 'Azure estate',
     release: 3,
     description: 'Drop in Resource Graph results; they stay in this browser.',
-    keywords: 'import drop upload csv json resource graph results forget',
+    keywords: 'import drop upload csv json resource graph results forget imports',
     component: lazy(() => import('./imports/Imports')),
   },
   {
     slug: 'checks',
     title: 'Estate checks',
-    group: 'Azure analysis',
+    group: 'Azure estate',
     release: 3,
     description: 'Findings from the imported Azure config: address overlaps, peering problems and more.',
     keywords: 'lint linter overlap peering findings audit estate udr',
     component: lazy(() => import('./checks/EstateChecks')),
   },
   {
-    slug: 'service-tags',
-    title: 'Service tag lookup',
-    group: 'Azure analysis',
-    release: 3,
-    description: 'Which tags contain an IP, which prefixes a tag holds.',
-    keywords: 'service tag azure ip range prefix servicetags microsoft',
-    component: lazy(() => import('./service-tags/ServiceTags')),
-  },
-  {
-    slug: 'nsg',
-    title: 'NSG evaluator',
-    group: 'Azure analysis',
-    release: 4,
-    description: 'Which rule allows or denies a flow, and why.',
-    keywords: 'nsg network security group rule flow allow deny evaluate',
-    component: lazy(() => import('./nsg/NsgEvaluator')),
-  },
-  {
     slug: 'topology',
     title: 'Topology',
-    group: 'Azure analysis',
+    group: 'Azure estate',
     release: 4,
     description: 'VNets and peerings, with mismatched peering flags highlighted.',
     keywords: 'topology diagram map peering hub spoke vnet vwan',
     component: lazy(() => import('./topology/Topology')),
   },
+  {
+    slug: 'nsg',
+    title: 'NSG flow check',
+    group: 'Azure estate',
+    release: 4,
+    description: 'Which rule allows or denies a flow, and why.',
+    keywords: 'nsg network security group rule flow allow deny evaluate nsg evaluator',
+    component: lazy(() => import('./nsg/NsgEvaluator')),
+  },
+  {
+    slug: 'service-tags',
+    title: 'Service tags',
+    group: 'Azure estate',
+    release: 3,
+    description: 'Which tags contain an IP, which prefixes a tag holds.',
+    keywords: 'service tag azure ip range prefix servicetags microsoft service tag lookup',
+    online: true,
+    component: lazy(() => import('./service-tags/ServiceTags')),
+  },
+
+  // Reference: tables and explainers
+  {
+    slug: 'reference',
+    title: 'Quick reference',
+    group: 'Reference',
+    release: 1,
+    description: 'Ports and protocols; MTU and MSS; subnet sizes; Azure subnet rules; special ranges; ICMP types.',
+    component: lazy(() => import('./reference/QuickReference')),
+  },
+  {
+    slug: 'protocols',
+    title: 'How protocols work',
+    group: 'Reference',
+    release: 1,
+    description: 'The OSI model, and click-through explainers of IPv4, IPv6, TCP, UDP, ICMP, IPsec and more.',
+    keywords:
+      'osi model layers learn explain encapsulation tcp handshake syn udp icmp ping traceroute ipv4 ipv6 arp neighbor discovery ndp gre ipsec esp ah ospf vrrp sctp 6in4 fragmentation mtu',
+    component: lazy(() => import('./learn/HowProtocolsWork')),
+  },
 ]
 
-export const toolGroups: ToolGroup[] = ['Basics', 'Online lookups', 'Azure planning', 'Azure analysis']
+export const toolGroups: ToolGroup[] = ['Addresses', 'Troubleshoot', 'Azure design', 'Azure estate', 'Reference']
 
-/** Each group owns one Ethernet pair colour (see index.css). */
+/** Each group owns one Ethernet pair colour (see index.css); Reference takes the white stripe. */
 export const groupColor: Record<ToolGroup, string> = {
-  Basics: 'var(--pair-blue)',
-  'Online lookups': 'var(--pair-orange)',
-  'Azure planning': 'var(--pair-green)',
-  'Azure analysis': 'var(--pair-brown)',
+  Addresses: 'var(--pair-blue)',
+  Troubleshoot: 'var(--pair-orange)',
+  'Azure design': 'var(--pair-green)',
+  'Azure estate': 'var(--pair-brown)',
+  Reference: 'var(--pair-slate)',
 }
+
+/**
+ * Old addresses of tools that were merged into others. Each keeps working: the old path goes to
+ * the new one, with its query string (mapped by `params` when the new page names things
+ * differently) and any state handed over.
+ */
+export interface ToolRedirect {
+  from: string
+  to: string
+  /** The new page's query string, from the old one; left out, it is passed on as is. */
+  params?: (old: URLSearchParams) => URLSearchParams
+}
+
+export const redirects: ToolRedirect[] = []
 
 export const toolForPath = (pathname: string) => tools.find((t) => pathname === `/${t.slug}`)

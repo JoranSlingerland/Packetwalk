@@ -89,7 +89,7 @@ export const TCP: Walkthrough = {
     {
       title: 'Reset: nobody home',
       text: [
-        'A SYN to a port where nothing listens gets a RST back straight away: the port is closed. A firewall that drops the SYN instead sends nothing, and the client retries until it gives up: the port is filtered. The Port checker tells these apart in exactly this way.',
+        'A SYN to a port where nothing listens gets a RST back straight away: the port is closed. A firewall that drops the SYN instead sends nothing, and the client retries until it gives up: the port is filtered. The Port check tells these apart in exactly this way.',
         'RST also ends a connection abruptly, for example when a firewall or load balancer has forgotten an idle connection and a late segment arrives.',
       ],
       messages: [
@@ -142,7 +142,7 @@ export const UDP: Walkthrough = {
     {
       title: 'A closed port',
       text: [
-        'With nothing listening, the server’s system may send ICMP “port unreachable” back. Many firewalls drop that, and an open port that ignores bad input also stays silent, so silence proves nothing. That is why the Port checker only does TCP.',
+        'With nothing listening, the server’s system may send ICMP “port unreachable” back. Many firewalls drop that, and an open port that ignores bad input also stays silent, so silence proves nothing. That is why the Port check only does TCP.',
       ],
       messages: [
         { from: 0, to: 1, label: 'UDP to port 5000' },

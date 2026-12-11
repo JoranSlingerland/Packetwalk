@@ -619,7 +619,7 @@ export default function Topology() {
         <Muted>
           Needs the VNets results, and the peerings to draw lines. Bring them in on the{' '}
           <Link to="/imports" className="underline underline-offset-2 hover:text-foreground">
-            Imports
+            Imported data
           </Link>{' '}
           page, or load the sample estate there.
         </Muted>

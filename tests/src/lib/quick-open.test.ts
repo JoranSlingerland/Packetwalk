@@ -12,7 +12,7 @@ describe('quickOpen', () => {
     expect(quickOpen('2001:db8::/48')?.slug).toBe('subnet')
   })
 
-  it('sends an address to What is this IP?', () => {
+  it('sends an address to IP lookup', () => {
     expect(quickOpen('168.63.129.16')).toMatchObject({ slug: 'what-is', params: { ip: '168.63.129.16' } })
     expect(quickOpen('fe80::1')?.slug).toBe('what-is')
   })

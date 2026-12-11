@@ -81,7 +81,7 @@ export default function WhatIsThisIp() {
 
   return (
     <ToolPage
-      title="What is this IP?"
+      title="IP lookup"
       description="Which special-purpose range an address belongs to: private, CGNAT, link-local, documentation, Azure platform and more. For a public address, optional online lookups add location, cloud provider and service tag, owner, reverse DNS and reputation."
     >
       <form onSubmit={submit} className="max-w-md space-y-2">

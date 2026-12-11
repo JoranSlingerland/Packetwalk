@@ -157,7 +157,7 @@ export default function Imports() {
 
   return (
     <ToolPage
-      title="Imports"
+      title="Imported data"
       description="Bring in the results of the Resource Graph queries. Packetwalk recognizes each file by its columns and keeps it in this browser only (IndexedDB); nothing is uploaded."
     >
       <Section title="Add results">

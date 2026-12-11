@@ -34,12 +34,12 @@ Everyday tools that need no import. They all share one IP engine (IPv4 and IPv6)
 | Contains and overlap         | Is an IP in a range; which prefixes in a list overlap                                                                                                                                                                         |
 | Converters                   | Mask, CIDR and wildcard; binary view; IPv6 expand and compress                                                                                                                                                                |
 | IP list cleaner              | Paste a messy list: sort, dedupe, validate, summarize                                                                                                                                                                         |
-| What is this IP?             | RFC 1918, CGNAT, link-local, documentation ranges, Azure special IPs (168.63.129.16, 169.254.169.254)                                                                                                                         |
+| IP lookup                    | RFC 1918, CGNAT, link-local, documentation ranges, Azure special IPs (168.63.129.16, 169.254.169.254)                                                                                                                         |
 | Route lookup                 | Existing tool: longest-prefix match across route tables, including Azure effective routes                                                                                                                                     |
 | Quick reference              | Common ports and protocols; MTU and MSS calculator for tunnel overhead; IPv4 subnet sizes (with Azure's usable count) and IPv6 prefix lengths; the subnets Azure services need; special-purpose ranges; ICMP and ICMPv6 types |
 | DNS trace (online, opt-in)   | Resolve from the root down like dig +trace: every referral and CNAME step                                                                                                                                                     |
 
-What is this IP? also gets opt-in online lookups for public addresses: location and ASN (local DB-IP database), cloud provider ranges (which Azure service tag, AWS service and region, or Google Cloud region holds the address), the announced BGP prefix with its origin AS, RPKI validity, visibility and routing history (RIPEstat), reverse DNS, RDAP registration, DNSBL listings and AbuseIPDB. For cloud ranges the lookup server downloads the providers' public lists, caches them for a few hours and checks the address itself; the address never goes to the providers.
+IP lookup also gets opt-in online lookups for public addresses: location and ASN (local DB-IP database), cloud provider ranges (which Azure service tag, AWS service and region, or Google Cloud region holds the address), the announced BGP prefix with its origin AS, RPKI validity, visibility and routing history (RIPEstat), reverse DNS, RDAP registration, DNSBL listings and AbuseIPDB. For cloud ranges the lookup server downloads the providers' public lists, caches them for a few hours and checks the address itself; the address never goes to the providers.
 
 ## Extra tools track
 
@@ -47,20 +47,20 @@ Everyday network tools beside the Azure releases, each its own PR. All three are
 
 | Tool              | Where it runs                                  | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | ----------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| What is my IP     | Lookup server (`GET /api/whoami`)              | A "My IP" button on What is this IP? (and "my ip" in the command palette) fills in the address the server sees, then runs the lookups on it. One address only: the browser connects over IPv4 or IPv6, not both                                                                                                                                                                                                                                                                                                                                                  |
+| What is my IP     | Lookup server (`GET /api/whoami`)              | A "My IP" button on IP lookup (and "my ip" in the command palette) fills in the address the server sees, then runs the lookups on it. One address only: the browser connects over IPv4 or IPv6, not both                                                                                                                                                                                                                                                                                                                                                         |
 | Certificate tools | Browser, plus the lookup server for live sites | Decode a PEM or DER certificate, chain or CSR; fingerprints; check a private key matches (the key never leaves the page). Read the certificate chain a public site serves on any port, with expiry, name match, TLS version and cipher; test which TLS versions (1.0 to 1.3) and ALPN protocols (h2, http/1.1) it accepts, one handshake each, and whether QUIC answers on the same UDP port for HTTP/3 (a version-negotiation packet, no QUIC stack needed). Convert between PEM, DER, PKCS#7, PFX (with or without a password) and key formats, in the browser |
-| Port checker      | Lookup server                                  | TCP connect from the server to a public address: open, closed or filtered. Few ports per check and a strict rate limit, so it can't work as a scanner. TCP only: UDP gives no reliable answer                                                                                                                                                                                                                                                                                                                                                                    |
+| Port check        | Lookup server                                  | TCP connect from the server to a public address: open, closed or filtered. Few ports per check and a strict rate limit, so it can't work as a scanner. TCP only: UDP gives no reliable answer                                                                                                                                                                                                                                                                                                                                                                    |
 
 ### Round 2 (2026-12-07)
 
 Picked from what a general networking toolbox offers, kept where it adds something for Azure work. Each its own PR.
 
-| Tool                  | Where it runs | What it does                                                                                                                                                                                                                              |
-| --------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| List compare          | Browser       | Built. Compare two prefix lists: addresses only in A, only in B, in both; entries gone, narrowed, new or only written differently. Either side filled from a service tag. On Service tag lookup: compare with another edition, tag by tag |
-| BGP origin and RPKI   | Lookup server | In What is this IP?: the announced prefix holding the address, its origin AS(es) and their RPKI validity, from live routing data rather than the DB-IP database                                                                           |
-| TLS versions and ALPN | Lookup server | On Certificates: one handshake per TLS version (1.0 to 1.3) and per ALPN protocol (h2, http/1.1), showing which the site accepts and the cipher it picks                                                                                  |
-| More reference        | Browser       | Quick reference grows: subnet size table with Azure's usable count, special-use ranges, IPv6 address types, ICMP types, Azure's fixed addresses and subnet requirements                                                                   |
+| Tool                  | Where it runs | What it does                                                                                                                                                                                                                        |
+| --------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| List compare          | Browser       | Built. Compare two prefix lists: addresses only in A, only in B, in both; entries gone, narrowed, new or only written differently. Either side filled from a service tag. On Service tags: compare with another edition, tag by tag |
+| BGP origin and RPKI   | Lookup server | In IP lookup: the announced prefix holding the address, its origin AS(es) and their RPKI validity, from live routing data rather than the DB-IP database                                                                            |
+| TLS versions and ALPN | Lookup server | On Certificates: one handshake per TLS version (1.0 to 1.3) and per ALPN protocol (h2, http/1.1), showing which the site accepts and the cipher it picks                                                                            |
+| More reference        | Browser       | Quick reference grows: subnet size table with Azure's usable count, special-use ranges, IPv6 address types, ICMP types, Azure's fixed addresses and subnet requirements                                                             |
 
 ### Round 3 (2026-12-11)
 
@@ -78,11 +78,11 @@ Dropped for now, because they can't do what a user would expect:
 
 Done: released and running on Coolify (v1.3.0). Design help that needs no import. Azure's subnet rules (reserved IPs, minimum and maximum sizes, special-subnet sizes) are checked against current Microsoft docs when building and kept in one rules file with a "last checked" date.
 
-| Tool                    | What it does                                                                                                                                                                                                                                                                         |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Workload sizing         | Built: AKS (Overlay, Azure CNI, dynamic pod IPs, kubenet), App Service, Container Apps, SQL MI and PostgreSQL subnet sizes from Microsoft’s rules; opens in the Network planner                                                                                                      |
-| Private endpoint helper | Built: 92 services from Microsoft’s private endpoint DNS table; pick services to get the zones, on-prem forwarders and CLI                                                                                                                                                           |
-| Service tag lookup      | Built (v3, under Azure analysis): the Azure list through the lookup server (`GET /api/service-tags`, the copy the cloud lookups keep) or `ServiceTags_Public_*.json` loaded by hand, kept in the browser; which tags hold an address or overlap a prefix, which prefixes a tag holds |
+| Tool                 | What it does                                                                                                                                                                                                                                                                       |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workload sizing      | Built: AKS (Overlay, Azure CNI, dynamic pod IPs, kubenet), App Service, Container Apps, SQL MI and PostgreSQL subnet sizes from Microsoft’s rules; opens in the Network planner                                                                                                    |
+| Private endpoint DNS | Built: 92 services from Microsoft’s private endpoint DNS table; pick services to get the zones, on-prem forwarders and CLI                                                                                                                                                         |
+| Service tags         | Built (v3, under Azure estate): the Azure list through the lookup server (`GET /api/service-tags`, the copy the cloud lookups keep) or `ServiceTags_Public_*.json` loaded by hand, kept in the browser; which tags hold an address or overlap a prefix, which prefixes a tag holds |
 
 ### Network planner (built; polish to come)
 
@@ -105,10 +105,10 @@ The app ships a library of Azure Resource Graph queries with Copy buttons. I run
 | ------------------------------------------------- | ------------------------------------------- |
 | VNets, subnets, address spaces                    | Overlap check, Network planner, topology    |
 | Peerings with their flags                         | Topology, peering checks                    |
-| NSGs with rules and attachments                   | NSG evaluator                               |
+| NSGs with rules and attachments                   | NSG flow check                              |
 | Route tables with routes and BGP propagation      | UDR linter, route lookup                    |
 | NICs with private IPs, subnet and NSG             | "Which resource is this IP?", estate checks |
-| Private endpoints and private DNS zones           | Private endpoint helper                     |
+| Private endpoints and private DNS zones           | Private endpoint DNS                        |
 | VPN gateways, local network gateways, connections | On-prem ranges for overlaps, peering checks |
 | Azure Firewall policies and rule collections      | Firewall rule matching                      |
 
@@ -116,7 +116,7 @@ Effective routes are not in Resource Graph. They keep coming from the portal CSV
 
 **Built so far:** the query library. Fifteen queries in `queries/` (the table above, with the VPN and ExpressRoute side, private DNS records and firewall rule collections split out, plus Virtual WAN hubs, hub gateways with their connections, VPN sites, and load balancer frontends for NVAs behind an internal load balancer), each with a comment header giving its title, what it feeds and what one row is, on the "Resource Graph queries" page with Copy and CLI buttons. Two live outside the `resources` table: firewall rule collection groups in `networkresources` and private DNS records in `dnsresources`. The importer recognizes a result by the columns of the query's last `project`. Hub VNet connections, hub route tables and routing intent are child resources Resource Graph doesn't index, so their routing settings can't be imported; a spoke connected to a hub still shows as a peering to the hub's managed VNet.
 
-**Importer** _(built)_: the Imports page takes dropped, chosen or pasted results, as `az graph query` JSON, a bare JSON array or the portal's CSV (nested values as JSON text in a cell). Each column's kind (text, bool, number, nested JSON) is read from the query's own KQL, so CSV values are turned back without a second list of columns. Files are kept in IndexedDB, grouped by query, with remove per file and a two-step Forget everything; a "Load the sample estate" button imports the synthetic estate's exports.
+**Importer** _(built)_: the Imported data page takes dropped, chosen or pasted results, as `az graph query` JSON, a bare JSON array or the portal's CSV (nested values as JSON text in a cell). Each column's kind (text, bool, number, nested JSON) is read from the query's own KQL, so CSV values are turned back without a second list of columns. Files are kept in IndexedDB, grouped by query, with remove per file and a two-step Forget everything; a "Load the sample estate" button imports the synthetic estate's exports.
 
 Example, route tables:
 
@@ -140,7 +140,7 @@ Analyzers built on these imports. _(Changed 2026-12-07.)_ No packet walk: in a h
   - _Routing:_ a virtual appliance next hop that is no NIC with IP forwarding, firewall or load balancer frontend; routes through the firewall one way only (asymmetry); spoke subnets without the route table their siblings have; no default route; BGP propagation off on a gateway subnet; route tables attached to nothing.
   - _NSGs:_ subnets without an NSG (special subnets excepted); rules that can never match; allow from Internet on any port; NSGs attached to nothing.
   - _Private endpoints and DNS:_ A records pointing at no NIC; endpoints without a record; connections still Pending; zones linked to no VNet.
-- **NSG evaluator** (built, v4). Source, destination, port and protocol in; matching rule out, with service tags resolved. The NSGs on the way out of the source (NIC, then subnet) and in at the destination (subnet, then NIC), each rule by priority with the reason it didn't match; VirtualNetwork as Azure builds it (own space, peerings, on-prem through a gateway, user-defined route prefixes); other service tags from the Service tag lookup's list; application security groups reported as undetermined.
+- **NSG flow check** (built, v4). Source, destination, port and protocol in; matching rule out, with service tags resolved. The NSGs on the way out of the source (NIC, then subnet) and in at the destination (subnet, then NIC), each rule by priority with the reason it didn't match; VirtualNetwork as Azure builds it (own space, peerings, on-prem through a gateway, user-defined route prefixes); other service tags from the Service tags's list; application security groups reported as undetermined.
 - **Topology view** (built, v4) of VNets and peerings, with mismatched peering flags highlighted, made for estates from one hub to thousands of spokes over many hubs. Each hub (a vWAN hub, or a VNet with three or more links, or two and a gateway or firewall) gets a block: its on-prem sites above, its spokes in a wrapped grid below on right-angled buses; blocks wrap into bands. Hubs link through a channel above them (hub peerings; the hubs of one Standard Virtual WAN); vWAN connections and VPN sites (through the hub gateway's connections) are their own kinds of line. Healthy spokes merge, per hub and subscription, into one box (hubs with 12 or more spokes; at least 3 per box), so thousands of spokes draw as a few dozen boxes; spokes with a problem or a link of their own stay separate, and a hub can be expanded to show every spoke. A spoke box takes the colour of its worst problem; pan, zoom, search, "problems only", and labels drop out when zoomed far out. A generated estate of thousands of VNets is part of the tests, with time budgets for the topology and the estate checks.
 
 ## Stack
@@ -183,6 +183,18 @@ packetwalk/
 ```
 
 Adding a tool = a folder in `tools/`, plus any logic in `core/`, with its tests at the same path under `tests/`.
+
+## Navigation
+
+The sidebar, Home and the command palette group the tools by job, each group with one Ethernet pair colour:
+
+- **Addresses** (blue): Subnet calculator, the list tools, IP lookup.
+- **Troubleshoot** (orange): DNS trace, Port check, Certificates, Route lookup.
+- **Azure design** (green): Network planner, Workload sizing, Private endpoint DNS.
+- **Azure estate** (brown), in the order they are used: Resource Graph queries, Imported data, Estate checks, Topology, NSG flow check, Service tags.
+- **Reference** (slate): Quick reference, How protocols work.
+
+Tools that can use online lookups carry a globe; going online is a property of a tool, not a group. Renamed tools keep their URLs, and their old names still find them in the command palette. Next: the list tools (IP list cleaner, Summarize and set operations, Contains and overlap) become one **IP lists** page, Converters and Range to CIDRs move into Subnet calculator, and Workload sizing and the Azure subnet rules move into Network planner. Old addresses of merged pages redirect, keeping their query string.
 
 ## Container and deployment
 

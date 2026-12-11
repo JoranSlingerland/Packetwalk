@@ -407,7 +407,7 @@ export default function ServiceTags() {
 
   return (
     <ToolPage
-      title="Service tag lookup"
+      title="Service tags"
       description="Which Azure service tags hold an address or a prefix, and which prefixes a tag holds, from Microsoft's public service tags list. Lookups run in this browser; only getting the list needs the lookup server or a file."
     >
       {error && <ErrorText>Could not read the browser database: {error}</ErrorText>}
@@ -444,7 +444,7 @@ export default function ServiceTags() {
             <Muted>
               Addresses in a single estate can also be checked on{' '}
               <Link to="/what-is" className="underline underline-offset-2">
-                What is this IP?
+                IP lookup
               </Link>{' '}
               with online lookups on.
             </Muted>

@@ -7,6 +7,7 @@ import { matchTools, OPEN_PALETTE_EVENT } from '@/lib/command-palette'
 import { useOnlineLookups } from '@/lib/online'
 import { cn } from '@/lib/utils'
 import { Tip } from '@/components/ui/tooltip'
+import { OnlineMark } from '@/components/online-mark'
 import { groupColor, tools } from '@/tools/registry'
 
 interface Item {
@@ -18,6 +19,8 @@ interface Item {
   color: string
   online?: boolean
   planned?: boolean
+  /** A tool that can use online lookups (as opposed to an action that starts one). */
+  canGoOnline?: boolean
 }
 
 function itemsFor(query: string): Item[] {
@@ -40,6 +43,7 @@ function itemsFor(query: string): Item[] {
     to: `/${t.slug}`,
     color: groupColor[t.group],
     planned: !t.component,
+    canGoOnline: t.online,
   }))
   // Service names ("ldap", "remote desktop") also find their ports, after the tools.
   const ports: Item[] =
@@ -49,7 +53,7 @@ function itemsFor(query: string): Item[] {
           label: `${p.service}: ${p.protocol} ${p.port}`,
           hint: ['Quick reference', p.note].filter(Boolean).join(' · '),
           to: quickOpenHref({ slug: 'reference', params: { port: p.port.split('-')[0]! } }),
-          color: groupColor.Basics,
+          color: groupColor.Reference,
         }))
       : []
   return [...actions, ...found, ...ports]
@@ -200,6 +204,7 @@ export function CommandPalette() {
                   </span>
                 </Tip>
               )}
+              {item.canGoOnline && <OnlineMark />}
               {selected && <CornerDownLeft className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
             </div>
           )

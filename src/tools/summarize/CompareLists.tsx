@@ -24,7 +24,7 @@ function size(list: readonly Cidr[]): string {
   return parts.join(' and ')
 }
 
-/** Fills a list from a service tag, when a service tag list is loaded on Service tag lookup. */
+/** Fills a list from a service tag, when a service tag list is loaded on Service tags. */
 function FromTag({ id, data, onFill }: { id: string; data: ServiceTagData; onFill: (text: string) => void }) {
   const [name, setName] = useState('')
   const tag = name.trim() ? findTag(data, name.trim()) : undefined
@@ -147,7 +147,7 @@ export function CompareLists() {
         </div>
       )}
       <Changes removed={c.removed} added={c.added} />
-      {!tags && <Muted>To compare against a service tag, load the tag list on Service tag lookup first.</Muted>}
+      {!tags && <Muted>To compare against a service tag, load the tag list on Service tags first.</Muted>}
     </div>
   )
 }
