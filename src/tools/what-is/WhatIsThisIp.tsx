@@ -5,14 +5,14 @@ import { Button } from '@/components/ui/button'
 import { Tip } from '@/components/ui/tooltip'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ErrorText, Muted, Section, ToolPage } from '@/components/tool-page'
-import { classifyIp, formatIp, parseIp, SPECIAL_RANGES, type IpCategory, type SpecialRange } from '@/core/ip'
+import { classifyIp, formatIp, parseIp, SPECIAL_RANGES, type IpCategory } from '@/core/ip'
 import { AZURE_RULES_SOURCES } from '@/core/azure/subnet-rules'
 import { useRunRequest, useUrlState } from '@/lib/use-url-state'
 import { HOST } from '@/lib/quick-open'
 import { api, useOnlineLookups } from '@/lib/online'
 import { OnlineIpLookup } from './OnlineIpLookup'
+import { RangeTable } from './RangeTable'
 
 const CATEGORY_TEXT: Record<IpCategory, string> = {
   private: 'Private',
@@ -25,44 +25,6 @@ const CATEGORY_TEXT: Record<IpCategory, string> = {
   special: 'Special purpose',
   azure: 'Azure platform',
   public: 'Public',
-}
-
-function Reference({ r }: { r: SpecialRange }) {
-  return r.reference.startsWith('http') ? (
-    <a className="underline" href={r.reference} target="_blank" rel="noreferrer">
-      Microsoft docs
-    </a>
-  ) : (
-    <>{r.reference}</>
-  )
-}
-
-function RangeTable({ ranges }: { ranges: SpecialRange[] }) {
-  return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Range</TableHead>
-          <TableHead>Name</TableHead>
-          <TableHead>Source</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {ranges.map((r) => (
-          <TableRow key={r.cidrText}>
-            <TableCell className="font-mono">{r.cidrText}</TableCell>
-            <TableCell>
-              {r.name}
-              {r.note && <span className="block text-xs text-muted-foreground">{r.note}</span>}
-            </TableCell>
-            <TableCell className="whitespace-nowrap">
-              <Reference r={r} />
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  )
 }
 
 export default function WhatIsThisIp() {
