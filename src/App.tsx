@@ -5,6 +5,9 @@ import { cn } from '@/lib/utils'
 import { InstallPrompt } from '@/components/install-prompt'
 import { OnlineIndicator } from '@/components/online'
 import { ThemePicker } from '@/components/theme-picker'
+import { UpdatePrompt } from '@/components/update-prompt'
+import { releaseNotesUrl, versionLabel } from '@/core/app/version'
+import { APP_COMMIT, APP_VERSION } from '@/lib/update'
 import { GitHubMark, PinMark } from '@/components/brand'
 import { CommandPalette, Kbd } from '@/components/command-palette'
 import { openCommandPalette } from '@/lib/command-palette'
@@ -69,11 +72,30 @@ function PaletteButton() {
   )
 }
 
+/** The running version; links to its release notes. The commit shows on hover. */
+function VersionLink() {
+  return (
+    <a
+      href={releaseNotesUrl(APP_VERSION)}
+      target="_blank"
+      rel="noreferrer"
+      title={APP_COMMIT ? `Built from commit ${APP_COMMIT}` : undefined}
+      className="-mr-1.5 shrink-0 rounded-md px-1.5 py-1 font-mono text-xs text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
+    >
+      {versionLabel(APP_VERSION)}
+      <span className="sr-only">: release notes (opens in a new tab)</span>
+    </a>
+  )
+}
+
 function Sidebar() {
   return (
     <div className="flex h-full flex-col gap-5 p-4">
       <div className="space-y-4 px-2 pt-1">
-        <Wordmark />
+        <div className="flex items-center justify-between gap-2">
+          <Wordmark />
+          <VersionLink />
+        </div>
         <div className="space-y-1.5">
           <PaletteButton />
           {/* Keyboard hint; hidden on touch-only devices, where there is no Alt key. */}
@@ -196,6 +218,7 @@ function Layout() {
         </Suspense>
       </main>
       <CommandPalette />
+      <UpdatePrompt />
     </div>
   )
 }

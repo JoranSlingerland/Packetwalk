@@ -12,18 +12,39 @@ const nginxHeaders = readFileSync(new URL('./nginx/security-headers.conf', impor
 const csp = /Content-Security-Policy "([^"]+)"/.exec(nginxHeaders)?.[1]
 if (!csp) throw new Error('Content-Security-Policy not found in nginx/security-headers.conf')
 
+// The release this build is, from the image build (CI passes the tag's version, "edge" on main);
+// "dev" for a local build. Baked into the bundle and written to /version.json, which an open page
+// reads to name the version it can update to.
+const appVersion = process.env.APP_VERSION || 'dev'
+const appCommit = (process.env.APP_COMMIT ?? '').slice(0, 7)
+
 export default defineConfig({
+  define: {
+    'import.meta.env.APP_VERSION': JSON.stringify(appVersion),
+    'import.meta.env.APP_COMMIT': JSON.stringify(appCommit),
+  },
   plugins: [
+    {
+      name: 'packetwalk-version',
+      apply: 'build',
+      generateBundle() {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'version.json',
+          source: JSON.stringify({ version: appVersion, commit: appCommit }),
+        })
+      },
+    },
     react(),
     tailwindcss(),
     // Installable, and works offline: a service worker precaches the built app.
     // It never handles /api, so online lookups always go to the network.
     VitePWA({
-      registerType: 'autoUpdate',
-      // src/main.tsx registers the worker through virtual:pwa-register (bundled, so the CSP's
-      // script-src 'self' allows it). With 'auto' the plugin then injects no script of its own and
-      // turns on skipWaiting and clientsClaim, so a new release takes over at once; with 'script'
-      // it left them off, and each new worker waited until every tab and the installed app closed.
+      // A new release installs in the background and waits; src/lib/update.ts asks the user
+      // (update now, later, or dismiss) and then tells the waiting worker to take over.
+      registerType: 'prompt',
+      // src/lib/update.ts registers the worker through virtual:pwa-register (bundled, so the CSP's
+      // script-src 'self' allows it); 'auto' then injects no script of its own.
       injectRegister: 'auto',
       includeAssets: ['favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {

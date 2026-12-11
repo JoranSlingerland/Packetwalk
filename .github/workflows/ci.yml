@@ -84,6 +84,9 @@ jobs:
           target: web
           load: true
           tags: packetwalk:ci
+          build-args: |
+            APP_VERSION=${{ steps.meta.outputs.version }}
+            APP_COMMIT=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -94,7 +97,10 @@ jobs:
           target: api
           load: true
           tags: packetwalk-api:ci
-          build-args: GEO_MONTH=${{ steps.name.outputs.geo_month }}
+          build-args: |
+            GEO_MONTH=${{ steps.name.outputs.geo_month }}
+            APP_VERSION=${{ steps.meta.outputs.version }}
+            APP_COMMIT=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -113,6 +119,8 @@ jobs:
           echo "web serves the PWA manifest and service worker, uncached"
           manifest=$(curl -fsSI localhost:8080/manifest.webmanifest); grep -qi 'content-type: application/manifest+json' <<<"$manifest"; grep -qi 'cache-control: no-cache' <<<"$manifest"
           sw=$(curl -fsSI localhost:8080/sw.js); grep -qi 'content-type: application/javascript' <<<"$sw"; grep -qi 'cache-control: no-cache' <<<"$sw"
+          # The version the page offers to update to: this build's, never cached.
+          ver=$(curl -fsSi localhost:8080/version.json); grep -qi 'cache-control: no-cache' <<<"$ver"; grep -q '"version":"${{ steps.meta.outputs.version }}"' <<<"$ver"
           echo "web forwards /api to the lookup server, which has its geo database"
           status=$(curl -fsS -H 'X-Packetwalk: 1' localhost:8080/api/status); echo "$status"; grep -q '{"id":"geo","enabled":true' <<<"$status"
           # Only the page's own requests are answered: a plain curl is refused.
@@ -165,6 +173,9 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            APP_VERSION=${{ steps.meta.outputs.version }}
+            APP_COMMIT=${{ github.sha }}
           cache-from: type=gha
 
       - name: Push lookup server image
@@ -176,7 +187,10 @@ jobs:
           push: true
           tags: ${{ steps.meta-api.outputs.tags }}
           labels: ${{ steps.meta-api.outputs.labels }}
-          build-args: GEO_MONTH=${{ steps.name.outputs.geo_month }}
+          build-args: |
+            GEO_MONTH=${{ steps.name.outputs.geo_month }}
+            APP_VERSION=${{ steps.meta.outputs.version }}
+            APP_COMMIT=${{ github.sha }}
           cache-from: type=gha
 
   release:
