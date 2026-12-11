@@ -112,7 +112,7 @@ export interface CallRecord {
   host: string
   /** Name of the host when known, e.g. a.root-servers.net. */
   hostName?: string
-  protocol: 'dns-udp' | 'dns-tcp' | 'https' | 'tls' | 'tcp' | 'local'
+  protocol: 'dns-udp' | 'dns-tcp' | 'https' | 'tls' | 'tcp' | 'quic' | 'local'
   /** Exactly what was sent, e.g. "www.example.com A" or "8.8.8.8". */
   sent: string
   ok: boolean
@@ -355,6 +355,8 @@ export interface TlsProbeResponse {
   versions: TlsProbeResult[]
   /** One handshake per application protocol, each offering only that one. */
   alpn: TlsProbeResult[]
+  /** Whether a QUIC server answers on the same port over UDP, as HTTP/3 needs; protocol lists its QUIC versions. */
+  http3?: TlsProbeResult
   ms: number
   calls: CallRecord[]
 }

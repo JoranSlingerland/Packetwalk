@@ -2,6 +2,7 @@ import { connect, type ConnectionOptions } from 'node:tls'
 import type { CallRecord, TlsProbeResponse, TlsProbeResult } from '../../src/core/online/api'
 import { resolveTarget, TargetError, type ResolvedTarget } from '../net/target'
 import type { TlsDeps } from './certificate'
+import { probeQuic } from './quic'
 
 const TIMEOUT_MS = 6_000
 export const PROBE_VERSIONS = ['TLSv1', 'TLSv1.1', 'TLSv1.2', 'TLSv1.3'] as const
@@ -69,7 +70,8 @@ function attempt(target: ResolvedTarget, port: number, a: Attempt): Promise<{ re
 /**
  * One handshake per TLS version, each offering only that version, and one
  * per ALPN protocol, each offering only that protocol (and any version).
- * All run at once; nothing is sent after a handshake.
+ * Plus a QUIC check on the same UDP port, for HTTP/3. All run at once;
+ * nothing is sent after a handshake.
  */
 export async function probeTls(host: string, port: number, deps: TlsDeps): Promise<TlsProbeResponse> {
   const started = performance.now()
@@ -93,7 +95,7 @@ export async function probeTarget(
 ): Promise<TlsProbeResponse> {
   const ms = () => Math.round(performance.now() - started)
   const legacy = (v: string) => v === 'TLSv1' || v === 'TLSv1.1'
-  const [versions, alpn] = await Promise.all([
+  const [versions, alpn, http3] = await Promise.all([
     Promise.all(
       PROBE_VERSIONS.map((v) =>
         attempt(target, port, { label: `${v} only`, options: { minVersion: v, maxVersion: v, ...(legacy(v) && { ciphers: LEGACY_CIPHERS }) } }),
@@ -102,8 +104,9 @@ export async function probeTarget(
     Promise.all(
       PROBE_ALPN.map((p) => attempt(target, port, { label: `ALPN ${p} only`, options: { minVersion: 'TLSv1', ALPNProtocols: [p], ciphers: LEGACY_CIPHERS } })),
     ),
+    probeQuic(target, port),
   ])
-  const calls = [...target.calls, ...versions.map((v) => v.call), ...alpn.map((a) => a.call)]
+  const calls = [...target.calls, ...versions.map((v) => v.call), ...alpn.map((a) => a.call), http3.call]
   const all = [...versions, ...alpn]
   // Every handshake failed the same way before TLS started: report it once, as for the certificate.
   if (all.every((x) => x.result.state === 'error'))
@@ -128,6 +131,7 @@ export async function probeTarget(
             ms: a.result.ms,
           }
     }),
+    http3: http3.result,
     ms: ms(),
     calls,
   }

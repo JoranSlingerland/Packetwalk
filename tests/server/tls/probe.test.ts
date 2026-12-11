@@ -29,7 +29,7 @@ describe('TLS version and ALPN probe', () => {
     expect(states(r.versions)).toEqual({ TLSv1: 'refused', 'TLSv1.1': 'refused', 'TLSv1.2': 'refused', 'TLSv1.3': 'accepted' })
     expect(r.versions.find((v) => v.name === 'TLSv1.3')).toMatchObject({ protocol: 'TLSv1.3', cipher: expect.stringMatching(/^TLS_/) })
     expect(states(r.alpn)).toEqual({ h2: 'accepted', 'http/1.1': 'refused' })
-    expect(r.calls).toHaveLength(6)
+    expect(r.calls).toHaveLength(7)
     expect(r.calls.map((c) => c.sent)).toContain(`TLS handshake on port ${port}, TLSv1.2 only`)
   })
 
@@ -50,7 +50,7 @@ describe('TLS version and ALPN probe', () => {
     await new Promise((r) => probe.close(r))
     const r = await probeTarget(target, closed)
     expect(r).toMatchObject({ status: 'error', error: expect.stringMatching(/refused/), versions: [], alpn: [] })
-    expect(r.calls).toHaveLength(6)
+    expect(r.calls).toHaveLength(7)
   })
 })
 
