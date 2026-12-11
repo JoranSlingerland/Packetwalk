@@ -10,12 +10,22 @@ import type { AppType } from '../../server/app'
 const KEY = 'packetwalk.onlineLookups'
 const EVENT = 'packetwalk:online-lookups'
 
+/** Whether online lookups are on, outside React. */
+export function onlineLookupsOn(): boolean {
+  return read()
+}
+
 function read(): boolean {
   try {
     return localStorage.getItem(KEY) === 'on'
   } catch {
     return false
   }
+}
+
+/** Calls onChange when online lookups are turned on or off, in this tab or another. */
+export function subscribeOnlineLookups(onChange: () => void) {
+  return subscribe(onChange)
 }
 
 function subscribe(onChange: () => void) {
@@ -81,6 +91,7 @@ export type PortsRequest = InferRequestType<typeof client.api.ports.$post>['json
 export const api = {
   status: () => call(() => client.api.status.$get()),
   whoami: () => call(() => client.api.whoami.$get()),
+  release: () => call(() => client.api.release.$get()),
   trace: (json: TraceRequest) => call(() => client.api.dns.trace.$post({ json })),
   ip: (json: IpRequest) => call(() => client.api.ip.$post({ json })),
   tls: (json: TlsRequest) => call(() => client.api.tls.$post({ json })),

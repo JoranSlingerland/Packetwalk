@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { isRelease, parseUpdateChoice, parseVersionFile, releaseNotesUrl, shouldOffer, SNOOZE_MS, versionLabel } from '@/core/app/version'
+import {
+  compareVersions,
+  isBehind,
+  isRelease,
+  parseUpdateChoice,
+  parseVersionFile,
+  releaseNotesUrl,
+  shouldOffer,
+  SNOOZE_MS,
+  versionLabel,
+} from '@/core/app/version'
 
 describe('version labels', () => {
   it('tells releases from other builds', () => {
@@ -18,6 +28,27 @@ describe('version labels', () => {
     expect(releaseNotesUrl('1.6.1')).toBe('https://github.com/JoranSlingerland/Packetwalk/releases/tag/v1.6.1')
     expect(releaseNotesUrl('edge')).toBe('https://github.com/JoranSlingerland/Packetwalk/releases')
     expect(releaseNotesUrl('')).toBe('https://github.com/JoranSlingerland/Packetwalk/releases')
+  })
+})
+
+describe('comparing releases', () => {
+  it('orders by major, minor, then patch, as numbers', () => {
+    expect(compareVersions('1.6.2', '1.6.1')).toBeGreaterThan(0)
+    expect(compareVersions('1.6.1', '1.6.1')).toBe(0)
+    expect(compareVersions('1.10.0', '1.9.9')).toBeGreaterThan(0)
+    expect(compareVersions('2.0.0', '1.99.99')).toBeGreaterThan(0)
+    expect(compareVersions('1.6.10', '1.6.9')).toBeGreaterThan(0)
+    expect(compareVersions('1.5.9', '1.6.0')).toBeLessThan(0)
+  })
+
+  it('calls a deployment behind only when both are releases and GitHub has a newer one', () => {
+    expect(isBehind('1.6.1', '1.6.2')).toBe(true)
+    expect(isBehind('1.6.2', '1.6.2')).toBe(false)
+    expect(isBehind('1.6.3', '1.6.2')).toBe(false)
+    expect(isBehind('edge', '1.6.2')).toBe(false)
+    expect(isBehind('dev', '1.6.2')).toBe(false)
+    expect(isBehind('', '1.6.2')).toBe(false)
+    expect(isBehind('1.6.1', '')).toBe(false)
   })
 })
 

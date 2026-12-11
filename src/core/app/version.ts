@@ -7,6 +7,22 @@ export function isRelease(version: string): boolean {
   return /^\d+\.\d+\.\d+$/.test(version)
 }
 
+/** Orders two releases: negative when a is older, 0 when equal, positive when newer. */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map(Number)
+  const pb = b.split('.').map(Number)
+  for (let i = 0; i < 3; i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0)
+    if (d !== 0) return d
+  }
+  return 0
+}
+
+/** True when `latest` is a newer release than `deployed`. Builds that aren't releases ("edge", "dev") are never behind. */
+export function isBehind(deployed: string, latest: string): boolean {
+  return isRelease(deployed) && isRelease(latest) && compareVersions(latest, deployed) > 0
+}
+
 /** "v1.6.1" for a release, the name as is otherwise ("edge", "dev"). */
 export function versionLabel(version: string): string {
   return isRelease(version) ? `v${version}` : version
