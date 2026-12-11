@@ -20,8 +20,11 @@ export default defineConfig({
     // It never handles /api, so online lookups always go to the network.
     VitePWA({
       registerType: 'autoUpdate',
-      // A separate registerSW.js file, not an inline script, which the CSP (script-src 'self') would block.
-      injectRegister: 'script',
+      // src/main.tsx registers the worker through virtual:pwa-register (bundled, so the CSP's
+      // script-src 'self' allows it). With 'auto' the plugin then injects no script of its own and
+      // turns on skipWaiting and clientsClaim, so a new release takes over at once; with 'script'
+      // it left them off, and each new worker waited until every tab and the installed app closed.
+      injectRegister: 'auto',
       includeAssets: ['favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
         name: 'Packetwalk',
