@@ -62,6 +62,12 @@ Picked from what a general networking toolbox offers, kept where it adds somethi
 | TLS versions and ALPN | Lookup server | On Certificates: one handshake per TLS version (1.0 to 1.3) and per ALPN protocol (h2, http/1.1), showing which the site accepts and the cipher it picks                                                                                  |
 | More reference        | Browser       | Quick reference grows: subnet size table with Azure's usable count, special-use ranges, IPv6 address types, ICMP types, Azure's fixed addresses and subnet requirements                                                                   |
 
+### Round 3 (2026-12-11)
+
+| Tool               | Where it runs | What it does                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------ | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| How protocols work | Browser       | Built. The OSI model (seven layers against TCP/IP's four, what each decides on, which Azure services work there) and a request wrapped on its way down the stack. Click-through explainers for IPv4, IPv6 and every protocol in the Quick reference's IP protocol table: a sequence diagram of who sends what, the header with the step's fields marked, and what differs in an Azure virtual network |
+
 Dropped for now, because they can't do what a user would expect:
 
 - **DNS propagation check:** one server can't see the answers resolvers give in other countries; anycast resolvers answer from the node nearest the server.

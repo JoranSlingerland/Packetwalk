@@ -99,6 +99,16 @@ export const tools: ToolDef[] = [
     description: 'Common ports and protocols; MTU and MSS for tunnel overhead.',
     component: lazy(() => import('./reference/QuickReference')),
   },
+  {
+    slug: 'protocols',
+    title: 'How protocols work',
+    group: 'Basics',
+    release: 1,
+    description: 'The OSI model, and click-through explainers of IPv4, IPv6, TCP, UDP, ICMP, IPsec and more.',
+    keywords:
+      'osi model layers learn explain encapsulation tcp handshake syn udp icmp ping traceroute ipv4 ipv6 arp neighbor discovery ndp gre ipsec esp ah ospf vrrp sctp 6in4 fragmentation mtu',
+    component: lazy(() => import('./learn/HowProtocolsWork')),
+  },
 
   // Optional: needs the lookup server and the user's opt-in
   {
