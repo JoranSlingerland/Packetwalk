@@ -53,7 +53,7 @@ Online lookups locally:
     src/core/online/   the lookup API contract, shared with the server
     server/            optional lookup server (Node + Hono, Zod for input), bundled to one file
       dns/             iterative resolver: root -> TLD -> authoritative, every step recorded
-      ip/              geo (local DB-IP database), RDAP, DNSBL, AbuseIPDB
+      ip/              geo (local DB-IP database), BGP and RPKI (RIPEstat), RDAP, DNSBL, AbuseIPDB
     nginx/             server config template and security headers for the container
 
 Adding a tool: create `src/tools/<name>/`, put its logic in `src/core/` with
@@ -61,15 +61,16 @@ tests at the same path under `tests/`, and give its registry entry a `component`
 
 ## Online lookups
 
-| Lookup              | Sends                       | To                                                                                                       |
-| ------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------- |
-| DNS trace           | the name                    | root, TLD and authoritative name servers, directly over DNS                                              |
-| Location and ASN    | nothing                     | DB-IP Lite database inside the lookup server image (CC BY 4.0)                                           |
-| Cloud ranges        | nothing about the IP        | downloads Azure service tags, AWS and Google range lists; checks the IP on the server (lists cached 6 h) |
-| Reverse DNS         | the IP as a PTR name        | in-addr.arpa / ip6.arpa name servers                                                                     |
-| Registration (RDAP) | the IP                      | rdap.org, then the regional registry                                                                     |
-| Blocklists          | the IP as a DNS name        | Spamhaus ZEN and SpamCop name servers                                                                    |
-| AbuseIPDB           | the IP and the server's key | api.abuseipdb.com (only with `ABUSEIPDB_API_KEY`)                                                        |
+| Lookup              | Sends                                           | To                                                                                                       |
+| ------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| DNS trace           | the name                                        | root, TLD and authoritative name servers, directly over DNS                                              |
+| Location and ASN    | nothing                                         | DB-IP Lite database inside the lookup server image (CC BY 4.0)                                           |
+| Cloud ranges        | nothing about the IP                            | downloads Azure service tags, AWS and Google range lists; checks the IP on the server (lists cached 6 h) |
+| Routing (BGP, RPKI) | the IP, then its origin AS and announced prefix | stat.ripe.net (RIPEstat, RIPE NCC's route collectors and RPKI validator)                                 |
+| Reverse DNS         | the IP as a PTR name                            | in-addr.arpa / ip6.arpa name servers                                                                     |
+| Registration (RDAP) | the IP                                          | rdap.org, then the regional registry                                                                     |
+| Blocklists          | the IP as a DNS name                            | Spamhaus ZEN and SpamCop name servers                                                                    |
+| AbuseIPDB           | the IP and the server's key                     | api.abuseipdb.com (only with `ABUSEIPDB_API_KEY`)                                                        |
 
 The lookup server only accepts public addresses, only queries public name
 servers (so a hostile referral can't point it into a private network), caps
@@ -85,7 +86,7 @@ serves it on http://localhost:8080.
 | ------------------------ | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `PACKETWALK_API_URL`     | web | Lookup server URL, e.g. `http://packetwalk-api:8787`. Empty: `/api` answers 503.                                                                       |
 | `ABUSEIPDB_API_KEY`      | api | Turns on AbuseIPDB scores                                                                                                                              |
-| `DISABLED_PROVIDERS`     | api | Comma list of lookups to switch off: `dns,geo,cloud,ptr,rdap,dnsbl,abuseipdb,tls,ports`                                                                |
+| `DISABLED_PROVIDERS`     | api | Comma list of lookups to switch off: `dns,geo,cloud,bgp,ptr,rdap,dnsbl,abuseipdb,tls,ports`                                                            |
 | `RATE_LIMIT_PER_MINUTE`  | api | Lookups per client per minute (default 30)                                                                                                             |
 | `PORT_CHECKS_PER_MINUTE` | api | Port checks per client per minute, on top of the above (default 5). Also fixed: 3 per target address and 60 server-wide per minute, 10 ports per check |
 

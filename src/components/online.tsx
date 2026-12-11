@@ -131,6 +131,7 @@ const PROTOCOL_TEXT: Record<CallRecord['protocol'], string> = {
   https: 'HTTPS',
   tls: 'TLS',
   tcp: 'TCP',
+  quic: 'QUIC',
   local: 'On server',
 }
 
