@@ -25,40 +25,19 @@ export const tools: ToolDef[] = [
     title: 'Subnet calculator',
     group: 'Addresses',
     release: 1,
-    description: 'Network, broadcast, usable range, mask, wildcard and host count.',
+    description: 'A prefix, address, mask or range: network and Azure subnet facts, every mask and address form, a range as prefixes.',
+    keywords: 'converters convert mask wildcard prefix length binary hex ipv6 expand compress reverse dns range to cidrs cidr',
     component: lazy(() => import('./subnet/SubnetCalculator')),
   },
   {
-    slug: 'summarize',
-    title: 'Summarize and set operations',
+    slug: 'lists',
+    title: 'IP lists',
     group: 'Addresses',
     release: 1,
-    description: 'Merge into the fewest CIDRs, range to CIDRs, subtract to find free space.',
-    component: lazy(() => import('./summarize/Summarize')),
-  },
-  {
-    slug: 'overlap',
-    title: 'Contains and overlap',
-    group: 'Addresses',
-    release: 1,
-    description: 'Is an IP in a range; which prefixes in a list overlap.',
-    component: lazy(() => import('./overlap/Overlap')),
-  },
-  {
-    slug: 'clean',
-    title: 'IP list cleaner',
-    group: 'Addresses',
-    release: 1,
-    description: 'Paste a messy list: sort, dedupe, validate, summarize.',
-    component: lazy(() => import('./clean/ListCleaner')),
-  },
-  {
-    slug: 'convert',
-    title: 'Converters',
-    group: 'Addresses',
-    release: 1,
-    description: 'Mask, CIDR and wildcard; binary view; IPv6 expand and compress.',
-    component: lazy(() => import('./convert/Converters')),
+    description: 'Clean up, summarize, check overlaps in, subtract from or compare lists of addresses and prefixes.',
+    keywords:
+      'ip list cleaner clean sort dedupe validate summarize summarise aggregate set operations subtract free space compare diff contains overlap duplicate',
+    component: lazy(() => import('./lists/IpLists')),
   },
   {
     slug: 'what-is',
@@ -234,10 +213,46 @@ export const groupColor: Record<ToolGroup, string> = {
 export interface ToolRedirect {
   from: string
   to: string
-  /** The new page's query string, from the old one; left out, it is passed on as is. */
-  params?: (old: URLSearchParams) => URLSearchParams
+  /** Where the old URL goes and with which query string; left out, to `to` with the query as is. */
+  map?: (old: URLSearchParams) => { to?: string; params: URLSearchParams }
 }
 
-export const redirects: ToolRedirect[] = []
+/** The old query string with `mode` set, keeping the given parameters. */
+function withMode(old: URLSearchParams, mode: string, keep: string[]): URLSearchParams {
+  const p = new URLSearchParams({ mode })
+  for (const k of keep) {
+    const v = old.get(k)
+    if (v !== null) p.set(k, v)
+  }
+  return p
+}
+
+export const redirects: ToolRedirect[] = [
+  // Converters' two inputs are now the Subnet calculator's one.
+  {
+    from: 'convert',
+    to: 'subnet',
+    map: (old) => {
+      const value = old.get('mask') ?? old.get('ip')
+      return { params: new URLSearchParams(value ? { cidr: value } : {}) }
+    },
+  },
+  {
+    from: 'clean',
+    to: 'lists',
+    map: (old) => ({ params: withMode(old, old.get('out') === 'summarized' ? 'summarize' : 'clean', ['sep', 'bare']) }),
+  },
+  {
+    from: 'summarize',
+    to: 'lists',
+    map: (old) => {
+      const mode = old.get('mode') ?? 'summarize'
+      // Range to CIDRs moved to the Subnet calculator, which reads a range in its one input.
+      if (mode === 'range') return { to: 'subnet', params: new URLSearchParams({ cidr: old.get('range') ?? '10.0.0.10-10.0.0.100' }) }
+      return { params: withMode(old, ['subtract', 'compare'].includes(mode) ? mode : 'summarize', []) }
+    },
+  },
+  { from: 'overlap', to: 'lists', map: (old) => ({ params: withMode(old, 'overlap', ['q']) }) },
+]
 
 export const toolForPath = (pathname: string) => tools.find((t) => pathname === `/${t.slug}`)

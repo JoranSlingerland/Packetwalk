@@ -22,9 +22,14 @@ describe('quickOpen', () => {
     expect(quickOpen('_sip._tcp.example.com.')).toMatchObject({ slug: 'dns', params: { name: '_sip._tcp.example.com' } })
   })
 
-  it('sends a list to the cleaner, keeping it out of the URL', () => {
+  it('sends a range to the Subnet calculator, which turns it into prefixes', () => {
+    expect(quickOpen('10.0.0.10-10.0.0.100')).toMatchObject({ slug: 'subnet', params: { cidr: '10.0.0.10-10.0.0.100' } })
+    expect(quickOpen('10.0.0.10 - 10.0.0.100')).toMatchObject({ slug: 'subnet', params: { cidr: '10.0.0.10-10.0.0.100' } })
+  })
+
+  it('sends a list to IP lists, keeping it out of the URL', () => {
     const q = quickOpen('10.0.0.1, 10.0.0.2\n192.168.0.0/24')
-    expect(q).toMatchObject({ slug: 'clean', state: { text: '10.0.0.1, 10.0.0.2\n192.168.0.0/24' } })
+    expect(q).toMatchObject({ slug: 'lists', state: { text: '10.0.0.1, 10.0.0.2\n192.168.0.0/24' } })
     expect(q?.params).toBeUndefined()
   })
 
