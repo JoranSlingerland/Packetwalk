@@ -84,6 +84,7 @@ export const api = {
   trace: (json: TraceRequest) => call(() => client.api.dns.trace.$post({ json })),
   ip: (json: IpRequest) => call(() => client.api.ip.$post({ json })),
   tls: (json: TlsRequest) => call(() => client.api.tls.$post({ json })),
+  tlsProbe: (json: TlsRequest) => call(() => client.api.tls.probe.$post({ json })),
   ports: (json: PortsRequest) => call(() => client.api.ports.$post({ json })),
   serviceTags: () => call(() => client.api['service-tags'].$get()),
 }

@@ -12,6 +12,7 @@ import { RateLimiter } from './rate-limit'
 import { checkPorts } from './ports/check'
 import { ipRequest, portsRequest, tlsRequest, traceRequest } from './schemas'
 import { fetchCertificate } from './tls/certificate'
+import { probeTls } from './tls/probe'
 import type { Services } from './services'
 
 type Env = { Bindings: HttpBindings }
@@ -144,6 +145,11 @@ export function createApp(services: Services, options: AppOptions) {
       const { host, port } = c.req.valid('json')
       return c.json(await fetchCertificate(host, port, services), 200)
     })
+    // Which TLS versions and application protocols the site accepts: six handshakes, one request against the rate limit.
+    .post('/api/tls/probe', rateLimit, ifEnabled('tls'), smallBody, json(tlsRequest), async (c) => {
+      const { host, port } = c.req.valid('json')
+      return c.json(await probeTls(host, port, services), 200)
+    })
     // The whole Azure service tags list, from the copy the cloud lookups keep (downloaded on first use).
     .get('/api/service-tags', rateLimit, async (c) => {
       if (!services.enabled.has('cloud')) return error(c, 403, 'Cloud range lookups are turned off on this server')
@@ -164,6 +170,7 @@ export function createApp(services: Services, options: AppOptions) {
   app.all('/api/dns/trace', usePost)
   app.all('/api/ip', usePost)
   app.all('/api/tls', usePost)
+  app.all('/api/tls/probe', usePost)
   app.all('/api/ports', usePost)
   app.notFound((c) => error(c, 404, 'Not found'))
   app.onError((e, c) => {

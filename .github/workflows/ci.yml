@@ -136,6 +136,14 @@ jobs:
         run: |
           cloud=$(curl -fsS -H 'X-Packetwalk: 1' -X POST localhost:8080/api/ip -H 'Content-Type: application/json' -d '{"ip":"8.8.8.8","providers":["cloud"]}'); grep -q '"cloud":"google"' <<<"$cloud"
 
+      # Needs outbound HTTPS from the runner; informative, not a gate. The log shows whether
+      # the image's OpenSSL can still offer TLS 1.0 and 1.1 (example.com accepts them).
+      - name: Smoke test live TLS probe
+        continue-on-error: true
+        run: |
+          probe=$(curl -fsS -X POST localhost:8080/api/tls/probe -H 'Content-Type: application/json' -d '{"host":"example.com","port":443}'); echo "$probe"
+          grep -q '"name":"TLSv1.2","state":"accepted"' <<<"$probe"
+
       - name: Container logs
         if: always()
         run: docker logs web; docker logs api; docker logs solo

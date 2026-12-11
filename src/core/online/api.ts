@@ -5,7 +5,7 @@
 import type { CloudMatch } from '../cloud/match'
 import type { CloudId, CloudRangeFile, RangeFeed } from '../cloud/feeds'
 
-export type ProviderId = 'dns' | 'geo' | 'cloud' | 'rdap' | 'ptr' | 'dnsbl' | 'abuseipdb' | 'tls' | 'ports'
+export type ProviderId = 'dns' | 'geo' | 'cloud' | 'bgp' | 'rdap' | 'ptr' | 'dnsbl' | 'abuseipdb' | 'tls' | 'ports'
 
 export interface ProviderInfo {
   id: ProviderId
@@ -38,6 +38,12 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     sends: 'Nothing about the address: the server downloads the published range lists (cached for a few hours) and checks the address itself',
     to: 'Microsoft Download Center (Azure service tags), ip-ranges.amazonaws.com (AWS) and www.gstatic.com (Google)',
   },
+  bgp: {
+    id: 'bgp',
+    name: 'Routing (BGP and RPKI)',
+    sends: 'The IP address, then the origin AS numbers and the announced prefix it finds (for their holders, RPKI validity, visibility and routing history)',
+    to: 'stat.ripe.net (RIPEstat, run by RIPE NCC), which answers from its BGP route collectors and RPKI validator',
+  },
   rdap: {
     id: 'rdap',
     name: 'Registration (RDAP)',
@@ -65,7 +71,8 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
   tls: {
     id: 'tls',
     name: 'Live certificate',
-    sends: 'A TLS handshake to the host and port you enter (with the host name as SNI), after a DNS lookup of the name; no HTTP request is made',
+    sends:
+      'A TLS handshake to the host and port you enter (with the host name as SNI), after a DNS lookup of the name; to test versions and ALPN, six more: one per TLS version and one per protocol. No HTTP request is made',
     to: 'That host, plus the name servers needed to find its address',
   },
   ports: {
@@ -77,7 +84,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
 }
 
 /** The lookups the IP endpoint can run, in display order. */
-export const IP_PROVIDERS: ProviderId[] = ['geo', 'cloud', 'ptr', 'rdap', 'dnsbl', 'abuseipdb']
+export const IP_PROVIDERS: ProviderId[] = ['geo', 'cloud', 'bgp', 'ptr', 'rdap', 'dnsbl', 'abuseipdb']
 
 export interface ProviderStatus {
   id: ProviderId
@@ -105,7 +112,7 @@ export interface CallRecord {
   host: string
   /** Name of the host when known, e.g. a.root-servers.net. */
   hostName?: string
-  protocol: 'dns-udp' | 'dns-tcp' | 'https' | 'tls' | 'tcp' | 'local'
+  protocol: 'dns-udp' | 'dns-tcp' | 'https' | 'tls' | 'tcp' | 'quic' | 'local'
   /** Exactly what was sent, e.g. "www.example.com A" or "8.8.8.8". */
   sent: string
   ok: boolean
@@ -188,6 +195,53 @@ export interface RdapResult {
   lastChanged?: string
 }
 
+/** RIPEstat's RPKI outcomes, plus "error" when the check itself failed. */
+export type RpkiStatus = 'valid' | 'invalid_asn' | 'invalid_length' | 'unknown'
+
+export interface BgpResult {
+  source: string
+  /** False when no route collector sees a route to the address. */
+  announced: boolean
+  /** The most specific announced prefix holding the address. */
+  prefix?: string
+  origins: {
+    asn: number
+    holder?: string
+    /** The registry that assigned the AS number, e.g. "RIPE NCC" or "ARIN". */
+    registry?: string
+    rpki: RpkiStatus | 'error'
+    /** The ROAs the validator weighed: which AS may announce which prefix, up to which length. */
+    roas: { asn: number; prefix: string; maxLength: number }[]
+    error?: string
+  }[]
+  /** Origins beyond the ones looked up. */
+  moreOrigins?: number
+  /** For an announced prefix: how many of RIPE's full-feed route collector peers see it. */
+  visibility?: { seeing: number; total: number }
+  /** Every origin AS and prefix that covered the address, most recently seen first. */
+  history?: BgpHistoryEntry[]
+  /** Entries left out after the first ones. */
+  moreHistory?: number
+  /** The period the history covers. */
+  historySince?: string
+  historyUntil?: string
+  /** Set when the visibility or history calls failed; the rest of the result still stands. */
+  historyError?: string
+}
+
+export interface BgpHistoryEntry {
+  asn: number
+  prefix: string
+  firstSeen: string
+  lastSeen: string
+  /** Still announced at the end of the history. */
+  current: boolean
+  /** Seen for less than 30 days in all: often a leak, a hijack or a test. */
+  brief: boolean
+  /** Wider than any real allocation (IPv4 shorter than /8, IPv6 shorter than /16): a leaked aggregate, not a network's route. */
+  wide: boolean
+}
+
 export interface DnsblResult {
   list: string
   zone: string
@@ -235,6 +289,7 @@ export interface IpResponse {
   ip: string
   geo?: ProviderResult<GeoResult>
   cloud?: ProviderResult<CloudResult>
+  bgp?: ProviderResult<BgpResult>
   ptr?: ProviderResult<string[]>
   rdap?: ProviderResult<RdapResult>
   dnsbl?: ProviderResult<DnsblResult[]>
@@ -274,6 +329,34 @@ export interface TlsResponse {
   trustError?: string
   /** The certificates, leaf first, as PEM. */
   chain: string[]
+  ms: number
+  calls: CallRecord[]
+}
+
+export interface TlsProbeResult {
+  /** A TLS version (TLSv1 … TLSv1.3) or an ALPN protocol (h2, http/1.1). */
+  name: string
+  /** accepted: the handshake worked; refused: the server turned it down; no-answer: timed out; error: anything else. */
+  state: 'accepted' | 'refused' | 'no-answer' | 'error'
+  /** The version agreed, when accepted. */
+  protocol?: string
+  cipher?: string
+  detail?: string
+  ms: number
+}
+
+export interface TlsProbeResponse {
+  host: string
+  port: number
+  address?: string
+  status: 'ok' | 'error'
+  error?: string
+  /** One handshake per version, each offering only that version. */
+  versions: TlsProbeResult[]
+  /** One handshake per application protocol, each offering only that one. */
+  alpn: TlsProbeResult[]
+  /** Whether a QUIC server answers on the same port over UDP, as HTTP/3 needs; protocol lists its QUIC versions. */
+  http3?: TlsProbeResult
   ms: number
   calls: CallRecord[]
 }
