@@ -17,6 +17,8 @@ import {
   type StatusResponse,
 } from '@/core/online/api'
 import { api } from '@/lib/online'
+import { useRequest } from '@/lib/use-request'
+import { Pending, Spinner, Stale, type SlowHint } from '@/components/pending'
 import { mapHref } from '@/lib/time'
 import { fromRipeRdap, ripeDbHref, ripestatHref } from '@/lib/ripe-links'
 import { Tip } from '@/components/ui/tooltip'
@@ -480,31 +482,27 @@ function Results({ r }: { r: IpResponse }) {
   )
 }
 
+/** Why the selected lookups can take a while; the answer comes when the slowest is done. */
+function ipHints(selected: ProviderId[]): SlowHint[] {
+  const hints: SlowHint[] = [{ after: 4, text: 'All the answers come back together, when the slowest lookup is done.' }]
+  if (selected.includes('cloud'))
+    hints.push({ after: 6, text: 'Cloud provider ranges downloads each cloud’s published list the first time; that can take up to 30 s.' })
+  if (selected.includes('bgp')) hints.push({ after: 6, text: 'Routing asks RIPEstat several questions, up to 10 s each.' })
+  return hints
+}
+
 const dnsHref = (name: string) => `/dns?${new URLSearchParams({ name: name.replace(/\.$/, ''), run: '1' })}`
 
 function Lookup({ ip, status, run: runToken }: { ip: string; status: StatusResponse; run?: string }) {
   const offered = IP_PROVIDERS.filter((id) => status.providers.some((p) => p.id === id && p.enabled))
   const [selected, setSelected] = useState<ProviderId[]>(offered)
-  const [result, setResult] = useState<IpResponse>()
-  const [error, setError] = useState<string>()
-  const [busy, setBusy] = useState(false)
-
-  const run = async () => {
-    setBusy(true)
-    setError(undefined)
-    try {
-      setResult(await api.ip({ ip, providers: selected }))
-    } catch (e) {
-      setResult(undefined)
-      setError((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
+  const request = useRequest<IpResponse>()
+  const { result, error, busy } = request
+  const run = () => void request.run((signal) => api.ip({ ip, providers: selected }, signal))
 
   // A link with ?lookup=1, or Enter in the address field, starts the lookup.
   const start = useEffectEvent(() => {
-    if (!busy && selected.length > 0) void run()
+    if (!busy && selected.length > 0) run()
   })
   useEffect(() => {
     // Starting a request to the lookup server is the outside effect; its state updates follow from it.
@@ -517,12 +515,25 @@ function Lookup({ ip, status, run: runToken }: { ip: string; status: StatusRespo
       <ProviderChecklist ids={IP_PROVIDERS} status={status} selected={selected} onChange={setSelected} />
       <div className="flex items-center gap-3">
         <Button onClick={run} disabled={busy || selected.length === 0}>
+          {busy && <Spinner />}
           {busy ? 'Looking up…' : `Look up ${ip}`}
         </Button>
         {selected.length === 0 && <Muted>Pick at least one lookup.</Muted>}
       </div>
+      {busy && (
+        <Pending
+          label={`Asking the lookup server about ${ip}:`}
+          items={selected.map((id) => PROVIDERS[id].name)}
+          hints={ipHints(selected)}
+          onStop={request.stop}
+        />
+      )}
       {error && <ErrorText>{error}</ErrorText>}
-      {result && <Results r={result} />}
+      {result && (
+        <Stale busy={busy}>
+          <Results r={result} />
+        </Stale>
+      )}
     </div>
   )
 }

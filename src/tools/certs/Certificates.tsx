@@ -32,6 +32,8 @@ import { ProbeResult } from './ProbeResult'
 import { api } from '@/lib/online'
 import { useRunRequest, useUrlState } from '@/lib/use-url-state'
 import { CertificateCard, KeyCard, RequestCard } from './cards'
+import { useRequest } from '@/lib/use-request'
+import { Pending, Spinner, Stale } from '@/components/pending'
 
 type Mode = 'paste' | 'site' | 'convert'
 
@@ -250,37 +252,24 @@ function SiteResult({ r }: { r: TlsResponse }) {
 }
 
 function SiteForm({ target, run: runToken }: { target?: { host: string; port: number }; run?: string }) {
-  const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<TlsResponse>()
-  const [probe, setProbe] = useState<TlsProbeResponse>()
-  const [error, setError] = useState<string>()
+  const read = useRequest<TlsResponse>()
+  const test = useRequest<TlsProbeResponse>()
+  const busy = read.busy || test.busy
+  const result = read.result
+  const probe = test.result
+  const error = read.error ?? test.error
+  // One of the two at a time: starting one stops and clears the other.
   const check = async () => {
     if (!target) return
-    setBusy(true)
-    setError(undefined)
-    try {
-      setProbe(undefined)
-      setResult(await api.tls(target))
-    } catch (e) {
-      setResult(undefined)
-      setError((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
+    test.stop()
+    test.clear()
+    await read.run((signal) => api.tls(target, signal))
   }
   const runProbe = async () => {
     if (!target) return
-    setBusy(true)
-    setError(undefined)
-    try {
-      setResult(undefined)
-      setProbe(await api.tlsProbe(target))
-    } catch (e) {
-      setProbe(undefined)
-      setError((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
+    read.stop()
+    read.clear()
+    await test.run((signal) => api.tlsProbe(target, signal))
   }
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -298,10 +287,12 @@ function SiteForm({ target, run: runToken }: { target?: { host: string; port: nu
     <>
       <form id="tls-check" onSubmit={submit} className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={busy || !target}>
-          {busy ? 'Connecting…' : 'Read certificate'}
+          {read.busy && <Spinner />}
+          {read.busy ? 'Connecting…' : 'Read certificate'}
         </Button>
         <Button type="button" variant="outline" disabled={busy || !target} onClick={() => void runProbe()}>
-          Test versions and ALPN
+          {test.busy && <Spinner />}
+          {test.busy ? 'Testing…' : 'Test versions and ALPN'}
         </Button>
         <Muted>
           {target ? (
@@ -314,9 +305,29 @@ function SiteForm({ target, run: runToken }: { target?: { host: string; port: nu
           )}
         </Muted>
       </form>
+      {busy && target && (
+        <Pending
+          label={read.busy ? `Reading the certificate of ${target.host}:${target.port}` : `Testing ${target.host}:${target.port}:`}
+          items={test.busy ? ['TLS 1.0 to 1.3', 'HTTP/2 and HTTP/1.1 (ALPN)', 'HTTP/3 (QUIC)'] : undefined}
+          hints={[
+            read.busy
+              ? { after: 3, text: 'A port that doesn’t answer TLS is given up on after 8 s.' }
+              : { after: 3, text: 'Seven handshakes and a QUIC check run together; one that gets no answer is given up on after 6 s.' },
+          ]}
+          onStop={read.busy ? read.stop : test.stop}
+        />
+      )}
       {error && <ErrorText>{error}</ErrorText>}
-      {result && <SiteResult r={result} />}
-      {probe && <ProbeResult r={probe} />}
+      {result && (
+        <Stale busy={busy}>
+          <SiteResult r={result} />
+        </Stale>
+      )}
+      {probe && (
+        <Stale busy={busy}>
+          <ProbeResult r={probe} />
+        </Stale>
+      )}
     </>
   )
 }

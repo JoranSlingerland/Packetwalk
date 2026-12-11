@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useEffectEvent, useState, type FormEvent } from 'react'
+import { Fragment, useEffect, useEffectEvent, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { ArrowDown, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -14,6 +14,8 @@ import { tryParseIp, toReverseDns } from '@/core/ip'
 import { api } from '@/lib/online'
 import { useRunRequest, useUrlState } from '@/lib/use-url-state'
 import { Tip } from '@/components/ui/tooltip'
+import { useRequest } from '@/lib/use-request'
+import { Pending, Spinner, Stale } from '@/components/pending'
 
 const STATUS_TEXT: Record<TraceResponse['status'], string> = {
   ok: 'Resolved',
@@ -223,25 +225,15 @@ function Chain({ r }: { r: TraceResponse }) {
 }
 
 function TraceForm({ name, type, run: runToken }: { name: string; type: DnsType; run?: string }) {
-  const [result, setResult] = useState<TraceResponse>()
-  const [error, setError] = useState<string>()
-  const [busy, setBusy] = useState(false)
+  const request = useRequest<TraceResponse>()
+  const { result, error, busy } = request
 
   const addr = tryParseIp(name.trim())
   const sentName = addr ? toReverseDns(addr) : name.trim().replace(/\.$/, '')
 
   const trace = async () => {
     if (!name.trim()) return
-    setBusy(true)
-    setError(undefined)
-    try {
-      setResult(await api.trace({ name: name.trim(), type }))
-    } catch (err) {
-      setResult(undefined)
-      setError((err as Error).message)
-    } finally {
-      setBusy(false)
-    }
+    await request.run((signal) => api.trace({ name: name.trim(), type }, signal))
   }
 
   const submit = (e: FormEvent) => {
@@ -263,33 +255,43 @@ function TraceForm({ name, type, run: runToken }: { name: string; type: DnsType;
     <>
       <form id="dns-trace" onSubmit={submit} className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={busy || !name.trim()}>
+          {busy && <Spinner />}
           {busy ? 'Tracing…' : 'Trace'}
         </Button>
         <Muted>
           Sends <span className="font-mono text-foreground">{sentName || '…'}</span> to {PROVIDERS.dns.to.charAt(0).toLowerCase() + PROVIDERS.dns.to.slice(1)}.
         </Muted>
       </form>
+      {busy && (
+        <Pending
+          label={`Tracing ${sentName} (${type}) from the root down`}
+          hints={[{ after: 4, text: 'Every server on the way is asked in turn; one that doesn’t answer costs 2 s per try before the next is asked.' }]}
+          onStop={request.stop}
+        />
+      )}
       {error && <ErrorText>{error}</ErrorText>}
 
       {result && (
-        <div className="space-y-8">
-          <Section title="Result">
-            <div className="flex flex-wrap items-center gap-3 text-sm">
-              <Badge variant={result.status === 'ok' ? 'default' : 'outline'}>{STATUS_TEXT[result.status]}</Badge>
-              <span className="text-muted-foreground">
-                {result.steps.length} queries in {result.ms} ms, starting at the root
-              </span>
-            </div>
-            {result.error && <ErrorText>{result.error}</ErrorText>}
-            <Chain r={result} />
-            <AnswerAddresses records={result.answers} />
-          </Section>
-          <Section title="Every query, in order">
-            <Muted>Each server is asked without recursion, as dig +trace does. Indented rows find a name server's own address first.</Muted>
-            <Steps steps={result.steps} />
-          </Section>
-          <CallLog calls={result.calls} />
-        </div>
+        <Stale busy={busy}>
+          <div className="space-y-8">
+            <Section title="Result">
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                <Badge variant={result.status === 'ok' ? 'default' : 'outline'}>{STATUS_TEXT[result.status]}</Badge>
+                <span className="text-muted-foreground">
+                  {result.steps.length} queries in {result.ms} ms, starting at the root
+                </span>
+              </div>
+              {result.error && <ErrorText>{result.error}</ErrorText>}
+              <Chain r={result} />
+              <AnswerAddresses records={result.answers} />
+            </Section>
+            <Section title="Every query, in order">
+              <Muted>Each server is asked without recursion, as dig +trace does. Indented rows find a name server's own address first.</Muted>
+              <Steps steps={result.steps} />
+            </Section>
+            <CallLog calls={result.calls} />
+          </div>
+        </Stale>
       )}
     </>
   )

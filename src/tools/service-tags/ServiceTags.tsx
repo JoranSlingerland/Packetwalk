@@ -25,6 +25,8 @@ import { forgetServiceTags, saveServiceTags, useStoredServiceTags, type StoredSe
 import { timeAgo } from '@/lib/time'
 import { useUrlState } from '@/lib/use-url-state'
 import { cn } from '@/lib/utils'
+import { useRequest } from '@/lib/use-request'
+import { Pending, Spinner } from '@/components/pending'
 
 const MAX_ROWS = 200
 const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`
@@ -51,24 +53,20 @@ function Source({ stored, onForget }: { stored: StoredServiceTags; onForget: () 
 
 function Loader({ hasList, onLoaded }: { hasList: boolean; onLoaded: (calls?: CallRecord[]) => void }) {
   const online = useOnlineLookups()
-  const [busy, setBusy] = useState(false)
+  const request = useRequest<void>()
   const [error, setError] = useState<string>()
+  const busy = request.busy
   const [dragging, setDragging] = useState(false)
   const input = useRef<HTMLInputElement>(null)
 
   const download = async () => {
-    setBusy(true)
     setError(undefined)
-    try {
-      const r = await api.serviceTags()
+    await request.run(async (signal) => {
+      const r = await api.serviceTags(signal)
       await saveServiceTags({ file: r.file, source: { kind: 'server' }, savedAt: new Date().toISOString() })
       if (r.error) setError(r.error)
       onLoaded(r.calls)
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
   const load = async (file: File | undefined) => {
@@ -107,6 +105,7 @@ function Loader({ hasList, onLoaded }: { hasList: boolean; onLoaded: (calls?: Ca
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" onClick={() => void download()} disabled={!online || busy}>
+          {busy && <Spinner />}
           {busy ? 'Downloading…' : 'Download through the lookup server'}
         </Button>
         <Button size="sm" variant="outline" onClick={() => input.current?.click()}>
@@ -124,7 +123,14 @@ function Loader({ hasList, onLoaded }: { hasList: boolean; onLoaded: (calls?: Ca
         />
         {!online && <span className="text-xs text-muted-foreground">The download needs online lookups, turned on at the bottom of the menu.</span>}
       </div>
-      {error && <ErrorText>{error}</ErrorText>}
+      {busy && (
+        <Pending
+          label="Downloading Microsoft’s service tag list through the lookup server"
+          hints={[{ after: 3, text: 'The list is several megabytes; the lookup server fetches it from Microsoft the first time and keeps a copy.' }]}
+          onStop={request.stop}
+        />
+      )}
+      {(error ?? request.error) && <ErrorText>{error ?? request.error}</ErrorText>}
     </div>
   )
 }

@@ -13,6 +13,7 @@ import { HOST } from '@/lib/quick-open'
 import { api, useOnlineLookups } from '@/lib/online'
 import { OnlineIpLookup } from './OnlineIpLookup'
 import { RangeTable } from './RangeTable'
+import { Spinner } from '@/components/pending'
 
 const CATEGORY_TEXT: Record<IpCategory, string> = {
   private: 'Private',
@@ -111,6 +112,7 @@ export default function WhatIsThisIp() {
             {/* A span keeps the hint working while the button is disabled. */}
             <span className="shrink-0">
               <Button type="button" variant="outline" onClick={() => void findMe()} disabled={!online || me.busy}>
+                {me.busy && <Spinner />}
                 {me.busy ? 'Asking…' : 'My IP'}
               </Button>
             </span>
