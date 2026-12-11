@@ -11,7 +11,7 @@ import { computeMtu, ENCAPSULATIONS } from '@/core/net/mtu'
 import { IP_PROTOCOLS, parsePortQuery, PORTS } from '@/core/net/ports'
 import { AZURE_DEFAULT_MTU, AZURE_RULES_SOURCES, AZURE_VPN_MSS_CLAMP, AZURE_VPN_ONPREM_ADVICE } from '@/core/azure/subnet-rules'
 import { useUrlState } from '@/lib/use-url-state'
-import { AzureSubnets, Icmp, SpecialRanges, SubnetSizes } from './topics'
+import { Icmp, SpecialRanges, SubnetSizes } from './topics'
 
 function Ports() {
   const [filter, setFilter] = useUrlState('port', '')
@@ -213,14 +213,14 @@ function Mtu() {
   )
 }
 
-type Topic = 'ports' | 'mtu' | 'sizes' | 'azure' | 'ranges' | 'icmp'
+type Topic = 'ports' | 'mtu' | 'sizes' | 'ranges' | 'icmp'
 
 export default function QuickReference() {
   const [topic, setTopic] = useUrlState('topic', 'ports')
   return (
     <ToolPage
       title="Quick reference"
-      description="Ports and IP protocols, an MTU and MSS calculator for tunnels, subnet sizes, the subnets Azure services need, special-purpose ranges and ICMP types."
+      description="Ports and IP protocols, an MTU and MSS calculator for tunnels, subnet sizes, special-purpose ranges and ICMP types."
     >
       <Segmented<Topic>
         aria-label="Topic"
@@ -230,7 +230,6 @@ export default function QuickReference() {
           { value: 'ports', label: 'Ports' },
           { value: 'mtu', label: 'MTU and MSS' },
           { value: 'sizes', label: 'Subnet sizes' },
-          { value: 'azure', label: 'Azure subnets' },
           { value: 'ranges', label: 'Special ranges' },
           { value: 'icmp', label: 'ICMP' },
         ]}
@@ -238,7 +237,6 @@ export default function QuickReference() {
       {topic === 'ports' && <Ports />}
       {topic === 'mtu' && <Mtu />}
       {topic === 'sizes' && <SubnetSizes />}
-      {topic === 'azure' && <AzureSubnets />}
       {topic === 'ranges' && <SpecialRanges />}
       {topic === 'icmp' && <Icmp />}
     </ToolPage>

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
-import { Pin, Plus, Wand2 } from 'lucide-react'
+import { useSearchParams } from 'react-router'
+import { Gauge, Pin, Plus, Wand2 } from 'lucide-react'
 import { AddressBar, type BarBlock } from '@/components/address-bar'
 import { CopyButton } from '@/components/copy-button'
 import { Segmented } from '@/components/segmented'
@@ -9,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Tip } from '@/components/ui/tooltip'
 import { purposeById } from '@/core/azure/subnet-rules'
+import { WORKLOADS } from '@/core/azure/workload-sizing'
 import { formatCidr, sizeOf } from '@/core/ip'
 import {
   addNetwork,
@@ -28,9 +30,12 @@ import {
 } from '@/core/plan'
 import { useUrlState } from '@/lib/use-url-state'
 import { cn } from '@/lib/utils'
+import { AllAzureRules } from './AzureRules'
 import { PlanEditor, type PlanEditorHandle } from './PlanEditor'
 import { IssueList, NetworkCard } from './NetworkCard'
 import { fmt, pct, ROLE_COLOR, type PlannerContext } from './shared'
+import { WorkloadPanel } from './WorkloadPanel'
+import { SIZING_PARAMS } from './workload-plan'
 
 function Status({ layout }: { layout: PlanLayout }) {
   return (
@@ -180,21 +185,41 @@ function Checks({ ctx }: { ctx: PlannerContext }) {
 }
 
 function RuleNotes({ layout }: { layout: PlanLayout }) {
+  const [all, setAll] = useUrlState('azure-rules', '')
   if (layout.rules !== 'azure') return null
   const present = [...new Set(layout.networks.flatMap((n) => n.subnets.map((s) => s.purpose)))].map(purposeById).filter((p) => p.notes.length > 0)
-  if (!present.length) return null
+  const open = all === 'open'
   return (
-    <Section title="Rules for the special subnets in this plan">
-      <ul className="space-y-2 text-sm">
-        {present.map((p) => (
-          <li key={p.id}>
-            <span className="font-medium">{p.label}:</span> {p.notes.join('; ')}.{' '}
-            <a className="text-muted-foreground underline" href={p.source} target="_blank" rel="noreferrer">
-              Microsoft docs
-            </a>
-          </li>
-        ))}
-      </ul>
+    <Section
+      title={open ? 'Azure subnet rules' : 'Rules for the special subnets in this plan'}
+      actions={
+        <Segmented
+          aria-label="Which rules"
+          value={open ? 'open' : ''}
+          onChange={setAll}
+          options={[
+            { value: '', label: 'In this plan' },
+            { value: 'open', label: 'All Azure subnets' },
+          ]}
+        />
+      }
+    >
+      {open ? (
+        <AllAzureRules />
+      ) : present.length ? (
+        <ul className="space-y-2 text-sm">
+          {present.map((p) => (
+            <li key={p.id}>
+              <span className="font-medium">{p.label}:</span> {p.notes.join('; ')}.{' '}
+              <a className="text-muted-foreground underline" href={p.source} target="_blank" rel="noreferrer">
+                Microsoft docs
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Muted>No special subnets in this plan yet. Give a subnet a purpose, such as gateway or bastion, to see its rules here.</Muted>
+      )}
     </Section>
   )
 }
@@ -277,6 +302,15 @@ export default function NetworkPlanner() {
   const editor = useRef<PlanEditorHandle>(null)
   const [cursorLine, setCursorLine] = useState<number>()
   const [hoverLine, setHoverLine] = useState<number>()
+  const [params, setParams] = useSearchParams()
+  const sizingOpen = params.has('sizing')
+  const setSizing = (open: boolean) => {
+    // From the address bar as it is now, so the plan the editor just wrote isn't put back.
+    const p = new URLSearchParams(window.location.search)
+    if (open) p.set('sizing', p.get('sizing') ?? WORKLOADS[0]!.id)
+    else for (const k of SIZING_PARAMS) p.delete(k)
+    setParams(p, { replace: true })
+  }
 
   const ctx: PlannerContext = {
     text,
@@ -291,7 +325,7 @@ export default function NetworkPlanner() {
   return (
     <ToolPage
       title="Network planner"
-      description="Plan networks and their subnets: type sizes and host counts, or use the controls. Supernets, hub and spokes, and Azure's subnet rules when you want them. Everything stays in this page and its link."
+      description="Plan networks and their subnets: type sizes and host counts, or use the controls. Supernets, hub and spokes, Azure's subnet rules, and sizing for AKS and other Azure services when you want them. Everything stays in this page and its link."
     >
       <div className="flex flex-wrap items-center gap-3">
         <Segmented<PlanRules>
@@ -322,6 +356,12 @@ export default function NetworkPlanner() {
           ))}
         </NativeSelect>
         <div className="flex items-center gap-1">
+          <Tip content="How big a subnet AKS and other Azure services need, then add those subnets to the plan">
+            <Button type="button" variant={sizingOpen ? 'secondary' : 'outline'} size="sm" onClick={() => setSizing(!sizingOpen)} aria-pressed={sizingOpen}>
+              <Gauge />
+              Size for a workload
+            </Button>
+          </Tip>
           <Tip content="Write every address the planner chose into the plan, so nothing moves when lines above change">
             <Button type="button" variant="outline" size="sm" onClick={() => ctx.apply(pinAll(text, layout))} disabled={!hasUnpinned(layout)}>
               <Pin />
@@ -345,6 +385,17 @@ export default function NetworkPlanner() {
           <Status layout={layout} />
         </div>
       </div>
+
+      {sizingOpen && (
+        <WorkloadPanel
+          ctx={ctx}
+          onAdd={(t) => {
+            setRules('azure')
+            ctx.apply(t)
+          }}
+          onClose={() => setSizing(false)}
+        />
+      )}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(20rem,28rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(24rem,32rem)_minmax(0,1fr)]">
         <div className="space-y-2 lg:sticky lg:top-6 lg:self-start">

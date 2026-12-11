@@ -94,17 +94,11 @@ export const tools: ToolDef[] = [
     title: 'Network planner',
     group: 'Azure design',
     release: 2,
-    description: 'Plan networks and subnets as text or with controls: host counts, supernets, hub and spokes, Azure rules.',
-    keywords: 'vlsm subnetting split equal vnet planner hub spoke designer supernet bicep cli',
+    description:
+      "Plan networks and subnets as text or with controls, size subnets for AKS and other Azure services, check them against Azure's rules, and export.",
+    keywords:
+      'vlsm subnetting split equal vnet planner hub spoke designer supernet bicep cli workload sizing aks app service container apps sql managed instance postgresql pods nodes azure subnets subnet rules gateway bastion firewall reserved',
     component: lazy(() => import('./planner/NetworkPlanner')),
-  },
-  {
-    slug: 'sizing',
-    title: 'Workload sizing',
-    group: 'Azure design',
-    release: 2,
-    description: 'Subnet size for AKS and other delegated subnets.',
-    component: lazy(() => import('./sizing/WorkloadSizing')),
   },
   {
     slug: 'private-endpoints',
@@ -204,55 +198,5 @@ export const groupColor: Record<ToolGroup, string> = {
   'Azure estate': 'var(--pair-brown)',
   Reference: 'var(--pair-slate)',
 }
-
-/**
- * Old addresses of tools that were merged into others. Each keeps working: the old path goes to
- * the new one, with its query string (mapped by `params` when the new page names things
- * differently) and any state handed over.
- */
-export interface ToolRedirect {
-  from: string
-  to: string
-  /** Where the old URL goes and with which query string; left out, to `to` with the query as is. */
-  map?: (old: URLSearchParams) => { to?: string; params: URLSearchParams }
-}
-
-/** The old query string with `mode` set, keeping the given parameters. */
-function withMode(old: URLSearchParams, mode: string, keep: string[]): URLSearchParams {
-  const p = new URLSearchParams({ mode })
-  for (const k of keep) {
-    const v = old.get(k)
-    if (v !== null) p.set(k, v)
-  }
-  return p
-}
-
-export const redirects: ToolRedirect[] = [
-  // Converters' two inputs are now the Subnet calculator's one.
-  {
-    from: 'convert',
-    to: 'subnet',
-    map: (old) => {
-      const value = old.get('mask') ?? old.get('ip')
-      return { params: new URLSearchParams(value ? { cidr: value } : {}) }
-    },
-  },
-  {
-    from: 'clean',
-    to: 'lists',
-    map: (old) => ({ params: withMode(old, old.get('out') === 'summarized' ? 'summarize' : 'clean', ['sep', 'bare']) }),
-  },
-  {
-    from: 'summarize',
-    to: 'lists',
-    map: (old) => {
-      const mode = old.get('mode') ?? 'summarize'
-      // Range to CIDRs moved to the Subnet calculator, which reads a range in its one input.
-      if (mode === 'range') return { to: 'subnet', params: new URLSearchParams({ cidr: old.get('range') ?? '10.0.0.10-10.0.0.100' }) }
-      return { params: withMode(old, ['subtract', 'compare'].includes(mode) ? mode : 'summarize', []) }
-    },
-  },
-  { from: 'overlap', to: 'lists', map: (old) => ({ params: withMode(old, 'overlap', ['q']) }) },
-]
 
 export const toolForPath = (pathname: string) => tools.find((t) => pathname === `/${t.slug}`)
