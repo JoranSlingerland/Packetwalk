@@ -27,7 +27,8 @@ import {
 } from '@/core/cert'
 import { tryParseIp } from '@/core/ip'
 import { parseHostPort } from '@/core/net/host-port'
-import { PROVIDERS, type TlsResponse } from '@/core/online/api'
+import { PROVIDERS, type TlsProbeResponse, type TlsResponse } from '@/core/online/api'
+import { ProbeResult } from './ProbeResult'
 import { api } from '@/lib/online'
 import { useRunRequest, useUrlState } from '@/lib/use-url-state'
 import { CertificateCard, KeyCard, RequestCard } from './cards'
@@ -251,15 +252,31 @@ function SiteResult({ r }: { r: TlsResponse }) {
 function SiteForm({ target, run: runToken }: { target?: { host: string; port: number }; run?: string }) {
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<TlsResponse>()
+  const [probe, setProbe] = useState<TlsProbeResponse>()
   const [error, setError] = useState<string>()
   const check = async () => {
     if (!target) return
     setBusy(true)
     setError(undefined)
     try {
+      setProbe(undefined)
       setResult(await api.tls(target))
     } catch (e) {
       setResult(undefined)
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const runProbe = async () => {
+    if (!target) return
+    setBusy(true)
+    setError(undefined)
+    try {
+      setResult(undefined)
+      setProbe(await api.tlsProbe(target))
+    } catch (e) {
+      setProbe(undefined)
       setError((e as Error).message)
     } finally {
       setBusy(false)
@@ -283,6 +300,9 @@ function SiteForm({ target, run: runToken }: { target?: { host: string; port: nu
         <Button type="submit" disabled={busy || !target}>
           {busy ? 'Connecting…' : 'Read certificate'}
         </Button>
+        <Button type="button" variant="outline" disabled={busy || !target} onClick={() => void runProbe()}>
+          Test versions and ALPN
+        </Button>
         <Muted>
           {target ? (
             <>
@@ -296,6 +316,7 @@ function SiteForm({ target, run: runToken }: { target?: { host: string; port: nu
       </form>
       {error && <ErrorText>{error}</ErrorText>}
       {result && <SiteResult r={result} />}
+      {probe && <ProbeResult r={probe} />}
     </>
   )
 }
