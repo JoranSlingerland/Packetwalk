@@ -141,7 +141,7 @@ jobs:
       - name: Smoke test live TLS probe
         continue-on-error: true
         run: |
-          probe=$(curl -fsS -X POST localhost:8080/api/tls/probe -H 'Content-Type: application/json' -d '{"host":"example.com","port":443}'); echo "$probe"
+          probe=$(curl -fsS -H 'X-Packetwalk: 1' -X POST localhost:8080/api/tls/probe -H 'Content-Type: application/json' -d '{"host":"example.com","port":443}'); echo "$probe"
           grep -q '"name":"TLSv1.2","state":"accepted"' <<<"$probe"
 
       - name: Container logs
