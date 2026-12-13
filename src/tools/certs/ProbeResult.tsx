@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { CallLog } from '@/components/online'
 import { ErrorText, Muted, Section } from '@/components/tool-page'
+import { RfcText } from '@/components/rfc-text'
 import type { TlsProbeResponse, TlsProbeResult } from '@/core/online/api'
 
 const LEGACY = new Set(['TLSv1', 'TLSv1.1'])
@@ -75,8 +76,8 @@ export function ProbeResult({ r }: { r: TlsProbeResponse }) {
             <Rows title="Version" rows={r.versions} legacyWarning />
             {legacy.length > 0 && (
               <ErrorText>
-                Accepts {legacy.map((v) => NAMES[v.name]).join(' and ')}: deprecated by RFC 8996 and no longer used by current browsers. Turn them off unless an
-                old client still needs them.
+                Accepts {legacy.map((v) => NAMES[v.name]).join(' and ')}: deprecated by <RfcText text="RFC 8996" /> and no longer used by current browsers. Turn
+                them off unless an old client still needs them.
               </ErrorText>
             )}
             <Rows title="Application protocol" rows={protocols} />

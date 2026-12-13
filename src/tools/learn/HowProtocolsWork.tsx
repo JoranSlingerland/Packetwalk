@@ -1,6 +1,7 @@
 import { Badge } from '@/components/ui/badge'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Muted, Section, ToolPage } from '@/components/tool-page'
+import { RfcText } from '@/components/rfc-text'
 import { ENCAPSULATION, headerById, WALKTHROUGHS, walkthroughById, type Walkthrough } from '@/core/learn'
 import { useUrlState } from '@/lib/use-url-state'
 import { cn } from '@/lib/utils'
@@ -90,7 +91,7 @@ function WalkthroughView({ w, index, onStep }: { w: Walkthrough; index: number; 
             </h3>
             {step.text.map((p) => (
               <p key={p} className="max-w-[70ch] text-sm leading-relaxed">
-                {p}
+                <RfcText text={p} />
               </p>
             ))}
           </div>
@@ -109,7 +110,9 @@ function WalkthroughView({ w, index, onStep }: { w: Walkthrough; index: number; 
           <p className="text-sm leading-relaxed text-muted-foreground">{w.azure}</p>
         </aside>
       )}
-      <p className="text-xs text-muted-foreground">Sources: {w.reference}.</p>
+      <p className="text-xs text-muted-foreground">
+        Sources: <RfcText text={w.reference} />.
+      </p>
     </div>
   )
 }

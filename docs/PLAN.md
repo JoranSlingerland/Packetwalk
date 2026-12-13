@@ -1,6 +1,6 @@
 # Packetwalk build plan
 
-2026-12-03 · Joran · status updated 2026-12-07
+2026-12-03 · Joran · status updated 2026-12-13
 
 > Copied from the [Claude Docs version](https://claude.ai/artifact/9vhKwcJwWJcYGUrC7T8SUK) on 2026-12-04.
 
@@ -64,6 +64,8 @@ Picked from what a general networking toolbox offers, kept where it adds somethi
 | Tool               | Where it runs | What it does                                                                                                                                                                                                                                                                                                                                                                                          |
 | ------------------ | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | How protocols work | Browser       | Built. The OSI model (seven layers against TCP/IP's four, what each decides on, which Azure services work there) and a request wrapped on its way down the stack. Click-through explainers for IPv4, IPv6 and every protocol in the Quick reference's IP protocol table: a sequence diagram of who sends what, the header with the step's fields marked, and what differs in an Azure virtual network |
+
+Every "RFC n" the app shows (protocol explainers and header fields, ICMP types, special-purpose ranges, IPv6 prefix lengths) links to the RFC Editor's page for it. _(Added 2026-12-13.)_
 
 Dropped for now, because they can't do what a user would expect:
 
@@ -234,8 +236,10 @@ Four releases: basics first, estate checks last.
 Each release deploys to Coolify on its own and is useful by itself. The milestone names are not version numbers: the tags count up as features land.
 
 - **v1 Basics** shipped as v1.0.0 on 2026-12-04, with online lookups (DNS trace, IP location, owner and reputation) added along the way.
-- **v2 Azure planning** is done, together with the extra tools track. The current release is v1.3.0 (2026-12-05), running on Coolify.
-- **v3 Imports** is the next one up.
+- **v2 Azure planning** is done, together with the extra tools track (v1.3.0, 2026-12-05).
+- **v3 Imports** and **v4 Analysis** are built: query library, importer, estate checks, NSG flow check and topology view. The current release is v1.7.0, running on Coolify. Both were built on the synthetic estate, so their "done when" (exports load cleanly, explains a real case) waits on one run against a real subscription, the last open item on the checklist below.
+
+With that run done, the plan is complete. _(2026-12-13.)_
 
 There are no dates, it runs at evening-project pace.
 
@@ -258,7 +262,7 @@ Sanitizing: keep the structure and columns, replace IPs and names with fake ones
 - **Out of scope:** firewall and NVA logic (Palo Alto policy or NAT matching) and the packet walk that needed it. _(Decided 2026-12-07.)_
 - **Later:** Log Analytics query library for flow data I already collect (VNet flow logs, Azure Firewall logs), replayed against rules.
 - **Maybe:** a small CLI on the same core; shareable links with state in the URL.
-- **Maybe:** a public, browser-only mirror on GitHub Pages, next to the full version on Coolify. Everything that runs in the browser works there (and offline, with the PWA); the lookup server can't run on Pages, so online lookups are left out. What it needs:
+- **Not needed (2026-12-13):** a public, browser-only mirror on GitHub Pages, next to the full version on Coolify. Everything that runs in the browser works there (and offline, with the PWA); the lookup server can't run on Pages, so online lookups are left out. What it needs:
   - A build mode with no lookup server: lookups can't be turned on, the Online lookups tools and command-palette actions are hidden, and the My IP buttons go. Today a Pages build would get 404/405 pages back from `/api`, not the 503 the app understands.
   - The CSP as a `<meta>` tag, since Pages can't set headers. `connect-src 'self'` still holds; `frame-ancestors`, `nosniff`, the referrer policy and the other headers are lost.
   - Base path `/Packetwalk/` (Vite `base`, the router's basename, the PWA scope), or a custom domain to keep `/`.
@@ -266,7 +270,7 @@ Sanitizing: keep the structure and columns, replace IPs and names with fake ones
   - A deploy job in CI that publishes `dist/` on each release, and Pages switched on in the repo settings.
   - Service tags would be fetched at build time, since there is no nginx pass-through.
   - It makes Packetwalk public, where today it sits behind the IP whitelist and Tailscale. Safe for a browser-only build (no server to abuse), but a deliberate change.
-- **Maybe:** sign-in for the online lookups, so the lookup server can be reached from outside the IP whitelist and Tailscale. _(Options noted 2026-12-07; nothing picked yet.)_ Today the lookup server only answers the page it is served with (the `X-Packetwalk` header, and `Sec-Fetch-Site: same-origin` when the browser sends it); that stops other sites and casual use, not a determined caller. Sign-in would sit on top of that check, not replace it. The options:
+- **Parked:** sign-in for the online lookups, so the lookup server can be reached from outside the IP whitelist and Tailscale. _(Options noted 2026-12-07. oauth2-proxy with GitHub built in PR #66, left open and unmerged on 2026-12-13: not sure it's wanted. An HSTS header, a Dependabot entry for the compose file and rate limits per signed-in account wait with it.)_ Today the lookup server only answers the page it is served with (the `X-Packetwalk` header, and `Sec-Fetch-Site: same-origin` when the browser sends it); that stops other sites and casual use, not a determined caller. Sign-in would sit on top of that check, not replace it. The options:
   - **oauth2-proxy (preferred):** a third container in `docker-compose.yml`. nginx asks it about every `/api/` request (`auth_request`) and passes `/oauth2/` through to it; pages and offline tools stay public. Providers: GitHub, Google, Microsoft/Entra and others. Needs a client ID and secret, a cookie secret, and an OAuth app registered at the provider with the callback `https://<domain>/oauth2/callback`; the provider app and the secrets in Coolify are Joran's to set up. App change: on a 401 the online lookups section shows "Sign in with …" (a link to `/oauth2/start`) instead of an error. About one PR, mostly nginx config and a local Docker test.
   - **Who may sign in** decides the provider. Social login alone lets anyone with an account in (still useful for per-user limits and seeing who calls), so add an allowlist: email addresses, an email domain, or a GitHub org or team. GitHub for a person or org, Entra ID for a work tenant.
   - **Login in the Hono server** (`@hono/oauth-providers`): works, but then Packetwalk owns session cookies, CSRF and signing keys. More security-sensitive code for the same result; skip.
