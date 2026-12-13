@@ -1,5 +1,6 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { SpecialRange } from '@/core/ip'
+import { RfcText } from '@/components/rfc-text'
 
 function Reference({ r }: { r: SpecialRange }) {
   return r.reference.startsWith('http') ? (
@@ -7,7 +8,7 @@ function Reference({ r }: { r: SpecialRange }) {
       Microsoft docs
     </a>
   ) : (
-    <>{r.reference}</>
+    <RfcText text={r.reference} />
   )
 }
 

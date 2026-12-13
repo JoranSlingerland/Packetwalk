@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { X } from 'lucide-react'
 import type { HeaderLayout, Message } from '@/core/learn'
 import { cn } from '@/lib/utils'
+import { RfcText } from '@/components/rfc-text'
 
 export interface DrawnMessage {
   key: string
@@ -144,7 +145,9 @@ export function HeaderDiagram({ layout, highlight, values = {} }: { layout: Head
                 </span>
                 {values[f.key] !== undefined && <span className="ml-2 font-mono text-(--group)">{values[f.key]}</span>}
               </dt>
-              <dd className="text-muted-foreground">{f.note}</dd>
+              <dd className="text-muted-foreground">
+                <RfcText text={f.note} />
+              </dd>
             </div>
           ))}
         </dl>
@@ -157,7 +160,7 @@ export function HeaderDiagram({ layout, highlight, values = {} }: { layout: Head
         ) : (
           'Click any field for what it does.'
         )}{' '}
-        {layout.name}, {layout.reference}.
+        {layout.name}, <RfcText text={layout.reference} />.
       </p>
     </div>
   )

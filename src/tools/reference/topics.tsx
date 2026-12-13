@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Segmented } from '@/components/segmented'
 import { Muted, Section } from '@/components/tool-page'
+import { RfcText } from '@/components/rfc-text'
 import { AZURE_IPV4_MAX_PREFIX, AZURE_IPV4_MIN_PREFIX } from '@/core/azure/subnet-rules'
 import { IPV6_PREFIXES, ipv4Sizes, SPECIAL_RANGES, subnets64 } from '@/core/ip'
 import { ICMP_TYPES, ICMPV6_TYPES, type IcmpType } from '@/core/net/icmp'
@@ -13,8 +14,8 @@ export function SubnetSizes() {
     <div className="space-y-10">
       <Section title="IPv4 subnet sizes">
         <Muted>
-          Usable counts drop the network and broadcast addresses (a /31 keeps both, RFC 3021). An Azure subnet loses five instead: the first four and the last,
-          and only /{AZURE_IPV4_MAX_PREFIX} to /{AZURE_IPV4_MIN_PREFIX} are allowed.
+          Usable counts drop the network and broadcast addresses (a /31 keeps both, <RfcText text="RFC 3021" />
+          ). An Azure subnet loses five instead: the first four and the last, and only /{AZURE_IPV4_MAX_PREFIX} to /{AZURE_IPV4_MIN_PREFIX} are allowed.
         </Muted>
         <Table>
           <TableHeader>
@@ -59,7 +60,9 @@ export function SubnetSizes() {
                 <TableCell className="font-mono">/{p.prefix}</TableCell>
                 <TableCell className="text-right font-mono">{p.prefix <= 64 ? n(subnets64(p.prefix)) : '—'}</TableCell>
                 <TableCell className="whitespace-normal">{p.use}</TableCell>
-                <TableCell className="whitespace-nowrap">{p.reference ?? ''}</TableCell>
+                <TableCell className="whitespace-nowrap">
+                  <RfcText text={p.reference ?? ''} />
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -117,7 +120,9 @@ function IcmpTable({ title, types }: { title: string; types: IcmpType[] }) {
                 )}
               </TableCell>
               <TableCell className="text-sm whitespace-normal">{t.note ?? ''}</TableCell>
-              <TableCell className="text-sm whitespace-nowrap">{t.reference}</TableCell>
+              <TableCell className="text-sm whitespace-nowrap">
+                <RfcText text={t.reference} />
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>
