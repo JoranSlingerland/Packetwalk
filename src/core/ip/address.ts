@@ -6,7 +6,10 @@ export interface IpAddress {
 }
 
 export class IpParseError extends Error {
-  constructor(input: string, reason: string) {
+  constructor(
+    input: string,
+    readonly reason: string,
+  ) {
     super(`Invalid IP address "${input}": ${reason}`)
     this.name = 'IpParseError'
   }

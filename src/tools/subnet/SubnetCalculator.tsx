@@ -36,11 +36,12 @@ export default function SubnetCalculator() {
           value={input}
           spellCheck={false}
           aria-invalid={!!error}
+          aria-describedby={error ? 'cidr-error' : undefined}
           onChange={(e) => setInput(e.target.value)}
           className="font-mono"
           placeholder="10.0.0.0/24, 2001:db8::1, 255.255.240.0 or 10.0.0.10-10.0.0.100"
         />
-        {error && <ErrorText>{error}</ErrorText>}
+        {error && <ErrorText id="cidr-error">{error}</ErrorText>}
         {parsed?.hostBitsSet && info && <Muted>Host bits were set; showing {info.cidr}.</Muted>}
         {read?.kind === 'address' && <Muted>Add a prefix length, such as /24, for the subnet it sits in.</Muted>}
         {read?.kind === 'mask' && read.address && <Muted>Read as a {read.mask.inputKind}; it is also a valid address, shown below.</Muted>}

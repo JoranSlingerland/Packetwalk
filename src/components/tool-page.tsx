@@ -42,8 +42,14 @@ export function Section({ title, children, actions }: { title: string; children:
   )
 }
 
-export function ErrorText({ children }: { children: ReactNode }) {
-  return <p className="text-sm text-destructive">{children}</p>
+/** An error under a field. Give it an `id` and point the field's aria-describedby at it, so a screen reader says why the field is invalid. */
+export function ErrorText({ id, children }: { id?: string; children: ReactNode }) {
+  return (
+    // <output> is a status live region, so the message is also read out when it appears.
+    <output id={id} className="block text-sm text-destructive">
+      {children}
+    </output>
+  )
 }
 
 export function Muted({ children }: { children: ReactNode }) {
