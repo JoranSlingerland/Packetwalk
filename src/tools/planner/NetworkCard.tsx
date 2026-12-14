@@ -99,7 +99,7 @@ function SubnetRow({ s, net, i, index, ctx }: { s: PlacedSubnet; net: PlacedNetw
         <button
           type="button"
           onClick={() => ctx.goToLine(s.line)}
-          className="mt-2 block size-2.5 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="relative mt-2 block size-2.5 rounded-full outline-none before:absolute before:-inset-2 focus-visible:ring-2 focus-visible:ring-ring"
           aria-label={`Show ${s.name} in the plan text (line ${s.line + 1})`}
         >
           <span className={cn('block size-2.5 rounded-full', color)} />

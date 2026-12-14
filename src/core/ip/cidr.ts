@@ -1,4 +1,4 @@
-import { bitsOf, formatIp, maxValue, parseIp, type IpAddress, type IpVersion } from './address'
+import { bitsOf, formatIp, IpParseError, maxValue, parseIp, type IpAddress, type IpVersion } from './address'
 
 /** A network prefix. `network` always has its host bits cleared. */
 export interface Cidr {
@@ -44,7 +44,8 @@ export function parseCidrDetailed(input: string): ParsedCidr {
   try {
     address = parseIp(addrText)
   } catch (e) {
-    throw new CidrParseError(input, (e as Error).message)
+    // Pass on the address error's reason, not its message, so the input isn't quoted twice.
+    throw new CidrParseError(input, e instanceof IpParseError ? e.reason : (e as Error).message)
   }
 
   const bits = bitsOf(address.version)

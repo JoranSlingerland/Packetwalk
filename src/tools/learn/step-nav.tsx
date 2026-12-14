@@ -43,7 +43,7 @@ export function StepNav({ titles, index, onChange }: { titles: string[]; index: 
               aria-label={`Step ${i + 1}: ${t}`}
               aria-current={i === index ? 'step' : undefined}
               className={cn(
-                'h-2.5 rounded-full transition-all duration-200 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none',
+                'h-2.5 rounded-full transition-[width,background-color] duration-200 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none',
                 i === index ? 'w-7 bg-(--group)' : 'w-2.5 hover:bg-foreground/40',
                 i < index && 'bg-(--group)/45',
                 i > index && 'bg-foreground/15',

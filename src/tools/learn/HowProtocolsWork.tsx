@@ -48,11 +48,11 @@ function Topics({ topic, onPick }: { topic: string; onPick: (id: string) => void
       <nav aria-label="Topics" className="hidden space-y-4 lg:block">
         <ul>{item(OSI, 'The OSI model')}</ul>
         <div className="space-y-1">
-          <h2 className="px-2.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">IP</h2>
+          <h2 className="px-2.5 text-xs font-semibold text-muted-foreground">IP</h2>
           <ul>{WALKTHROUGHS.filter((w) => w.number === undefined).map((w) => item(w.id, w.name))}</ul>
         </div>
         <div className="space-y-1">
-          <h2 className="px-2.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Carried by IP, by number</h2>
+          <h2 className="px-2.5 text-xs font-semibold text-muted-foreground">Carried by IP, by number</h2>
           <ul>
             {WALKTHROUGHS.filter((w) => w.number !== undefined)
               .sort((a, b) => a.number! - b.number!)
