@@ -47,15 +47,15 @@ export default function WhatIsThisIp() {
 
   const isPublic = result?.category === 'public'
   const host = !result && HOST.test(input.trim()) ? input.trim().replace(/\.$/, '') : undefined
-  // Asks the lookup server which address this browser comes from, then runs the lookups on it.
+  // Asks the lookup server which address this browser comes from and fills it in. Nothing else is
+  // contacted: the online lookups on that address wait for Look up, like any other address.
   const findMe = async () => {
     setMe({ busy: true })
     try {
       const { ip } = await api.whoami()
       setMe({ ip })
       setInput(ip)
-      if (classifyIp(parseIp(ip)).category === 'public') requestRun()
-      else clearRun()
+      clearRun()
     } catch (e) {
       setMe({ error: (e as Error).message })
     }
