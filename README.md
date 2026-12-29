@@ -115,8 +115,8 @@ DB-IP Lite edition is out and whether the latest release's lookup server
 image already has it. If not, it tags the latest release's commit as the next
 patch version and starts CI on that tag, which builds the images with the new
 data and publishes the GitHub release. Only the data changes: nothing
-unreleased on `main` ships with it. Redeploy on Coolify afterwards, as for any
-release. It can also be run by hand from the Actions tab.
+unreleased on `main` ships with it. Like any release, it is then deployed to
+Coolify. It can also be run by hand from the Actions tab.
 
 | Trigger        | Image tags on `ghcr.io/joranslingerland/packetwalk` (and `-api`) |
 | -------------- | ---------------------------------------------------------------- |
@@ -140,6 +140,36 @@ version in package.json is not used. `--yes` skips the question.
 
 `main` is protected: changes land through pull requests only, squash merged,
 after both CI checks pass. No force pushes, no bypass.
+
+### Deploying
+
+Once a release is published, CI calls `.github/workflows/deploy.yml`: the runner
+joins the tailnet as a short-lived node, asks Coolify to redeploy, and waits for
+the result, so a failed deployment fails the run. Run **Deploy** by hand from the
+Actions tab to redeploy without a release.
+
+One-time setup:
+
+1. **Tailscale policy:** add `tag:ci` to `tagOwners`, and a grant that lets it
+   reach Coolify's port and nothing else.
+2. **Tailscale trust credential** (OpenID Connect, issuer GitHub) with the
+   _Auth Keys: write_ scope, tag `tag:ci`, and subject
+   `repo:JoranSlingerland@32357871/Packetwalk@1483892455:environment:production`.
+   The numbers are the owner and repository IDs, which GitHub puts in the subject
+   for repositories created after July 15, 2026.
+3. **Coolify:** enable the API and create a token with the `read` and `deploy`
+   permissions. If the API has an IP allowlist, runners must be let through: each
+   gets a new Tailscale address.
+4. **GitHub environment** `production`, limited to the branch `main` and tags
+   `v*`, with these secrets:
+
+| Secret               | Value                                                                |
+| -------------------- | -------------------------------------------------------------------- |
+| `TS_OAUTH_CLIENT_ID` | Client ID of the trust credential                                    |
+| `TS_AUDIENCE`        | Audience of the trust credential                                     |
+| `COOLIFY_URL`        | Coolify's address on the tailnet, e.g. `http://100.x.y.z:8000`       |
+| `COOLIFY_TOKEN`      | The Coolify API token                                                |
+| `COOLIFY_UUID`       | UUID of the Packetwalk resource: the last part of its URL in Coolify |
 
 VS Code tasks (Terminal > Run Task): dev, test, test: watch, typecheck, lint, format, build,
 preview, api: dev, fetch: geo, docker: build, docker: run (http://localhost:8080), release.

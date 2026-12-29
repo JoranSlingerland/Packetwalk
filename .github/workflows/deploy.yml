@@ -1,0 +1,119 @@
+name: Deploy
+
+# Redeploys Packetwalk on Coolify, which pulls the newest release (`:latest`).
+# Coolify is only reachable over Tailscale, so the runner joins the tailnet as a
+# short-lived node first, and is removed from it when the job ends.
+#
+# ci.yml calls this once a release is published. It can't listen for the release
+# itself: a release made with GITHUB_TOKEN starts no workflows. Run it by hand
+# from the Actions tab to redeploy without a release.
+#
+# Setup (Tailscale credential, Coolify token, secrets): README, "Deploying".
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+
+permissions:
+  id-token: write # sign in to Tailscale without a stored key
+
+jobs:
+  coolify:
+    name: Redeploy on Coolify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    steps:
+      - name: Check the secrets are set
+        env:
+          TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          TS_AUDIENCE: ${{ secrets.TS_AUDIENCE }}
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          COOLIFY_UUID: ${{ secrets.COOLIFY_UUID }}
+        run: |
+          missing=0
+          for name in TS_OAUTH_CLIENT_ID TS_AUDIENCE COOLIFY_URL COOLIFY_TOKEN COOLIFY_UUID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret ${name} is not set in the production environment (see README, Deploying)"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          audience: ${{ secrets.TS_AUDIENCE }}
+          tags: tag:ci
+
+      # The run log is public, so Coolify's answers are never printed whole.
+      - name: Redeploy and wait for the result
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          COOLIFY_UUID: ${{ secrets.COOLIFY_UUID }}
+        run: |
+          set -euo pipefail
+          api="${COOLIFY_URL%/}/api"
+          body=$(mktemp)
+
+          # call METHOD PATH: prints the HTTP status (000 when unreachable), leaves the answer in $body.
+          call() {
+            curl -sS --connect-timeout 10 --max-time 60 -o "$body" -w '%{http_code}' -X "$1" \
+              -H "Authorization: Bearer ${COOLIFY_TOKEN}" -H 'Accept: application/json' "${api}$2" || true
+          }
+
+          # A new node takes a moment to become known to the rest of the tailnet.
+          for try in $(seq 12); do
+            code=$(call GET /health)
+            [ "$code" = 200 ] && break
+            if [ "$try" = 12 ]; then
+              echo "::error::Coolify is not reachable over Tailscale (HTTP ${code}); check COOLIFY_URL and that tag:ci may reach it"
+              exit 1
+            fi
+            sleep 5
+          done
+
+          # Not retried: a second call could start a second deployment.
+          code=$(call POST "/v1/deploy?uuid=${COOLIFY_UUID}")
+          deployment=$(jq -r '.deployments[0].deployment_uuid // empty' "$body" 2>/dev/null || true)
+          if [ "$code" != 200 ] || [ -z "$deployment" ]; then
+            reason=$(jq -r '.deployments[0].message? // .message? // empty' "$body" 2>/dev/null || true)
+            echo "::error::Coolify did not start a deployment (HTTP ${code}): ${reason:-no reason given}"
+            exit 1
+          fi
+          echo "Deployment ${deployment} queued"
+
+          last=
+          deadline=$((SECONDS + 900))
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            code=$(call GET "/v1/deployments/${deployment}")
+            case "$code" in
+              200) status=$(jq -r '.status // empty' "$body" 2>/dev/null || true) ;;
+              401 | 403)
+                echo "::error::Deployment started, but COOLIFY_TOKEN may not read its result (HTTP ${code}); it needs read as well as deploy"
+                exit 1
+                ;;
+              *) status="no answer (HTTP ${code})" ;; # Coolify may be busy or restarting: ask again.
+            esac
+            [ "$status" = "$last" ] || echo "Status: ${status}"
+            last=$status
+            case "$status" in
+              finished)
+                echo "::notice::Packetwalk redeployed on Coolify"
+                exit 0
+                ;;
+              failed | cancelled-by-user | skipped)
+                echo "::error::Coolify deployment ${status}; its log is in Coolify"
+                exit 1
+                ;;
+            esac
+            sleep 5
+          done
+          echo "::error::Deployment still not finished after 15 minutes (last status: ${last}); check Coolify"
+          exit 1
