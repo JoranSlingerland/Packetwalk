@@ -209,3 +209,11 @@ jobs:
         run: |
           gh release create "$TAG" --verify-tag --generate-notes \
             --notes "Images: \`${IMAGE}:${TAG#v}\` and, for online lookups, \`${IMAGE}-api:${TAG#v}\`"
+
+  deploy:
+    name: Deploy
+    needs: release
+    permissions:
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
